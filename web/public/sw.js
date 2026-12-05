@@ -7,7 +7,7 @@ importScripts("/sw-outbox.js");
 var VERSION = "uncover-v1";
 var SHELL_CACHE = VERSION + "-shell";
 var ASSET_CACHE = VERSION + "-assets";
-var SHELL = ["/", "/offline.html", "/manifest.webmanifest", "/app.css", "/js/app.js", "/js/pwa.js", "/sw-outbox.js", "/icons/icon-192.png", "/apple-touch-icon.png"];
+var SHELL = ["/", "/offline", "/manifest.webmanifest", "/app.css", "/js/app.js", "/js/pwa.js", "/sw-outbox.js", "/icons/icon-192.png", "/apple-touch-icon.png"];
 var EVENING_URL = "/evening?mic=1";
 var NAV_TIMEOUT_MS = 4000;
 
@@ -97,7 +97,7 @@ function handleNavigation(request) {
       return caches.open(SHELL_CACHE).then(function (c) {
         return c.match(path).then(function (hit) {
           return hit || c.match("/").then(function (shell) {
-            return shell || c.match("/offline.html");
+            return shell || c.match("/offline");
           });
         });
       }).then(function (hit) {
