@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 2026-12-05 midday (cloud session: first steps done, M1 loop started)
+Last updated: 2026-12-05 16:55 UTC (hourly-loop: experiments E2, E3 kept)
 
 **Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
@@ -24,6 +24,7 @@ Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-i
 - [ ] 10. Quality gates (tests, typecheck, Playwright 390 x 844 dark and light to docs/screens/, 60 s timed runs).
 
 ### Technical decisions (2026-12-05)
+- First Uncover speed (hourly-loop, docs/experiments.md E2 and E3): cards of the same step swap in 0.18 s (`#app.quick`); the full entrance plays only when a step starts. Each sweep state carries `next` (the next unswept card or null); a sweep tap draws it at once and saves in the background, `busy` on until the server answers, a failed save shows the error and reloads the real card. Measure with `scripts/sweep-timing.mjs` (fresh DB, `RTT=150`). Sweep wait per card 810 ms to 243 ms.
 - Your Map (hourly-loop): synthesis is stored plain in `map_syntheses.body` (JSON), like threads and evening reviews; it holds no mood or thought records. Size stands for rank until energy is measured. The deeper read is a synchronous POST (Opus max can take a minute); the screen says so and Evan can leave.
 - App shell scroll fix (docs/experiments.md E1): `body` aligns items to the top and `.app` uses `overflow-x: clip`, so screens taller than the phone scroll. Before, Home lost its last 130 px and nothing below the fold was reachable.
 - The Worker serves the PWA from `web/` as static assets on the same origin. Access protects pages and API together. No separate Pages project.

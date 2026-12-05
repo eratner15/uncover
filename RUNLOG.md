@@ -96,3 +96,11 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Tests.** 245/245 vitest. Typecheck and check:gen clean. flow-check 82/82, screens, focus-check, reset-check, iphone-check all pass.
 **Deploy.** Preview at https://uncover.ratlinks.com.
 **Cost.** App API spend: $0 (Whisper on Workers AI is billed by Cloudflare per use, small).
+
+## 2026-12-05 (build/loop, hourly-loop 16:10 to 17:00 UTC)
+**Did.** No unclaimed M1 build work: item 2 is claimed by the daytime session (commits within the hour), items 8 and 9 were done by that session, item 10 waits on item 2. Ran the improve loop on the unmeasured metric, sweep seconds per card. New `scripts/sweep-timing.mjs` (37 cards, 150 ms simulated round trip).
+**Experiments.** E2 kept: cards of the same step swap in 0.18 s instead of replaying the 0.6 s blur entrance (sweep wait per card 810 to 390 ms). E3 kept: each sweep state carries the next card; the phone draws it on tap and saves in the background (390 to 243 ms; new card in the DOM 198 to 36 ms). Reverted: none.
+**Metrics.** Vitest 246/246 after rebase. Typecheck and check:gen clean. flow-check 82/82. map-screens 15/15, focus-check and reset-check all pass, evening-screens and screens.mjs pass, 0 console errors. app.js 74.6 KB minified (+0.7%).
+**Deploy.** None: no Cloudflare credentials in this run (also why `npm run feedback` could not read the Feedback list).
+**Cost.** App API spend: $0.
+**Needs Evan.** No new items. A preview deploy (`npm run deploy:preview:full`) puts the faster sweep live.
