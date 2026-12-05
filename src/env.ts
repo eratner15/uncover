@@ -1,5 +1,7 @@
 export interface Env {
   DB: D1Database;
+  /** Static files in web/public. Every request reaches the Worker first (run_worker_first = true). */
+  ASSETS?: Fetcher;
   AUDIO?: R2Bucket;
   CONTEXT?: KVNamespace;
   /** Workers AI (Whisper speech to text). Optional: voice routes answer 503 without it. */
@@ -19,6 +21,8 @@ export interface Env {
   // Secrets (wrangler secret put / .dev.vars). Never commit.
   ANTHROPIC_API_KEY?: string;
   ENCRYPTION_KEY?: string;
+  /** App password (Evan sets it in the Cloudflare dashboard). Without it nobody can sign in, except local dev. */
+  APP_PASSWORD?: string;
   GITHUB_TOKEN?: string;
   /** Web push (VAPID). Set both with `npm run vapid:secrets`. The private key is a Worker secret only. */
   VAPID_PUBLIC_KEY?: string;

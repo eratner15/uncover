@@ -1,5 +1,5 @@
 // Uncover API Worker. Phase 1: health, read-only data endpoints, daily repo sync + match cron.
-import { verifyAccess } from "./access";
+import { checkPassword, clearCookie, isSignedIn, loginPage, makeSession, safeNext, sessionCookie } from "./auth";
 import { budgetCap, BUDGET_STOP_FRACTION } from "./llm";
 import { monthToDateCost } from "./runlog";
 import { syncRepos } from "./repos";
@@ -13,11 +13,23 @@ import { act, BadRequest, getState } from "./onboarding";
 import { addFeedback, FeedbackError, markSeen, unseenFixes } from "./feedback";
 import { endSession, FocusError, getFocus, parkThought, setFocus, startSession } from "./focus";
 
-const json = (data: unknown, status = 200): Response =>
+const json = (data: unknown, status = 200, extra: Record<string, string> = {}): Response =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra },
   });
+
+const PUBLIC_FILES = new Set(["/app.css", "/manifest.webmanifest", "/apple-touch-icon.png", "/offline.html"]);
+const isPublicAsset = (p: string): boolean => PUBLIC_FILES.has(p) || p.startsWith("/icons/");
+
+async function login(request: Request, env: Env): Promise<Response> {
+  if (!(request.headers.get("content-type") ?? "").startsWith("application/json")) return json({ error: "json_required" }, 415);
+  const body = (await request.json().catch(() => null)) as { password?: unknown } | null;
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const r = await checkPassword(env, ip, body?.password);
+  if (r === "ok") return json({ ok: true }, 200, { "set-cookie": sessionCookie(await makeSession(env)) });
+  return json({ error: r }, r === "locked" ? 429 : r === "not_set" ? 503 : 401);
+}
 
 export async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
@@ -25,8 +37,19 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   // Health is public and leaks nothing.
   if (url.pathname === "/health") return json({ ok: true, env: env.ENVIRONMENT });
 
-  const access = await verifyAccess(request, env);
-  if (!access.ok) return json({ error: "unauthorized", reason: access.reason }, 401);
+  // Sign-in: the app password page and its API are public. So are the few files the page and the
+  // home-screen icon need. Everything else needs a session (or a Cloudflare Access token).
+  if (url.pathname === "/login") return loginPage();
+  if (url.pathname === "/api/login" && request.method === "POST") return login(request, env);
+  if (url.pathname === "/api/logout" && request.method === "POST") return json({ ok: true }, 200, { "set-cookie": clearCookie });
+  const isApi = url.pathname.startsWith("/api/");
+  if (!isApi && isPublicAsset(url.pathname) && env.ASSETS) return env.ASSETS.fetch(request);
+
+  if (!(await isSignedIn(request, env))) {
+    if (isApi) return json({ error: "unauthorized", reason: env.APP_PASSWORD ? "sign_in" : "access_not_configured" }, 401);
+    return new Response(null, { status: 302, headers: { location: `/login?next=${encodeURIComponent(safeNext(url.pathname + url.search))}`, "cache-control": "no-store" } });
+  }
+  if (!isApi) return env.ASSETS ? env.ASSETS.fetch(request) : json({ error: "not_found" }, 404);
 
   if (url.pathname.startsWith("/api/calm/")) {
     const calm = await handleCalm(request, env, url);
