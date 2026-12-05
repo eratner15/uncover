@@ -52,7 +52,8 @@
   .link { background: transparent; border: 0; color: var(--accent); width: auto; padding: 0; min-height: 56px; margin: 0; }
   [hidden] { display: none !important; }
   .status { font-weight: 600; }
-  .note { min-height: 24px; color: var(--muted); font-size: 15px; margin: 8px 0 0; }
+  .note { color: var(--muted); font-size: 15px; margin: 8px 0 0; }
+  .note:empty { display: none; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -65,7 +66,7 @@
     <h2 id="ev-h">Evening ping</h2>
     <p class="muted">One ping a day at most, at this time. Tap it to talk. If you skip, there is no second ping. If you already did the review, there is no ping.</p>
     <div class="row">
-      <label for="ev-on">Evening ping</label>
+      <label for="ev-on">Send the evening ping</label>
       <span class="switch"><input id="ev-on" type="checkbox" role="switch" checked><span></span></span>
     </div>
     <div class="row">

@@ -139,3 +139,52 @@ describe("offline outbox", () => {
     }
   });
 });
+
+// ---- Service worker push handlers ----------------------------------------------
+
+function loadServiceWorker() {
+  const listeners: Record<string, (e: unknown) => void> = {};
+  const shown: Array<{ title: string; opts: Record<string, unknown> }> = [];
+  const opened: string[] = [];
+  const ctx: Record<string, unknown> = {
+    URL, Response, Request, Promise, JSON, Date, Math, Object, String, setTimeout, atob, crypto: globalThis.crypto, Uint8Array,
+    location: { origin: "https://uncover.cafecito-ai.com" },
+    addEventListener: (t: string, f: (e: unknown) => void) => (listeners[t] = f),
+    registration: { showNotification: async (title: string, opts: Record<string, unknown>) => void shown.push({ title, opts }) },
+    clients: { matchAll: async () => [], openWindow: async (u: string) => void opened.push(u), claim: async () => {} },
+    caches: {},
+    indexedDB: {},
+    importScripts: () => {},
+    UncoverOutbox: { idbStore: () => ({}), QUEUE_HEADER: "x-uncover-queue" },
+  };
+  ctx.self = ctx;
+  runInNewContext(readFileSync(join(pub, "sw.js"), "utf8"), ctx);
+  return { listeners, shown, opened };
+}
+
+async function fire(listener: ((e: unknown) => void) | undefined, e: Record<string, unknown>) {
+  let p: Promise<unknown> = Promise.resolve();
+  listener!({ ...e, waitUntil: (x: Promise<unknown>) => (p = x) });
+  await p;
+}
+
+describe("service worker push", () => {
+  it("shows the evening notification from the payload and opens the evening review with the mic", async () => {
+    const sw = loadServiceWorker();
+    await fire(sw.listeners.push, { data: { json: () => ({ title: "Evening review", body: "One note.", url: "/evening?mic=1", tag: "uncover-evening" }) } });
+    expect(sw.shown).toHaveLength(1);
+    expect(sw.shown[0]).toMatchObject({ title: "Evening review", opts: { body: "One note.", tag: "uncover-evening", data: { url: "/evening?mic=1" } } });
+    let closed = false;
+    await fire(sw.listeners.notificationclick, { notification: { data: sw.shown[0]!.opts.data, close: () => (closed = true) } });
+    expect(closed).toBe(true);
+    expect(sw.opened).toEqual(["https://uncover.cafecito-ai.com/evening?mic=1"]);
+  });
+
+  it("falls back to calm defaults and never opens another site", async () => {
+    const sw = loadServiceWorker();
+    await fire(sw.listeners.push, { data: null });
+    expect(sw.shown[0]).toMatchObject({ title: "Evening review", opts: { data: { url: "/evening?mic=1" } } });
+    await fire(sw.listeners.push, { data: { json: () => ({ url: "https://evil.example.com/" }) } });
+    expect((sw.shown[1]!.opts.data as { url: string }).url).toBe("/evening?mic=1");
+  });
+});
