@@ -32,6 +32,7 @@ await page.getByText("Today's one thing").waitFor();
 await page.getByRole("button", { name: /^Talk to your coach/ }).click();
 await page.getByRole("heading", { name: /What do you/ }).waitFor();
 check("quick starts show", await page.getByRole("button", { name: "Too many things" }).isVisible());
+check("New hides before the first turn", !(await page.getByRole("button", { name: "New", exact: true }).isVisible()));
 await shot("start");
 await page.getByRole("button", { name: "Too many things" }).click();
 await page.getByText("Which one would you be glad to finish today?").waitFor();
