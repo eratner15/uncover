@@ -5,7 +5,6 @@ Last updated: 2026-12-05 midday (cloud session: first steps done, M1 loop starte
 **Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
 ## Current milestone: M1 "Usable today" (BUILD_LOOP.md section 2)
-In progress: M1 item 3, Your Map v1 (hourly-loop 2026-12-05 15:15 UTC).
 In progress: M1 item 2, First Uncover (cloud session 2026-12-05). Built, QA-fixed (82 edge checks pass) and live at https://uncover.ratlinks.com. Open: /api/voice (needs R2 + Workers AI + ENCRYPTION_KEY).
 Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-in; set `APP_PASSWORD`, see Needs Evan 0). Feedback loop: BUILD_LOOP.md 3A. Every session starts with `npm run feedback`.
 
@@ -13,7 +12,7 @@ Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-i
 - [x] 0. First steps: discovery merged, Alfredo retired in code (migration 0004), preview deployed, Access app live, ANTHROPIC_API_KEY set on the preview.
 - [x] 1. Access + PWA install on iPhone. worker-pwa, 2026-12-05. See "PWA install and evening ping" under Done. Needs Evan 6 to try it on the phone.
 - [ ] 2. First Uncover with real data, saved to D1 (arrive, beliefs, sweep 37, cull, tournament, go deep, voice "Say more", resume anywhere).
-- [ ] 3. Your Map v1 (constellation, active 7, one Opus synthesis with "I think").
+- [x] 3. Your Map v1 (constellation, active 7, one Opus synthesis with "I think"). hourly-loop, 2026-12-05. Home > "Your map". Constellation clustered by domain (color = status, size = rank, closed faded, tap a star for detail, labels for the active 7 that never overlap), counts, ranked active 7 with next step or blocker, "What I see": 3 patterns with evidence, up to 3 costliest stalls, one first experiment with a measure. Every inferred line starts with "I think". A plain read from his own answers shows at once (`simpleSynthesis`, no model); "Get a deeper read" runs one Opus `map_synthesis` (max effort, coach and safety rules first, JSON contract, crisis flag gives 988 care and saves nothing). No key, budget stop or bad reply keeps the plain map with a plain notice. One run at a time (stale after 10 min). Migration 0011 (`map_syntheses`), `src/shared/map.ts`, `src/map.ts` (`GET /api/map`, `POST /api/map/synthesize`), `web/src/map.ts`. Tests `test/map.test.ts` (15). Screens `docs/screens/map-*.png` (`node scripts/map-screens.mjs` after `scripts/dev-reset.sh`; plays First Uncover through the API). Not in v1: accept, swap or remove in the active 7, park or kill decisions for other threads, rituals, approve the Map.
 - [x] 4a. Focus v1 (Evan, 2026-12-05: "too many things too many times"). Up to 3 focus threads (swap to add), focus session (one step, 15/25/50 min timer ring, park a thought to idea inbox, over-time guard at +15, Done/Moved/Stuck + next step), warn-only start outside the 3 or after 3+ threads today (Evan chose warn, not block), plain today count, no score. API `/api/focus*`, migration 0008, `web/src/focus.ts`. Mounted on Home v1 (`web/src/home/index.ts`); focus thread 1 is Home's one thing and the focus 3 feed the suggested top three. Check: `scripts/focus-check.mjs`.
 - [x] 4b. Reset v1 (Evan, 2026-12-05: "a way to pause and refresh during the day and break out of a spiral"). 3 minutes: stop (loudness 1 to 5), physiological sigh, name the spiral, put it down (text never sent or saved, only crisis-checked on the device; crisis shows 988 care and ends the flow), 60 s body action, what now (back to the focus thread, rest 10 minutes, or Home). Migration 0010, `src/reset.ts`, POST `/api/reset`, `web/src/reset.ts`, route `#reset`. Button on Home after the one thing, and in a focus session. Loudness is saved only encrypted. Check: `scripts/reset-check.mjs`.
 - [x] 4. Home v1 (one thing, top three, capture to idea inbox, I'm frozen, Breathe, Evening). worker-home, 2026-12-05. See "Home v1" under Done. Voice capture waits on `/api/voice`.
@@ -25,6 +24,8 @@ Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-i
 - [ ] 10. Quality gates (tests, typecheck, Playwright 390 x 844 dark and light to docs/screens/, 60 s timed runs).
 
 ### Technical decisions (2026-12-05)
+- Your Map (hourly-loop): synthesis is stored plain in `map_syntheses.body` (JSON), like threads and evening reviews; it holds no mood or thought records. Size stands for rank until energy is measured. The deeper read is a synchronous POST (Opus max can take a minute); the screen says so and Evan can leave.
+- App shell scroll fix (docs/experiments.md E1): `body` aligns items to the top and `.app` uses `overflow-x: clip`, so screens taller than the phone scroll. Before, Home lost its last 130 px and nothing below the fold was reachable.
 - The Worker serves the PWA from `web/` as static assets on the same origin. Access protects pages and API together. No separate Pages project.
 - Front end: TypeScript modules bundled with esbuild, no UI framework. Pure logic (tournament, flow state, breath timing) lives in `src/shared/` with unit tests.
 - Look: prototype tokens (navy #0E1626, sand #EDE3D1, amber #E2B25A, Fraunces + Inter).

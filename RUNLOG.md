@@ -81,3 +81,12 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Deploy.** Preview at https://uncover.ratlinks.com. Live checks: /health 200, / redirects to /login, /api 401, login answers not_set until Evan sets the password.
 **Cost.** App API spend: $0.
 **Needs Evan.** 0 (APP_PASSWORD), 1 (ENCRYPTION_KEY).
+
+## 2026-12-05 (build/loop, hourly-loop 15:10 to 16:00 UTC)
+**Did.** M1 item 3 Your Map v1 (claimed, built, ticked): constellation by domain, active 7, "What I see" with a plain read at once and a one-tap Opus deeper read (`map_synthesis`, max effort, coach rules, crisis flag). Migration 0011. Home's "Your map" opens it.
+**Experiments.** E1 kept: app shell clipped every screen at the viewport height (Home lost 130 px, Map 1774 px, nothing below the fold reachable on a phone). `body` align-items flex-start, `.app` overflow-x clip. Unreachable px to 0; all guards same. Reverted: none.
+**Metrics.** Vitest 235/235. Typecheck and check:gen clean. flow-check 82/82. map-screens 15/15, focus-check, reset-check, evening-screens and screens.mjs pass, 0 console errors. JS 137 KB unminified. Baseline in docs/experiments.md.
+**Deploy.** None: this run has no Cloudflare credentials (also why `npm run feedback` could not read the Feedback list).
+**Cost.** App API spend: $0 (tests use a fake model).
+**Next.** Items 8 to 10 wait on item 2 (claimed by the daytime session; `/api/voice` open). Sweep seconds per card and timed morning run are not measured yet.
+**Needs Evan.** No new items. Deploy the preview to get Your Map and the scroll fix live (`npm run deploy:preview:full`).
