@@ -51,15 +51,24 @@ const stat = (big: string, small: string) =>
   h("div", { class: "card", style: "display:flex;flex-direction:column;gap:2px;padding:12px" },
     h("span", { class: "serif", style: "font-size:24px" }, big), h("span", { class: "small muted" }, small));
 
+/** "switches, on time on average" / "switches, 30 min early on average", never a signed number. */
+function switchLine(count: number, avg: number | null): string {
+  const noun = count === 1 ? "switch" : "switches";
+  if (avg == null) return `${noun} logged`;
+  const m = Math.round(Math.abs(avg));
+  if (m === 0) return `${noun}, on time on average`;
+  return `${noun}, ${m} min ${avg > 0 ? "late" : "early"} on average`;
+}
+
 function stepWeek(host: ReviewHost, s: ReviewState): void {
   const tag = s.transitions.tags[0];
   const grid = h("div", { style: "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" },
     stat(String(s.mornings), s.mornings === 1 ? "morning launched" : "mornings launched"),
     stat(String(s.evenings), s.evenings === 1 ? "evening review" : "evening reviews"),
     stat(`${s.focus.sessions}`, `focus sessions, ${s.focus.minutes} min`),
-    stat(String(s.transitions.count), s.transitions.avg_delta == null ? "switches logged" : `switches, ${s.transitions.avg_delta > 0 ? "+" : ""}${s.transitions.avg_delta} min on average`),
+    stat(String(s.transitions.count), switchLine(s.transitions.count, s.transitions.avg_delta)),
     stat(String(s.resets + s.calm), "resets and calm breaks"),
-    stat(s.mood_avg == null ? "None" : `${s.mood_avg} of 5`, "average morning mood"));
+    stat(s.mood_avg == null ? "Not yet" : `${s.mood_avg} of 5`, s.mood_avg == null ? "no morning mood logged" : "average morning mood"));
   const split = h("div", { class: "card", style: "display:flex;flex-direction:column;gap:8px;padding:14px" },
     h("p", { class: "kicker" }, "Time split, from focus sessions"),
     ...s.allocation.rows.map((r) => h("div", { style: "display:flex;flex-direction:column;gap:4px" },
