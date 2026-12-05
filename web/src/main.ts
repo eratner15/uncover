@@ -27,6 +27,7 @@ const ctx: O.Ctx = {
   async act(body) {
     if (busy) return; // one save at a time; a double tap does nothing
     busy = true;
+    navigator.vibrate?.(8); // light haptic tick where the device supports it
     try {
       state = await postAct(body);
       render();
@@ -60,9 +61,11 @@ function render(): void {
 
 function renderHome(): void {
   const s = state!;
-  show(h("div", { class: "screen fade" },
-    h("p", { class: "muted", style: "font-size:14px" }, new Date().toLocaleDateString("en-US", { weekday: "long" })),
-    h("h1", { style: "font-size:28px" }, "Welcome back, Evan."),
+  const hour = new Date().getHours();
+  const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+  show(h("div", { class: "screen stagger", style: "padding-top:max(28px,env(safe-area-inset-top))" },
+    h("p", { class: "kicker" }, new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })),
+    h("h1", {}, `Good ${part}, `, h("em", { class: "gold" }, "Evan.")),
     s.firstUncoverOpen ? h("button", { class: "btn primary", onclick: () => ctx.act({ action: "resume" }) }, "Continue First Uncover") : null,
     h("h2", { style: "font-size:20px" }, "Your constellation"),
     O.constellation(s.constellation), O.legend()));

@@ -2,7 +2,10 @@
 # Restart the local dev server on a fresh local database (for scripts/screens.mjs). Local only.
 set -euo pipefail
 PORT="${PORT:-8788}"
-pkill -f "wrangler dev --port $PORT" 2>/dev/null || true
+pkill -f -- "--port $PORT" 2>/dev/null || true
+pkill -f "socket-addr=entry=localhost:$PORT" 2>/dev/null || true
+# Wait for the old server to exit, or it keeps the old database open.
+for _ in $(seq 1 20); do pgrep -f -- "--port $PORT" >/dev/null || break; sleep 0.5; done
 rm -rf .wrangler/state
 npx wrangler d1 migrations apply uncover --local >/dev/null
 npm run build:web >/dev/null
