@@ -115,6 +115,13 @@ function homeScreen(d: api.HomeData): HTMLElement {
   const tell = h("button", { class: "btn primary tell", onclick: () => openCapture(captureSlot, tell, one?.name ?? null) }, micIcon(22), "Tell me anything");
   captureSlot.append(tell);
 
+  // Reset: pause, refresh and break a spiral (Evan, 2026-12-05). One tap, about 3 minutes.
+  const reset = h("button", { class: "btn reset-btn", onclick: () => { location.hash = "#reset/home"; } },
+    h("span", { class: "breath-ring mini", "aria-hidden": "true" }, h("span", { class: "breath-orb" })),
+    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
+      h("span", { style: "font-weight:600" }, "Pause and reset"),
+      h("span", { class: "small muted" }, "3 minutes to break a spiral")));
+
   const links = h("div", { class: "grid3 links" },
     h("button", { class: "btn", onclick: () => void frozen() }, "I'm frozen"),
     h("button", { class: "btn", onclick: () => location.assign("/breathe?back=/") }, "Breathe"),
@@ -136,6 +143,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
     fixesSlot,
     ctx.firstUncoverOpen ? h("button", { class: "btn primary", onclick: ctx.resume }, "Continue First Uncover") : null,
     stepCard,
+    reset,
     focusSlot,
     tops,
     captureSlot,

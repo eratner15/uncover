@@ -6,6 +6,7 @@ import { sayMore } from "./voice";
 import { feedbackButton, type Where } from "./feedback";
 import { openHome } from "./home";
 import { renderFocus, type FocusHost } from "./focus";
+import { renderReset, stopReset } from "./reset";
 
 /** What the Feedback sheet saves with a note: the step and the card or thread on screen. */
 function where(): Where {
@@ -107,7 +108,11 @@ async function reloadAndRender(): Promise<void> {
   }
 }
 
+const resetHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "reset", context: {} })) };
+
 window.addEventListener("hashchange", () => {
+  if (renderReset(resetHost)) return;
+  stopReset();
   void renderFocus(focusHost).then((shown) => (shown ? undefined : reloadAndRender()));
 });
 
@@ -120,6 +125,7 @@ function renderHome(): void {
 async function boot(): Promise<void> {
   try {
     state = await getOnboarding();
+    if (renderReset(resetHost)) return;
     if (await renderFocus(focusHost)) return;
     render();
   } catch (e) {

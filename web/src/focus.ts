@@ -101,7 +101,8 @@ export function focusCard(f: FocusState, host: FocusHost): HTMLElement {
           h("button", { class: "btn", style: "min-height:40px;padding:0 14px;font-size:14px;flex:none", "aria-label": `Start ${t.name}`, onclick: go(`#focus/start/${t.id}`) }, "Start")))
       : h("p", { class: "muted", style: "font-size:14px;line-height:1.5" }, "Pick up to 3 threads. The rest wait on your Map, safe."),
     h("p", { class: "small", style: `color:${many ? "var(--stuck)" : "var(--muted)"}` },
-      touchedLine(f), many ? " That is a lot of switching. Pick one to finish." : ""));
+      touchedLine(f), many ? " That is a lot of switching." : ""),
+    many ? h("button", { class: "btn", onclick: go("#reset/switching") }, "Take a 3-minute reset") : null);
 }
 
 // ---------- Pick up to 3 ----------
@@ -285,6 +286,7 @@ function sessionScreen(f: FocusState, host: FocusHost): HTMLElement {
   };
   const showActions = () => actions.replaceChildren(
     h("button", { class: "btn mic", onclick: parkPanel }, "Park a thought"),
+    h("button", { class: "btn", onclick: () => { stopTick(); location.hash = "#reset/focus"; } }, "Pause and reset"),
     h("button", { class: "btn primary", onclick: endPanel }, "Finish session"));
   showActions();
   draw();

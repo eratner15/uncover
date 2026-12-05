@@ -11,6 +11,7 @@ import { EVENING_CRON, handlePushRoutes, runEveningPush } from "./push/evening";
 import type { Env } from "./env";
 import { act, BadRequest, getState } from "./onboarding";
 import { addFeedback, FeedbackError, markSeen, unseenFixes } from "./feedback";
+import { ResetError, saveReset } from "./reset";
 import { endSession, FocusError, getFocus, parkThought, setFocus, startSession } from "./focus";
 
 const json = (data: unknown, status = 200, extra: Record<string, string> = {}): Response =>
@@ -119,7 +120,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 }
 
 /** Write routes. JSON only: a cross-site form cannot send application/json without a preflight. */
-const POST_ROUTES = new Set(["/api/onboarding", "/api/feedback", "/api/feedback/seen", "/api/focus/set", "/api/focus/start", "/api/focus/park", "/api/focus/end"]);
+const POST_ROUTES = new Set(["/api/onboarding", "/api/feedback", "/api/feedback/seen", "/api/focus/set", "/api/focus/start", "/api/focus/park", "/api/focus/end", "/api/reset"]);
 
 async function handlePost(request: Request, env: Env, url: URL): Promise<Response> {
   if (!POST_ROUTES.has(url.pathname)) return json({ error: "method_not_allowed" }, 405);
@@ -135,6 +136,10 @@ async function handlePost(request: Request, env: Env, url: URL): Promise<Respons
       await act(env, body);
       return json(await getState(env));
     }
+    if (url.pathname === "/api/reset") {
+      if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_request", reason: "body must be a JSON object" }, 400);
+      return json(await saveReset(env, body), 201);
+    }
     if (url.pathname === "/api/feedback") return json(await addFeedback(env, body ?? {}), 201);
     if (url.pathname.startsWith("/api/focus/")) {
       if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_request", reason: "body must be a JSON object" }, 400);
@@ -149,6 +154,7 @@ async function handlePost(request: Request, env: Env, url: URL): Promise<Respons
       return json({ ok: true });
     }
   } catch (e) {
+    if (e instanceof ResetError) return json({ error: "bad_request", reason: e.message }, 400);
     if (e instanceof FocusError) return json({ error: "bad_request", reason: e.message }, 400);
     if (e instanceof FeedbackError) return json({ error: "bad_request", reason: e.message }, 400);
     if (e instanceof BadRequest) return json({ error: "bad_request", reason: e.message }, 400);

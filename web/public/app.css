@@ -187,3 +187,10 @@ h1,h2,p,.card,.chip,.rank,.thread-pill,.note,.star-label{overflow-wrap:anywhere;
 .focus-dial>svg circle:last-child{transition:stroke-dasharray 1s linear}
 button.rank{cursor:pointer;min-height:48px}
 @media (prefers-reduced-motion:reduce){.focus-dial>svg circle:last-child{transition:none}}
+
+/* Reset (pause and break a spiral). */
+.reset-btn{display:flex;align-items:center;gap:14px;text-align:left;min-height:68px;padding:10px 16px;border-color:color-mix(in oklab,var(--alive) 40%,var(--btn-line));background:linear-gradient(180deg,color-mix(in oklab,var(--alive) 10%,var(--card)),var(--card-2))}
+.reset-btn .breath-ring.mini{width:44px;height:44px;flex:none}
+.reset-btn .breath-ring.mini::before,.reset-btn .breath-ring.mini::after{display:none}
+.reset-btn .breath-orb{width:34px;height:34px;display:block}
+.care{border-color:color-mix(in oklab,var(--dead) 45%,transparent)}
