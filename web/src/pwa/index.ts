@@ -183,7 +183,26 @@ export function mountInstallHint(): void {
   if (!needsInstallForPush() || hintHidden() || document.querySelector(".uc-install-hint")) return;
   // Pages that show the hint inline (settings) opt out of the floating bar.
   if (document.body?.dataset.installHint === "inline") return;
-  document.body.appendChild(installHintElement());
+  const bar = installHintElement();
+  document.body.appendChild(bar);
+  // The bar floats over the page. Reserve room under the content, so it never covers a button (Evan, 2026-12-05:
+  // the bar sat on top of Save in First Uncover and blocked the next step).
+  const pad = () => {
+    document.documentElement.style.setProperty("--hint-space", bar.isConnected && !bar.hidden ? `${bar.offsetHeight + 24}px` : "0px");
+  };
+  new ResizeObserver(pad).observe(bar);
+  // While he types, the keyboard is up and space is short: hide the bar until the field loses focus.
+  const typing = (e: Event) => e.target instanceof HTMLElement && e.target.matches("input, textarea, [contenteditable]");
+  const onIn = (e: Event) => { if (typing(e)) { bar.hidden = true; bar.style.display = "none"; pad(); } };
+  const onOut = () => setTimeout(() => { if (!typing({ target: document.activeElement } as unknown as Event)) { bar.hidden = false; bar.style.display = "flex"; pad(); } }, 0);
+  document.addEventListener("focusin", onIn);
+  document.addEventListener("focusout", onOut);
+  bar.querySelector("button")?.addEventListener("click", () => {
+    document.removeEventListener("focusin", onIn);
+    document.removeEventListener("focusout", onOut);
+    document.documentElement.style.setProperty("--hint-space", "0px");
+  });
+  pad();
 }
 
 // ---- iOS launch images (added at run time, like pwacompat, to keep the HTML head small) -----------

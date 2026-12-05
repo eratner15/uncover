@@ -62,3 +62,8 @@ over-time guard). Screens: `docs/screens/focus-*.png`.
   - Fix: app password sign-in on uncover.ratlinks.com. Encryption stays on (safety rules), so the key is still needed for mood and loudness.
 - Feedback: "I meant more as a way to pause and refresh during the day and break out of a spiral."
   - Fix: Reset, a 3-minute flow (stop, breathe, name it, put it down, body, what now). Focus v1 stays; Evan can ask to remove it.
+
+## Iteration 5 — Save blocked on iPhone (2026-12-05)
+- Feedback (screenshot): "When I try to steer the app it won't let me go to the next step." (beliefs, "What is true instead?")
+- Cause: on iPhone Safari, the floating "add to Home Screen" bar sat on top of the Save button and took the tap. Nothing reached the server.
+- Fix: the app column now reserves room under the bar, and the bar hides while a text field has focus. Regression check: `scripts/iphone-check.mjs` (emulated iPhone 13).
