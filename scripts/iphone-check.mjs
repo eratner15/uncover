@@ -5,9 +5,11 @@ const b = await chromium.launch(); const p = await b.newPage({ ...devices["iPhon
 p.on("console", m => m.type()==="error" && console.log("console:", m.text()));
 p.on("response", r => r.url().includes("/api/") && r.request().method()==="POST" && console.log("POST", r.url(), r.status()));
 await p.goto((process.env.BASE ?? "http://localhost:8788") + "/");
-const tap = async (n) => { await p.getByRole("button", { name: n, exact: true }).first().tap({ timeout: 5000 }); await p.waitForTimeout(400); };
+const tap = async (n) => { await p.getByRole("button", { name: n, exact: true }).first().tap({ timeout: 15000 }); await p.waitForTimeout(400); };
 await p.getByRole("heading", { name: "Breathe with the circle." }).waitFor();
 await tap("I'm here");
+await p.getByRole("heading", { name: "What we know" }).waitFor({ timeout: 15000 });
+await p.waitForTimeout(350);
 for (let i=0;i<4;i++) await tap("Yes");
 console.log(await p.locator(".deck, .card").first().innerText());
 await tap("Not quite");

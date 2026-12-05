@@ -96,3 +96,9 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Tests.** 245/245 vitest. Typecheck and check:gen clean. flow-check 82/82, screens, focus-check, reset-check, iphone-check all pass.
 **Deploy.** Preview at https://uncover.ratlinks.com.
 **Cost.** App API spend: $0 (Whisper on Workers AI is billed by Cloudflare per use, small).
+
+## 2026-12-05 (build/loop, daytime cloud session, item 10 quality gates)
+**Did.** `npm run gates`: one command for all M1 gates. Fixed Home and iPhone scripts that assumed fixed thread names or fast timing (Home now checks "Your focus" when focus threads replace the top three).
+**Tests.** gates: all passed (11 of 11).
+**Deploy.** Preview at https://uncover.ratlinks.com. **Cost.** $0.
+**Open in M1.** Item 2 needs Evan to finish First Uncover on his phone with real answers.

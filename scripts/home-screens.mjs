@@ -40,12 +40,17 @@ check("outcome line shows", await page.getByText(/^This week: /).isVisible());
 await shot("v1");
 
 // Top three: tap to complete, saved to D1.
-const first = page.locator(".top3").first();
-const saved = page.waitForResponse((r) => r.url().endsWith("/api/home/top"));
-await first.click();
-check("top three tap saves", (await (await saved).status()) === 200);
-check("top three shows done", (await first.getAttribute("aria-pressed")) === "true");
-await shot("top-done");
+// With focus threads set (Focus v1 seeds 3 after First Uncover), "Your focus" replaces the derived top three.
+if ((await page.locator(".top3").count()) > 0) {
+  const first = page.locator(".top3").first();
+  const saved = page.waitForResponse((r) => r.url().endsWith("/api/home/top"));
+  await first.click();
+  check("top three tap saves", (await (await saved).status()) === 200);
+  check("top three shows done", (await first.getAttribute("aria-pressed")) === "true");
+  await shot("top-done");
+} else {
+  check("focus list replaces the top three", await page.getByText("Your focus", { exact: false }).first().isVisible());
+}
 
 // Tell me anything.
 await btn("Tell me anything").click();
@@ -53,7 +58,7 @@ await page.getByRole("textbox").fill("A podcast where founders read their worst 
 await shot("capture");
 await btn("Save").click();
 await page.locator(".ok").waitFor();
-check("capture confirms and returns to the thread", /Back to Portico\.$/.test(await page.locator(".ok").innerText()));
+check("capture confirms and returns to the thread", /Back to .+\.$/.test(await page.locator(".ok").innerText()));
 await shot("captured");
 
 // I'm frozen.
@@ -61,7 +66,8 @@ await btn("I'm frozen").click();
 await page.getByText("Which thread feels heaviest?").waitFor();
 await settle();
 await shot("frozen");
-await btn("LCS operations automation").click();
+// Pick the first thread offered (the names depend on how First Uncover was played).
+await page.locator(".uc-home .stagger button").first().click();
 await page.getByText("Your 2-minute first step").waitFor();
 await shot("frozen-step");
 

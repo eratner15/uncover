@@ -18,7 +18,8 @@
     "build:web": "node --experimental-strip-types scripts/build-web.ts",
     "icons": "node --experimental-strip-types scripts/icons.ts",
     "vapid:secrets": "node --experimental-strip-types scripts/vapid.ts",
-    "feedback": "node --experimental-strip-types scripts/feedback.ts"
+    "feedback": "node --experimental-strip-types scripts/feedback.ts",
+    "gates": "bash scripts/gates.sh"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261203.1",
