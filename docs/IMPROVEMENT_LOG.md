@@ -40,3 +40,19 @@ covers it. A Feedback button on every screen saves a note with the screen and ca
 **Test.** `test/feedback.test.ts` (save, refuse bad input, show a fix once).
 Playwright: sheet opens, saves with `screen: beliefs` and the card id, closes,
 no console errors, dark and light.
+
+## Iteration 3 — Focus v1 (2026-12-05)
+
+**Problem.** Evan: "I feel like I'm doing too many things too many times and I'm
+losing focus." The spec had a focus timer and an idea inbox, but nothing limited
+how many threads were open at once or showed how much he switched.
+
+**Change.** Up to 3 focus threads (Evan chose 3); adding a 4th means taking one out.
+A focus session holds one thread, one step and a timer; "Park a thought" sends a
+new idea to the idea inbox for 3 days without leaving. Starting outside the 3, or
+after 3 or more threads today, shows a warning with "Start anyway" (Evan chose
+warn, not block). Home shows "Today: N threads." as a plain count, no score.
+
+**Test.** `test/focus.test.ts` (5 tests: seed, cap, session, warn-only, bad input).
+`scripts/focus-check.mjs` (10 checks in the browser, with a fake clock for the
+over-time guard). Screens: `docs/screens/focus-*.png`.

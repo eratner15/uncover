@@ -8,7 +8,6 @@ Last updated: 2026-12-05 midday (cloud session: first steps done, M1 loop starte
 In progress: M1 item 2, First Uncover (cloud session 2026-12-05). Built, QA-fixed (82 edge checks pass) and live at https://uncover.ratlinks.com. Open: /api/voice (needs R2 + Workers AI + ENCRYPTION_KEY).
 In progress: M1 item 4, Home v1 (worker-home, dispatched from the claude.ai orchestrator chat).
 In progress: M1 item 5, Evening review v1 (worker-evening, dispatched from the claude.ai orchestrator chat).
-In progress: M1 item 4a, Focus v1 (cloud session 2026-12-05): focus 3, focus session, park a thought, warn-only switch guard, today count.
 Live for Evan: https://uncover.ratlinks.com (preview Worker, Access "Evan only"). Feedback loop: BUILD_LOOP.md 3A. Every session starts with `npm run feedback`.
 
 ### M1 checklist
@@ -16,6 +15,7 @@ Live for Evan: https://uncover.ratlinks.com (preview Worker, Access "Evan only")
 - [x] 1. Access + PWA install on iPhone. worker-pwa, 2026-12-05. See "PWA install and evening ping" under Done. Needs Evan 6 to try it on the phone.
 - [ ] 2. First Uncover with real data, saved to D1 (arrive, beliefs, sweep 37, cull, tournament, go deep, voice "Say more", resume anywhere).
 - [ ] 3. Your Map v1 (constellation, active 7, one Opus synthesis with "I think").
+- [x] 4a. Focus v1 (Evan, 2026-12-05: "too many things too many times"). Up to 3 focus threads (swap to add), focus session (one step, 15/25/50 min timer ring, park a thought to idea inbox, over-time guard at +15, Done/Moved/Stuck + next step), warn-only start outside the 3 or after 3+ threads today (Evan chose warn, not block), plain today count, no score. API `/api/focus*`, migration 0008, `web/src/focus.ts`. **worker-home: mount `focusCard(f, focusHost)` on Home v1** (it is on the current Home in `web/src/main.ts`). Check: `scripts/focus-check.mjs`.
 - [ ] 4. Home v1 (one thing, top three, capture to idea inbox, I'm frozen, Breathe, Evening).
 - [ ] 5. Evening review v1 (voice to rose/thorn/bud/win, confirm, skip, Wins Wall).
 - [x] 6. Calm layer v1 (box, 4-7-8, sigh, coherent with the breathing circle; Stillpoint timings). worker-calm, 2026-12-05. See "Calm layer v1" under Done.

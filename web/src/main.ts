@@ -4,6 +4,7 @@ import { h } from "./dom";
 import * as O from "./onboarding";
 import { sayMore } from "./voice";
 import { feedbackButton, fixesCard, type Where } from "./feedback";
+import { focusCard, loadFocus, renderFocus, type FocusHost } from "./focus";
 
 /** What the Feedback sheet saves with a note: the step and the card or thread on screen. */
 function where(): Where {
@@ -87,18 +88,43 @@ function render(): void {
   }
 }
 
+/** Focus screens live at #focus/...; leaving them (hash cleared) reloads state and shows Home or the flow. */
+const focusHost: FocusHost = {
+  show: (el) => show(el),
+  home: () => {
+    if (location.hash) location.hash = "";
+  },
+  feedback: () => feedbackButton(() => ({ screen: `focus:${location.hash.split("/")[1] ?? ""}`, context: {} })),
+};
+
+async function reloadAndRender(): Promise<void> {
+  try {
+    state = await getOnboarding();
+    render();
+  } catch (e) {
+    fail(e);
+  }
+}
+
+window.addEventListener("hashchange", () => {
+  void renderFocus(focusHost).then((shown) => (shown ? undefined : reloadAndRender()));
+});
+
 function renderHome(): void {
   const s = state!;
   const hour = new Date().getHours();
   const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
   const fixesSlot = h("div");
   void fixesCard().then((c) => c && fixesSlot.replaceWith(c));
+  const focusSlot = h("div");
+  void loadFocus().then((f) => focusSlot.replaceWith(focusCard(f, focusHost))).catch(() => undefined);
   show(h("div", { class: "screen stagger", style: "padding-top:max(28px,env(safe-area-inset-top))" },
     h("div", { class: "between" },
       h("p", { class: "kicker" }, new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })),
       feedbackButton(where)),
     h("h1", {}, `Good ${part}, `, h("em", { class: "gold" }, "Evan.")),
     fixesSlot,
+    focusSlot,
     s.firstUncoverOpen ? h("button", { class: "btn primary", onclick: () => ctx.act({ action: "resume" }) }, "Continue First Uncover") : null,
     h("h2", { style: "font-size:20px" }, "Your constellation"),
     O.constellation(s.constellation), O.legend()));
@@ -107,6 +133,7 @@ function renderHome(): void {
 async function boot(): Promise<void> {
   try {
     state = await getOnboarding();
+    if (await renderFocus(focusHost)) return;
     render();
   } catch (e) {
     root.replaceChildren(h("div", { class: "screen center" }, h("p", { class: "error" }, (e as Error).message)));

@@ -10,6 +10,7 @@ import { EVENING_CRON, handlePushRoutes, runEveningPush } from "./push/evening";
 import type { Env } from "./env";
 import { act, BadRequest, getState } from "./onboarding";
 import { addFeedback, FeedbackError, markSeen, unseenFixes } from "./feedback";
+import { endSession, FocusError, getFocus, parkThought, setFocus, startSession } from "./focus";
 
 const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), {
@@ -42,6 +43,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
 
   switch (url.pathname) {
+    case "/api/focus":
+      return json(await getFocus(env, url.searchParams.get("since")));
     case "/api/feedback/fixes":
       return json({ fixes: await unseenFixes(env) });
     case "/api/threads": {
@@ -89,7 +92,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 }
 
 /** Write routes. JSON only: a cross-site form cannot send application/json without a preflight. */
-const POST_ROUTES = new Set(["/api/onboarding", "/api/feedback", "/api/feedback/seen"]);
+const POST_ROUTES = new Set(["/api/onboarding", "/api/feedback", "/api/feedback/seen", "/api/focus/set", "/api/focus/start", "/api/focus/park", "/api/focus/end"]);
 
 async function handlePost(request: Request, env: Env, url: URL): Promise<Response> {
   if (!POST_ROUTES.has(url.pathname)) return json({ error: "method_not_allowed" }, 405);
@@ -106,11 +109,20 @@ async function handlePost(request: Request, env: Env, url: URL): Promise<Respons
       return json(await getState(env));
     }
     if (url.pathname === "/api/feedback") return json(await addFeedback(env, body ?? {}), 201);
+    if (url.pathname.startsWith("/api/focus/")) {
+      if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_request", reason: "body must be a JSON object" }, 400);
+      if (url.pathname === "/api/focus/set") await setFocus(env, body);
+      if (url.pathname === "/api/focus/start") await startSession(env, body);
+      if (url.pathname === "/api/focus/park") await parkThought(env, body);
+      if (url.pathname === "/api/focus/end") await endSession(env, body);
+      return json(await getFocus(env, body.since));
+    }
     if (url.pathname === "/api/feedback/seen") {
       await markSeen(env, body?.ids);
       return json({ ok: true });
     }
   } catch (e) {
+    if (e instanceof FocusError) return json({ error: "bad_request", reason: e.message }, 400);
     if (e instanceof FeedbackError) return json({ error: "bad_request", reason: e.message }, 400);
     if (e instanceof BadRequest) return json({ error: "bad_request", reason: e.message }, 400);
     throw e;

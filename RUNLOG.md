@@ -53,3 +53,9 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Tests.** 142/142 vitest. Typecheck clean. check:gen clean. scripts/flow-check.mjs 82/82. Screens in docs/screens (2x).
 **Cost.** App API spend: $0 (no model calls yet).
 **Next.** /api/voice, then M1 items 3 (Your Map), 4 (Home), 5 (Evening review), 8, 9, 10.
+
+## 2026-12-05 (build/loop, daytime cloud session, Focus v1)
+**Did.** M1 item 4a Focus v1 from Evan's request ("losing focus"). Evan chose 3 focus threads and a warn-only switch guard. Migration 0008 (`threads.focus_slot`, `focus_sessions`), `src/focus.ts`, `/api/focus*`, `web/src/focus.ts` (Home card, pick 3, start with warning, session with timer ring, park a thought, over-time guard, finish). Left Home v1 to worker-home; it should mount `focusCard`.
+**Tests.** 173/173 vitest. Typecheck and check:gen clean. flow-check 82/82. focus-check 10/10. Screens in docs/screens (2x).
+**Deploy.** Preview at https://uncover.ratlinks.com.
+**Cost.** App API spend: $0.

@@ -179,3 +179,11 @@ h1,h2,p,.card,.chip,.rank,.thread-pill,.note,.star-label{overflow-wrap:anywhere;
 .sheet::before{content:"";align-self:center;width:40px;height:4px;border-radius:4px;background:var(--line);margin:-8px 0 4px}
 .chip[aria-checked="true"]{border-color:var(--amber);color:var(--amber);background:color-mix(in oklab,var(--amber) 12%,transparent)}
 @media (prefers-reduced-motion:reduce){.sheet,.sheet-backdrop{animation:none}}
+
+/* Focus v1 (M1 item 4a). */
+.app-col{flex:1;display:flex;flex-direction:column;min-height:0}
+.focus-dial{position:relative;width:240px;height:240px;display:flex;align-items:center;justify-content:center;flex:none}
+.focus-dial>svg{position:absolute;inset:0;filter:drop-shadow(0 0 10px var(--glow))}
+.focus-dial>svg circle:last-child{transition:stroke-dasharray 1s linear}
+button.rank{cursor:pointer;min-height:48px}
+@media (prefers-reduced-motion:reduce){.focus-dial>svg circle:last-child{transition:none}}
