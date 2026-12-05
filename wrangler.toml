@@ -7,7 +7,7 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 ENVIRONMENT = "local"
-MONTHLY_BUDGET_USD = "25"          # placeholder until Evan sets the cap (STATUS.md, Needs Evan)
+MONTHLY_BUDGET_USD = "50"          # Evan set 2026-12-05: $50 per month, stop at 80% ($40)
 GITHUB_OWNERS = "eratner15,cafecito-ai"
 
 [[d1_databases]]
@@ -30,7 +30,7 @@ workers_dev = true
 
 [env.preview.vars]
 ENVIRONMENT = "preview"
-MONTHLY_BUDGET_USD = "25"
+MONTHLY_BUDGET_USD = "50"
 GITHUB_OWNERS = "eratner15,cafecito-ai"
 # ACCESS_TEAM_DOMAIN and ACCESS_AUD must be set before the preview serves data. Without them every /api route returns 401.
 

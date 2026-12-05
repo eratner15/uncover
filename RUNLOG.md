@@ -18,3 +18,9 @@ Repo created from the claude.ai planning session. No code yet.
 **Cost.** App API spend: $0 (no key; matcher tests use a fake API). Nightly session compute: not metered; rough estimate under $5.
 **Blocked.** Item 6 still blocked: no access to stillpoint, simple-six, nightly-orchestrator; web fetch of the deployed Stillpoint and Idea Lab needs a live approval.
 **Questions for Evan.** STATUS.md "Needs Evan" 1 to 9 (new: 8 web pages and Idea Lab interface, 9 preview deploy credentials in the task).
+
+## 2026-12-05 (local/setup, cloud session)
+Recorded Needs Evan answers in docs/needs-evan-answers.md. Added tools/finder/scan.sh (read-only project finder). The session could not reach the Mac, so the scan is not run yet.
+
+## 2026-12-05 (build/loop, claude.ai planning session)
+Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop. Added BUILD_LOOP.md: the milestone plan and loop rules to reach a working product today, then self-improve. Updated CLAUDE.md rule 1 and STATUS.md. Set the API cap to $50 per month with a stop at $40.

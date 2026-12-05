@@ -1,21 +1,18 @@
 # STATUS
 
-Last updated: 2026-12-05, second run (nightly/2026-12-05)
+Last updated: 2026-12-05 morning (build/loop created from nightly/2026-12-05 + local/setup)
+
+**Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
 ## Current phase
 Phase 1: Foundation and discovery. In progress. All Phase 1 code that can be built without Evan is done and tested (incl. the repo matcher and a one-command preview deploy). Discovery (item 6) and the real deploy are blocked on Evan. Phase 2 does not start until Phase 1 works end to end (CLAUDE.md rule 1).
 
 ## Needs Evan
-1. Where does the Alfredo Telegram bot code live, and where is its bot token stored?
-2. Cloudflare account and the subdomain for the app (proposed: uncover.cafecito-ai.com behind Cloudflare Access). The nightly run has no Cloudflare credentials, so nothing is deployed yet. For a preview deploy it needs: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, the Access team domain and the Access application AUD tag.
-3. Anthropic API key to set as a Workers Secret.
-4. Monthly cap for API spend on Uncover (nightly build and app runtime). `wrangler.toml` uses a placeholder of $25. Calls stop at 80% ($20).
-5. **New.** The nightly scheduled task can only read `eratner15/uncover`. To read and plan the migration for the tools to absorb, add these repos to the task (in a claude.ai chat, ask Claude to add every repo the task needs, then replace the scheduled task): `eratner15/stillpoint`, `eratner15/simple-six`, `eratner15/nightly-orchestrator`. Also say where Decision Stack and Idea Lab code live.
-6. **New.** Repo sync token: a fine-grained GitHub token, read-only (Metadata + Contents) on `eratner15` and `cafecito-ai`, set as the `GITHUB_TOKEN` Worker secret. Without it the daily repo sync logs `skipped_config` and the `repos` table holds only the 39 first-pass rows from docs/repo-inventory.md.
-7. **(small)** Thread count: the spec says 37 threads and the prototype has 37 cards. Section 12 also lists 5 "Self" items (Alfredo, Stillpoint, Decision Stack, finishing system, SIX). I seeded those in `tools_registry`, not as threads. Say if you want them as threads too.
-
-8. **New.** The nightly run cannot open web pages without a live approval, so it could not read the deployed Stillpoint (cafecito-ai.com/yolo/stillpoint) or Idea Lab (ideate.cafecito-ai.com) either. Repo access (item 5) is the better fix. For Idea Lab, also say how Uncover should call its scoring: an HTTP API, a skill, or "copy the rubric into Uncover."
-9. **New (small).** To deploy a preview, the run needs `CLOUDFLARE_API_TOKEN` (Workers Scripts edit, D1 edit, Account read), `CLOUDFLARE_ACCOUNT_ID`, `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` in the task environment. Optional: `ANTHROPIC_API_KEY`, `ENCRYPTION_KEY`, `GITHUB_TOKEN` (pushed as Worker secrets). Then `npm run deploy:preview:full` does the rest. OK to put these in the scheduled task environment, or do you want to run the first deploy yourself?
+Answered on 2026-12-05 (see BUILD_LOOP.md section 1 and docs/needs-evan-answers.md): domain, API key handling, $50 cap, Self items stay in tools_registry, Idea Lab rubric, Alfredo retired.
+Still open, for the daytime session with Evan:
+1. Run `npx wrangler secret put ANTHROPIC_API_KEY --env preview` (Evan types the key).
+2. Cloudflare Access app for uncover.cafecito-ai.com and its preview host (team domain and AUD).
+3. Approval to deploy production and merge build/loop into main, once M1 passes its quality gates.
 
 ## Done
 - Master prompt v2.2, prototype, repo inventory first pass (planning session).
