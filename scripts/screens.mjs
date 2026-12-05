@@ -29,7 +29,7 @@ async function shot(name) {
 async function tapLocator(loc) {
   const saved = page.waitForResponse((r) => r.url().includes("/api/onboarding") && r.request().method() === "POST", { timeout: 4000 }).catch(() => null);
   await loc.click();
-  if (await saved) await page.waitForTimeout(80);
+  if (await saved) await page.waitForTimeout(350); // the app ignores taps for 300 ms after a new screen
 }
 const tap = (name) => tapLocator(page.getByRole("button", { name, exact: true }).first());
 const heading = () => page.locator("h1,h2").first().textContent();

@@ -235,9 +235,72 @@ export class BadRequest extends Error {}
 
 const now = () => new Date().toISOString();
 
+/** Which steps accept each action. Anything else is a stale tap or an out-of-order call. */
+const STEPS_FOR: Record<string, string[]> = {
+  arrive: ["arrive"],
+  belief: ["beliefs"],
+  sweep: ["sweep"],
+  rescue: ["cull"],
+  cull: ["cull"],
+  reveal_seen: ["reveal"],
+  match: ["tourney"],
+  start_deep: ["ranked"],
+  deep: ["deep"],
+  seven_seen: ["seven"],
+  stop_after_seven: ["seven"],
+  pause: ["arrive", "beliefs", "sweep", "cull", "reveal", "tourney", "ranked", "deep", "seven"],
+  resume: ["home"],
+};
+
+/**
+ * True when the answer is for the screen the server shows now: the right step, and the same card,
+ * thread or question. A double tap sends a second answer for a card that has already moved on;
+ * that answer is dropped, so it can never answer the next card.
+ */
+function isCurrent(s: Record<string, any>, action: string, body: Record<string, unknown>): boolean {
+  if (!STEPS_FOR[action]!.includes(s.step)) return false;
+  if (action === "resume") return s.firstUncoverOpen === true;
+  if (action === "belief") return Number(body.id) === s.belief?.id;
+  if (action === "sweep") return Number(body.id) === s.thread?.id;
+  if (action === "deep") return Number(body.id) === s.thread?.id && body.key === s.question?.key;
+  return true;
+}
+
+const BELIEF_ANSWERS = ["yes", "not_quite", "no"];
+const posInt = (v: unknown): boolean => Number.isInteger(v) && (v as number) > 0;
+
+/** Rejects malformed input with 400 before the step check, so bad calls never look like stale taps. */
+async function validate(env: Env, action: string, body: Record<string, unknown>): Promise<void> {
+  const exists = async (table: "beliefs" | "threads", id: unknown) => {
+    if (!posInt(id)) throw new BadRequest(`bad ${table} id`);
+    if (!(await env.DB.prepare(`SELECT 1 AS x FROM ${table} WHERE id = ?`).bind(id).first())) throw new BadRequest(`unknown ${table} id`);
+  };
+  switch (action) {
+    case "belief":
+      if (!BELIEF_ANSWERS.includes(String(body.answer))) throw new BadRequest("bad belief answer");
+      return exists("beliefs", body.id);
+    case "sweep":
+      if (!SWEEP_RATINGS.includes(String(body.rating) as SweepRating)) throw new BadRequest("bad sweep rating");
+      return exists("threads", body.id);
+    case "rescue":
+      return exists("threads", body.id);
+    case "deep":
+      if (!DEEP_QUESTIONS.some((q) => q.key === body.key)) throw new BadRequest("bad deep question");
+      return exists("threads", body.id);
+    case "match":
+      if (!posInt(body.a) || !posInt(body.b)) throw new BadRequest("bad match");
+      if (body.tooClose !== true && body.winner !== body.a && body.winner !== body.b) throw new BadRequest("bad match winner");
+      return;
+  }
+}
+
 /** Applies one answer. Returns nothing; the client then reloads the state. */
 export async function act(env: Env, body: Record<string, unknown>): Promise<void> {
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw new BadRequest("body must be a JSON object");
   const action = String(body.action ?? "");
+  if (!(action in STEPS_FOR)) throw new BadRequest(`unknown action: ${action}`);
+  await validate(env, action, body);
+  if (!isCurrent(await getState(env), action, body)) return; // stale or out of step: no change
   switch (action) {
     case "arrive":
       await setChapter(env, "0", "done");
@@ -273,7 +336,12 @@ export async function act(env: Env, body: Record<string, unknown>): Promise<void
 
     case "rescue": {
       const id = Number(body.id);
-      await env.DB.prepare(`UPDATE threads SET rescued = CASE rescued WHEN 1 THEN 0 ELSE 1 END, updated_at = ? WHERE id = ? AND sweep_rating = 'dead'`).bind(now(), id).run();
+      // An explicit value makes a double tap harmless. Without one, the old toggle still works.
+      if (typeof body.rescued === "boolean") {
+        await env.DB.prepare(`UPDATE threads SET rescued = ?, updated_at = ? WHERE id = ? AND sweep_rating = 'dead'`).bind(body.rescued ? 1 : 0, now(), id).run();
+      } else {
+        await env.DB.prepare(`UPDATE threads SET rescued = CASE rescued WHEN 1 THEN 0 ELSE 1 END, updated_at = ? WHERE id = ? AND sweep_rating = 'dead'`).bind(now(), id).run();
+      }
       return;
     }
 
@@ -321,6 +389,11 @@ export async function act(env: Env, body: Record<string, unknown>): Promise<void
       if (!t) throw new BadRequest("unknown thread");
       const answers = JSON.parse(t.deep_answers) as Record<string, unknown>;
       if (key in answers) return; // already saved (double tap)
+      if (key === "decide" && !option) {
+        // "Say more" on Decide is a note. The decision itself still needs Yes, Park or Let go.
+        if (text) await env.DB.prepare(`INSERT INTO thread_events (thread_id, source, summary, occurred_at) VALUES (?, 'first_uncover', ?, ?)`).bind(id, text, now()).run();
+        return;
+      }
       const value = text || option;
       answers[key] = value;
       const sets: string[] = ["deep_answers = ?", "deep_status = ?"];

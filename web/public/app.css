@@ -162,3 +162,12 @@ button.card:active{transform:scale(.98);border-color:var(--amber)}
   .breath-orb,.breath-ring::before,.breath-ring::after,.fade,.enter,.stagger>*,.star,.rec,.toast{animation:none}
   .bar>i,.btn,.chip,button.card{transition:none}
 }
+
+/* Fixes from the flow QA pass (2026-12-05). */
+[hidden]{display:none!important}
+/* Long unbroken names wrap instead of running off a 320 px screen. */
+h1,h2,p,.card,.chip,.rank,.thread-pill,.note,.star-label{overflow-wrap:anywhere;min-width:0}
+.chip{max-width:100%;text-align:left;line-height:1.3;padding-top:8px;padding-bottom:8px}
+.rank>span:last-child,.thread-pill>.serif{min-width:0}
+/* The app moves focus to each new heading; only keyboard focus shows a ring. */
+[tabindex="-1"]:focus{outline:none}

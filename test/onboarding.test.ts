@@ -142,4 +142,41 @@ describe("First Uncover", () => {
     const form = await handle(new Request("https://x/api/onboarding", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "action=arrive" }), e);
     expect(form.status).toBe(415);
   });
+
+  it("drops a stale double tap, so it never answers the next card", async () => {
+    const e = env();
+    let s = await post(e, { action: "arrive" });
+    const first = s.belief.id;
+    s = await post(e, { action: "belief", id: first, answer: "yes" });
+    expect(s.num).toBe(2);
+    s = await post(e, { action: "belief", id: first, answer: "no" }); // the second tap of a double tap
+    expect(s.num).toBe(2);
+    expect(s.belief.id).not.toBe(first);
+  });
+
+  it("ignores actions for another step", async () => {
+    const e = env();
+    let s = await post(e, { action: "deep", id: 1, key: "decide", option: "No. Let it go." });
+    expect(s.step).toBe("arrive");
+    s = await post(e, { action: "cull" });
+    expect(s.step).toBe("arrive");
+    const t = await e.DB.prepare(`SELECT status FROM threads WHERE id = 1`).first<{ status: string }>();
+    expect(t!.status).not.toBe("killed");
+  });
+
+  it("rejects a null or array body with 400, not 500", async () => {
+    for (const body of ["null", "[]", "5"]) {
+      const r = await handle(new Request("https://x/api/onboarding", { method: "POST", headers: { "content-type": "application/json" }, body }), env());
+      expect(r.status).toBe(400);
+    }
+  });
+
+  it("sets rescue explicitly, so a double tap keeps it", async () => {
+    const e = env();
+    const s = await throughSweep(e);
+    const id = s.dead[0].id;
+    await post(e, { action: "rescue", id, rescued: true });
+    const again = await post(e, { action: "rescue", id, rescued: true });
+    expect(again.dead.find((d: any) => d.id === id).rescued).toBe(true);
+  });
 });

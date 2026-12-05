@@ -7,6 +7,9 @@ import { sayMore } from "./voice";
 const root = document.getElementById("app")!;
 let state: State | null = null;
 let busy = false;
+// A new screen ignores taps for a short time, so the second tap of a double tap cannot land on it.
+const SETTLE_MS = 300;
+let readyAt = 0;
 
 // Theme: dark by default. "?theme=light" or the saved choice switches to the light morning theme.
 const themeParam = new URLSearchParams(location.search).get("theme");
@@ -16,26 +19,36 @@ document.documentElement.dataset.theme = localStorage.getItem("theme") ?? "dark"
 function show(el: HTMLElement, withHeader = false): void {
   root.replaceChildren(...(withHeader && state ? [O.header(state, ctx), el] : [el]));
   window.scrollTo(0, 0);
-  (root.querySelector("h1,h2") as HTMLElement | null)?.setAttribute("tabindex", "-1");
+  readyAt = performance.now() + SETTLE_MS;
+  // Move focus to the new heading, so keyboard and screen reader users start on the new screen.
+  const heading = root.querySelector("h1,h2") as HTMLElement | null;
+  heading?.setAttribute("tabindex", "-1");
+  heading?.focus({ preventScroll: true });
 }
 
 function fail(e: unknown): void {
+  root.querySelector(".toast")?.remove();
   root.append(h("p", { class: "toast error", role: "alert" }, (e as Error).message));
 }
 
 const ctx: O.Ctx = {
   async act(body) {
-    if (busy) return; // one save at a time; a double tap does nothing
+    if (busy || performance.now() < readyAt) return false; // one save at a time; a double tap does nothing
     busy = true;
     navigator.vibrate?.(8); // light haptic tick where the device supports it
     try {
       state = await postAct(body);
       render();
+      return true;
     } catch (e) {
       fail(e);
+      return false;
     } finally {
       busy = false;
     }
+  },
+  back() {
+    render();
   },
   go(screen) {
     if (screen === "home") renderHome();

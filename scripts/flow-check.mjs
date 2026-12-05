@@ -56,7 +56,7 @@ const btn = (name) => page.getByRole("button", typeof name === "string" ? { name
 async function tapLocator(loc) {
   const saved = page.waitForResponse((r) => r.url().includes("/api/onboarding") && r.request().method() === "POST", { timeout: 4000 }).catch(() => null);
   await loc.click();
-  if (await saved) await page.waitForTimeout(80);
+  if (await saved) await page.waitForTimeout(350); // the app ignores taps for 300 ms after a new screen
 }
 const tap = (name) => tapLocator(btn(name));
 /** Human double tap: two clicks at the same spot, GAP ms apart. Returns how many states moved. */
@@ -111,7 +111,7 @@ async function keyboard(label, name) {
   const saved = page.waitForResponse((r) => r.url().includes("/api/onboarding") && r.request().method() === "POST", { timeout: 3000 }).catch(() => null);
   await page.keyboard.press("Enter");
   await saved;
-  await page.waitForTimeout(150);
+  await page.waitForTimeout(350);
   const after = key(await api());
   const focus = await page.evaluate(() => document.activeElement?.tagName + (document.activeElement?.textContent ? ` "${document.activeElement.textContent.slice(0, 20)}"` : ""));
   check(`keyboard Tab+Enter saves: ${label}`, before !== after, `${before} -> ${after}`);
@@ -155,6 +155,10 @@ check("Not quite has a back or cancel control", backBtn > 0, `${backBtn} back/ca
 await page.keyboard.press("Escape");
 await page.waitForTimeout(150);
 check("Escape leaves the correction panel", (await box.count()) === 0, "panel still open after Escape");
+if ((await box.count()) === 0) {
+  await page.waitForTimeout(350);
+  await tap("Not quite"); // open the panel again for the mic and typed checks
+}
 // Mic: /api/voice does not exist yet. It must fail politely.
 const mic = page.getByRole("button", { name: "Record a voice note" });
 if (await mic.count()) {

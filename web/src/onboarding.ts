@@ -3,9 +3,12 @@ import { h, micIcon } from "./dom";
 import type { State } from "./api";
 
 export interface Ctx {
-  act: (body: Record<string, unknown>) => Promise<void>;
+  /** Sends one answer. False when it did not save (error, or a tap too soon after a new screen). */
+  act: (body: Record<string, unknown>) => Promise<boolean>;
+  /** Redraws the current screen, which closes an open "Say more" panel. */
+  back: () => void;
   go: (screen: string) => void;
-  sayMore: (opts: { prompt: string; onText: (text: string) => Promise<void>; context: string }) => HTMLElement;
+  sayMore: (opts: { prompt: string; onText: (text: string) => Promise<boolean | void>; onCancel?: () => void; context: string }) => HTMLElement;
 }
 
 const COLORS: Record<string, string> = { alive: "var(--alive)", stuck: "var(--stuck)", parked: "var(--parked)", dead: "var(--dead)", unsure: "var(--unsure)" };
@@ -61,7 +64,7 @@ export function beliefs(s: State, ctx: Ctx): HTMLElement {
     h("button", { class: "btn", onclick: () => {
       if (correcting) return;
       correcting = true;
-      buttons.replaceWith(ctx.sayMore({ prompt: "What is true instead?", context: "onboarding:beliefs", onText: (text) => ctx.act({ action: "belief", id: b.id, answer: "not_quite", text }) }));
+      buttons.replaceWith(ctx.sayMore({ prompt: "What is true instead?", context: "onboarding:beliefs", onCancel: ctx.back, onText: (text) => ctx.act({ action: "belief", id: b.id, answer: "not_quite", text }) }));
     } }, "Not quite"),
     h("button", { class: "btn", onclick: answer("no") }, "No"));
   return h("div", { class: "screen fade", style: "gap:20px" },
@@ -103,7 +106,7 @@ export function cull(s: State, ctx: Ctx): HTMLElement {
       dead.map((d) => h("button", {
         class: d.rescued ? "chip kept" : "chip dead",
         "aria-pressed": d.rescued ? "true" : "false",
-        onclick: () => ctx.act({ action: "rescue", id: d.id }),
+        onclick: () => ctx.act({ action: "rescue", id: d.id, rescued: !d.rescued }),
       }, d.name))),
     h("div", { class: "note" }, closing ? `${closing} threads will close. Each one keeps its history, so nothing is lost.` : "Nothing to close. Every thread stays."),
     h("button", { class: "btn primary", onclick: () => ctx.act({ action: "cull" }) }, closing ? `Let ${closing} go and continue` : "Continue"));
@@ -182,13 +185,18 @@ export function deep(s: State, ctx: Ctx): HTMLElement {
   const t = s.thread;
   const q = s.question;
   const send = (body: Record<string, unknown>) => ctx.act({ action: "deep", id: t.id, key: q.key, ...body });
-  const ownAnswer = (prompt: string) => ctx.sayMore({ prompt, context: `onboarding:deep:${q.key}`, onText: (text) => send({ text }) });
+  // One text panel at a time: it takes the place of the options, and "Say more" hides while it is open.
+  const openPanel = (prompt: string) => {
+    opts.replaceWith(ctx.sayMore({ prompt, context: `onboarding:deep:${q.key}`, onCancel: ctx.back, onText: (text) => send({ text }) }));
+    more.hidden = true;
+  };
   const opts = h("div", { class: "stagger", style: "display:flex;flex-direction:column;gap:8px" },
     (q.opts as string[]).map((label) => h("button", {
       class: "btn opt",
-      onclick: () => (label === q.own ? opts.replaceWith(ownAnswer("Say or type the next step.")) : send({ option: label })),
+      onclick: () => (label === q.own ? openPanel("Say or type the next step.") : send({ option: label })),
     }, label)));
-  const more = h("button", { class: "btn mic", style: "flex:1", onclick: () => more.parentElement!.replaceWith(ownAnswer(q.key === "anything" ? "Say anything. Feelings, history, people." : "Say more. I save it with this answer.")) }, micIcon(), "Say more");
+  const morePrompt = q.key === "anything" ? "Say anything. Feelings, history, people." : q.key === "decide" ? "Say more. I keep it as a note. Then pick an answer." : "Say more. I save it with this answer.";
+  const more = h("button", { class: "btn mic", style: "flex:1", onclick: () => openPanel(morePrompt) }, micIcon(), "Say more");
   return h("div", { class: "screen fade", style: "gap:14px;padding-top:18px" },
     h("div", { class: "thread-pill" },
       h("span", { class: "serif", style: "font-size:18px;color:var(--amber)" }, `#${t.rank}`),
@@ -198,7 +206,7 @@ export function deep(s: State, ctx: Ctx): HTMLElement {
       Array.from({ length: s.qTotal }, (_, i) => h("span", { class: i < s.qNum ? "on" : "" }))),
     h("div", { class: "fade", style: "display:flex;flex-direction:column;gap:6px" },
       h("span", { class: "kicker amber" }, `${q.kicker} · ${s.qNum} of ${s.qTotal}`),
-      h("p", { class: "serif", style: "font-size:27px;line-height:1.2" }, q.q),
+      h("h2", { style: "font-size:27px;line-height:1.2" }, q.q),
       h("p", { class: "muted", style: "font-size:14px;line-height:1.45" }, q.hint)),
     opts,
     h("div", { class: "row", style: "margin-top:auto" },
