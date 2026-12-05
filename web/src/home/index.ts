@@ -215,7 +215,7 @@ async function frozen(): Promise<void> {
   const back = h("button", { class: "btn text", style: "align-self:flex-start", onclick: () => void renderHome() }, "Back");
   const head = h("div", { style: "display:flex;flex-direction:column;gap:10px" },
     h("h2", { style: "font-size:28px;line-height:1.2" }, "That's OK. One question."),
-    h("p", { style: "font-size:17px" }, "Which thread feels heaviest?"));
+    h("p", { style: "font-size:17px" }, "Which thread feels heaviest right now?"));
   const opts = h("div", { class: "stagger", style: "display:flex;flex-direction:column;gap:10px" });
   const result = h("div", { style: "display:flex;flex-direction:column;gap:14px;flex:1" });
   ctx.show(h("div", { class: "screen uc-home fade" }, h("div", { class: "between" }, back, feedbackButton(where("frozen"))), head, opts, result));

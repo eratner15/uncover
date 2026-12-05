@@ -227,7 +227,7 @@ describe("I'm frozen", () => {
     const e = env();
     await seedActive(e);
     const { body } = await get(e, "/api/home/frozen");
-    expect(body.question).toBe("Which thread feels heaviest?");
+    expect(body.question).toBe("Which thread feels heaviest right now?");
     expect(body.threads.map((t: any) => t.id)).toEqual([5, 3, 8]);
   });
 

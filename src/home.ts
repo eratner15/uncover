@@ -250,7 +250,7 @@ export async function handleHome(request: Request, env: Env, url: URL, deps: Hom
     if (route === "GET /api/home") return json(await getHome(env, now));
     if (route === "GET /api/home/frozen") {
       const active = activeThreads(await threads(env));
-      return json({ question: "Which thread feels heaviest?", threads: frozenOptions(active) });
+      return json({ question: "Which thread feels heaviest right now?", threads: frozenOptions(active) });
     }
     const writes = ["POST /api/home/top", "POST /api/home/capture", "POST /api/home/frozen", "POST /api/home/frozen/done"];
     if (!writes.includes(route)) {
