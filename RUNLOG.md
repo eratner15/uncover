@@ -61,3 +61,10 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Deploy.** None. **Cost.** App API spend: $0.
 **Needs Evan.** STATUS.md item 7 (Workers AI and R2 bindings for voice), item 1 (ENCRYPTION_KEY).
 
+
+## 2026-12-05 (build/loop, worker-home)
+**Did.** M1 item 4, Home v1. API `src/home.ts`: today's one thing and next step from the top active thread, top three (derived from next steps, saved to today's morning check-in on the first tap), "Tell me anything" to `idea_inbox` with 72 h cooling and a confirmation that names his current thread, I'm frozen (one question from his real active threads, 2-minute first step from Sonnet `daily_flow` with the coach and safety rules, fallback step without a key), focus outcome log, outcome counts for the week (only counts above zero). Crisis words check for free text outside coaching calls (`src/shared/crisis.ts`, `src/crisis.ts`): care and 988, nothing stored, `run_log` gets only `crisis_protocol`. UI in `web/src/home/`: matches the prototype home, I'm frozen and timer screens; 90 s breath through `openProtocol`; Your map preview; Feedback and the fixes card kept.
+**Shared files touched (small).** `src/index.ts` (route hook), `web/src/main.ts` (`renderHome` calls `openHome`). No migration.
+**Tests.** 204/204 vitest after rebase (27 new in `test/home.test.ts`). Typecheck clean (Worker and web). check:gen clean. Local `wrangler dev` + Playwright at 390 x 844, dark and light, reduced motion: 12/12 checks, no console errors. Screens in `docs/screens/home-*.png`.
+**Deploy.** None. **Cost.** App API spend: $0 (tests use a fake model).
+**Open.** Voice capture waits on `/api/voice` (Evening built its own voice path; Home uses the shared "Say more" panel). Item 8 should merge the two crisis word lists.
