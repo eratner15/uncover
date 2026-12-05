@@ -4,14 +4,24 @@ Last updated: 2026-12-05 16:55 UTC (hourly-loop: experiments E2, E3 kept)
 
 **Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
-## Current milestone: M1 "Usable today" (BUILD_LOOP.md section 2)
+## Current milestone: M2 "Daily life" (M1 done 2026-12-05)
+Evan's decisions (2026-12-05): build all four, in this order: 1. Morning launch, 2. Transition coach, 3. Weekly review, 4. Restart kits. Calendar: read both Google and Outlook (read only). Keep uncover.ratlinks.com (preview Worker) as the daily app; no production and no merge to main yet. Push keys (VAPID) set on preview with his approval.
+Calendar decision (technical): read each calendar's private iCal (ICS) feed URL, stored only as the Worker secret `CALENDAR_ICS_URLS` (one URL per line). No OAuth app. Events are fetched per request and never stored in D1 (MASTER_PROMPT rule: calendar metadata for workload context only).
+
+### M2 checklist
+- [ ] 1. Morning launch v1. In progress (daytime cloud session, 2026-12-05).
+- [ ] 2. Transition coach v1 (leave-by math, between-things reset, next step).
+- [ ] 3. Weekly review v1 (moved, stalled, keep, park or kill).
+- [ ] 4. Restart kits v1 (where the work lives, one-tap restart, last next step).
+
+## Previous milestone: M1 "Usable today" (BUILD_LOOP.md section 2)
 In progress: M1 item 2, First Uncover (cloud session 2026-12-05). Built, QA-fixed (82 edge checks pass) and live at https://uncover.ratlinks.com. `/api/voice` is live (Workers AI Whisper, transcribe only, stores nothing; `src/voice.ts`). Open: Evan to try the mic on the iPhone (iOS records audio/mp4).
 Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-in; set `APP_PASSWORD`, see Needs Evan 0). Feedback loop: BUILD_LOOP.md 3A. Every session starts with `npm run feedback`.
 
 ### M1 checklist
 - [x] 0. First steps: discovery merged, Alfredo retired in code (migration 0004), preview deployed, Access app live, ANTHROPIC_API_KEY set on the preview.
 - [x] 1. Access + PWA install on iPhone. worker-pwa, 2026-12-05. See "PWA install and evening ping" under Done. Needs Evan 6 to try it on the phone.
-- [ ] 2. First Uncover with real data, saved to D1 (arrive, beliefs, sweep 37, cull, tournament, go deep, voice "Say more", resume anywhere).
+- [x] 2. First Uncover with real data (Evan finished it on his iPhone, 2026-12-05), saved to D1 (arrive, beliefs, sweep 37, cull, tournament, go deep, voice "Say more", resume anywhere).
 - [x] 3. Your Map v1 (constellation, active 7, one Opus synthesis with "I think"). hourly-loop, 2026-12-05. Home > "Your map". Constellation clustered by domain (color = status, size = rank, closed faded, tap a star for detail, labels for the active 7 that never overlap), counts, ranked active 7 with next step or blocker, "What I see": 3 patterns with evidence, up to 3 costliest stalls, one first experiment with a measure. Every inferred line starts with "I think". A plain read from his own answers shows at once (`simpleSynthesis`, no model); "Get a deeper read" runs one Opus `map_synthesis` (max effort, coach and safety rules first, JSON contract, crisis flag gives 988 care and saves nothing). No key, budget stop or bad reply keeps the plain map with a plain notice. One run at a time (stale after 10 min). Migration 0011 (`map_syntheses`), `src/shared/map.ts`, `src/map.ts` (`GET /api/map`, `POST /api/map/synthesize`), `web/src/map.ts`. Tests `test/map.test.ts` (15). Screens `docs/screens/map-*.png` (`node scripts/map-screens.mjs` after `scripts/dev-reset.sh`; plays First Uncover through the API). Not in v1: accept, swap or remove in the active 7, park or kill decisions for other threads, rituals, approve the Map.
 - [x] 4a. Focus v1 (Evan, 2026-12-05: "too many things too many times"). Up to 3 focus threads (swap to add), focus session (one step, 15/25/50 min timer ring, park a thought to idea inbox, over-time guard at +15, Done/Moved/Stuck + next step), warn-only start outside the 3 or after 3+ threads today (Evan chose warn, not block), plain today count, no score. API `/api/focus*`, migration 0008, `web/src/focus.ts`. Mounted on Home v1 (`web/src/home/index.ts`); focus thread 1 is Home's one thing and the focus 3 feed the suggested top three. Check: `scripts/focus-check.mjs`.
 - [x] 4b. Reset v1 (Evan, 2026-12-05: "a way to pause and refresh during the day and break out of a spiral"). 3 minutes: stop (loudness 1 to 5), physiological sigh, name the spiral, put it down (text never sent or saved, only crisis-checked on the device; crisis shows 988 care and ends the flow), 60 s body action, what now (back to the focus thread, rest 10 minutes, or Home). Migration 0010, `src/reset.ts`, POST `/api/reset`, `web/src/reset.ts`, route `#reset`. Button on Home after the one thing, and in a focus session. Loudness is saved only encrypted. Check: `scripts/reset-check.mjs`.
