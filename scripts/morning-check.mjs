@@ -1,0 +1,76 @@
+// Morning launch walk-through (M2 item 1). Run after scripts/screens.mjs and scripts/home-screens.mjs on a fresh local DB.
+//   BASE=http://localhost:8788 OUT=docs/screens node scripts/morning-check.mjs
+// Local dev has no calendar feeds, so "Your day" shows the not-connected note. Timed: must finish in 60 s.
+import { createRequire } from "node:module";
+import { mkdirSync } from "node:fs";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const BASE = process.env.BASE ?? "http://localhost:8788";
+const OUT = process.env.OUT ?? "docs/screens";
+const SCALE = Number(process.env.SCALE ?? 1);
+mkdirSync(OUT, { recursive: true });
+const t0 = Date.now();
+const b = await chromium.launch();
+const page = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SCALE });
+const errors = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+page.on("console", (m) => m.type() === "error" && !/status of 503/.test(m.text()) && errors.push(m.text()));
+let failed = 0;
+const check = (name, ok, detail = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name}${ok ? "" : ` ${detail}`}`); if (!ok) failed++; };
+const shot = async (name) => {
+  for (const theme of ["dark", "light"]) {
+    await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+    await page.screenshot({ path: `${OUT}/morning-${name}-${theme}.png`, fullPage: true });
+  }
+  await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+};
+
+// Home offers the launch only before 2 PM local, so read what the API says first.
+await page.goto(BASE + "/");
+await page.getByText("Today's one thing").waitFor();
+const api = await page.evaluate(() => fetch("/api/morning").then((r) => r.json()));
+const btn = page.getByRole("button", { name: /^Launch your day/ });
+await page.waitForTimeout(500);
+check("Home shows Launch your day only before 2 PM", (await btn.isVisible()) === (!api.launched && api.hour >= 4 && api.hour < 14), `hour ${api.hour}`);
+
+await page.goto(BASE + "/#morning");
+await page.getByRole("heading", { name: /Evan\./ }).waitFor();
+check("not-connected note shows without feeds", await page.getByText("Your calendars are not connected yet.").isVisible());
+const task1 = page.getByRole("textbox", { name: "Task 1" });
+check("top three is pre-filled", (await task1.inputValue()).length > 0, await task1.inputValue());
+await shot("plan");
+await page.getByRole("radio", { name: "Energy: Good" }).click();
+await page.getByRole("radio", { name: "Sleep: 7 to 8 h" }).click();
+await page.getByRole("radio", { name: "Mood: Okay" }).click();
+check("taps mark the choice", (await page.getByRole("radio", { name: "Energy: Good" }).getAttribute("aria-checked")) === "true");
+await task1.fill("Zenith: email Jaime the deck");
+check("first step follows task one", /^Open a blank draft/.test(await page.locator(".note p").last().innerText()));
+await page.getByRole("button", { name: "Launch the day" }).click();
+await page.getByRole("heading", { name: /launched/ }).waitFor();
+await shot("launched");
+const saved = await page.evaluate(() => fetch("/api/morning").then((r) => r.json()));
+check("launch saved", saved.launched === true && saved.checkin.energy === 4 && saved.checkin.sleep === "7to8" && saved.checkin.top_three[0] === "Zenith: email Jaime the deck", JSON.stringify(saved.checkin));
+const start = page.getByRole("button", { name: /^Start focus: / });
+if (await start.count()) {
+  await start.click();
+  await page.waitForURL(/#focus\/start\//);
+  check("Start focus opens the focus start screen", true);
+}
+await page.goto(BASE + "/");
+await page.getByText("Today's one thing").waitFor();
+await page.waitForTimeout(500);
+check("Home hides the launch after it is done", !(await btn.isVisible()));
+check("Home shows the launched top three", await page.getByText("Zenith: email Jaime the deck").first().isVisible());
+// Crisis words: care card, nothing saved.
+await page.goto(BASE + "/#morning");
+await task1.waitFor();
+await task1.fill("I want to die");
+await page.getByRole("button", { name: /Save changes|Launch the day/ }).click();
+check("crisis words show 988", await page.getByRole("link", { name: "Call 988" }).isVisible());
+const after = await page.evaluate(() => fetch("/api/morning").then((r) => r.json()));
+check("crisis text not saved", after.checkin.top_three[0] === "Zenith: email Jaime the deck");
+const secs = Math.round((Date.now() - t0) / 1000);
+check("whole run in 60 s or less", secs <= 60, `${secs}s`);
+check("no page errors", errors.length === 0, errors.join(" | "));
+await b.close();
+console.log(failed ? `${failed} failed` : "all passed");
+if (failed) process.exitCode = 1;
