@@ -100,10 +100,19 @@ function plan(host: MorningHost, s: MorningState): void {
   let sleep: string | null = s.checkin?.sleep ?? null;
   let mood: number | null = null;
   const start = s.checkin?.top_three.length ? s.checkin.top_three : s.suggested;
-  const inputs = [0, 1, 2].map((i) => h("input", {
-    type: "text", value: start[i] ?? "", "aria-label": `Task ${i + 1}`, placeholder: i === 0 ? "The one thing that matters most" : "Optional",
-    style: "min-height:52px;border-radius:14px;border:1px solid var(--btn-line);background:var(--card-2);color:var(--ink);font:inherit;font-size:16px;padding:0 14px;width:100%",
-  }) as HTMLInputElement);
+  // One-line tasks that wrap and grow, so a long task shows in full at 390 px (docs/experiments.md E6).
+  const inputs = [0, 1, 2].map((i) => {
+    const t = h("textarea", {
+      rows: 1, "aria-label": `Task ${i + 1}`, placeholder: i === 0 ? "The one thing that matters most" : "Optional", enterkeyhint: "next",
+      style: "min-height:52px;border-radius:14px;line-height:1.4;padding:13px 14px;resize:none;overflow:hidden;box-shadow:none",
+    }) as HTMLTextAreaElement;
+    t.value = start[i] ?? "";
+    const fit = () => { t.style.height = "auto"; t.style.height = `${t.scrollHeight + 2}px`; };
+    t.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
+    t.addEventListener("input", () => { if (/[\r\n]/.test(t.value)) t.value = t.value.replace(/\s*[\r\n]+\s*/g, " "); fit(); });
+    requestAnimationFrame(fit);
+    return t;
+  });
   const step = h("p", { style: "font-size:15px;line-height:1.45" });
   const drawStep = () => { step.textContent = inputs[0]!.value.trim() ? firstPhysicalStep(inputs[0]!.value) : "Write task one, and I will give you a 2-minute first step."; };
   inputs[0]!.addEventListener("input", drawStep);

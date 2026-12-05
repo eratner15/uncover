@@ -128,3 +128,36 @@ The prototype cannot render here (its `support.js` runtime is not in the repo), 
 - **Before.** parity 64/86.
 - **After.** parity 65/86. Vitest 246/246, typecheck clean, home-screens all pass, 0 console errors; the question fits on one line at 390 x 844 (checked on the screenshot).
 - **Verdict.** KEEP.
+
+## Baseline 2026-12-05 18:15 UTC (hourly-loop)
+
+| Metric | Value |
+|---|---|
+| Vitest | 292/292 pass |
+| Typecheck (Worker + web), check:gen | clean |
+| `npm run gates` | 13/13 pass (5 min 39 s) |
+| flow-check | 82/82 |
+| Console errors (390 x 844, every walk-through) | 0 |
+| Home timed run (gate, screenshots included) | 13 s (limit 60) |
+| Morning launch timed run (gate, new since M2 item 1) | 5 s (limit 60) |
+| Evening timed run (gate, screenshots included) | 29 s (limit 60) |
+| Sweep app wait per card | 237 ms mean (no sweep code changed since E3) |
+| JS bundle (minified) | app.js 88.8 KB (26.6 KB gzip; +15.4 KB since 17:20 from Morning launch and Coach), evening.js 37.9 KB, breathe.js 12.5 KB, settings.js 9.2 KB, pwa.js 7.4 KB |
+| Feedback list | read through the Cloudflare D1 connector: 0 notes |
+| Copy parity (`scripts/copy-parity.mjs`) | 65/86 |
+| Morning top-three fields that hide text at 390 px (new `scripts/morning-fit.mjs`) | 3 of 3 (suggested tasks and long tasks) |
+
+Visual differences found by eye on the new M2 screens: the Morning launch top three are one-line inputs, so
+"Family TV block: write the one-page conc..." is cut off and Evan cannot read the task he is confirming.
+
+## E6. Morning top three wrap instead of clip (2026-12-05, hourly-loop)
+- **Hypothesis.** A confirm screen must show what Evan confirms. One-line inputs hide the end of every suggested
+  task at 390 px; one-line textareas that wrap and grow show the full task.
+- **Change.** `web/src/morning.ts`: each task is a `textarea` (rows 1, grows to fit, Enter does nothing and pasted
+  line breaks become spaces, so a task stays one line of data). `scripts/morning-check.mjs` gets a guard check:
+  no clipped field.
+- **Metric.** Clipped top-three fields at 390 x 844 (`scripts/morning-fit.mjs`). Guards: gates, bundle size.
+- **Before.** 3/3 clipped (suggested and long tasks). Page 1112 px tall.
+- **After.** 0/3 clipped (suggested and long tasks); Enter keeps one line. Page 1175 px tall (the extra text).
+  gates 13/13 pass (morning 14 checks, 4 s), Vitest 292/292, 0 console errors. app.js 88,792 to 89,057 B (+0.3%).
+- **Verdict.** KEEP.
