@@ -1,0 +1,26 @@
+{
+  "name": "uncover",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Uncover: Evan's private ADHD, CBT-informed and success coaching app.",
+  "scripts": {
+    "gen": "node --experimental-strip-types scripts/gen.ts",
+    "check:gen": "node --experimental-strip-types scripts/gen.ts --check",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dev": "wrangler dev",
+    "db:migrate:local": "wrangler d1 migrations apply uncover --local",
+    "db:migrate:preview": "wrangler d1 migrations apply uncover-preview --remote --env preview",
+    "deploy:preview": "wrangler deploy --env preview",
+    "pages:preview": "wrangler pages deploy web/public --project-name uncover --branch preview",
+    "deploy:preview:full": "node --experimental-strip-types scripts/deploy-preview.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.0",
+    "wrangler": "^4.50.0"
+  }
+}

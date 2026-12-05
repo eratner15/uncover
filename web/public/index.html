@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E1424">
+<title>Uncover</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<style>
+  :root { color-scheme: dark; --night: #0E1424; --sand: #E9DFCB; --amber: #D9A85B; }
+  html, body { margin: 0; height: 100%; background: var(--night); color: var(--sand); font-family: system-ui, sans-serif; }
+  main { min-height: 100%; display: grid; place-items: center; text-align: center; padding: 24px; box-sizing: border-box; }
+  .ring { width: 120px; height: 120px; border-radius: 50%; border: 2px solid var(--amber); margin: 0 auto 24px; animation: breathe 11s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { transform: scale(0.8); opacity: 0.6; } 50% { transform: scale(1); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
+  h1 { font-family: Georgia, serif; font-weight: 400; font-size: 32px; margin: 0 0 8px; }
+  p { margin: 0; opacity: 0.75; }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <div class="ring" aria-hidden="true"></div>
+    <h1>Uncover</h1>
+    <p>Foundation build. The app arrives in Phase 2.</p>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,44 @@
+# Uncover API Worker. Cloudflare only (never Netlify).
+# Deploys from nightly branches go to the "preview" environment only. Production deploys are manual by Evan.
+name = "uncover-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ENVIRONMENT = "local"
+MONTHLY_BUDGET_USD = "50"          # Evan set the cap on 2026-12-05. Calls stop at 80% ($40).
+GITHUB_OWNERS = "eratner15,cafecito-ai"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "uncover"
+database_id = "00000000-0000-0000-0000-000000000000"   # local only; set the real id after `wrangler d1 create uncover`
+migrations_dir = "migrations"
+
+# Daily repo inventory refresh, 07:17 UTC (off-peak, not on the hour).
+[triggers]
+crons = ["17 7 * * *"]
+
+# R2 (audio, raw ingest) and KV (context packs) are added when Phase 3+ needs them:
+# [[r2_buckets]]  binding = "AUDIO"   bucket_name = "uncover-audio"
+# [[kv_namespaces]] binding = "CONTEXT" id = "<id>"
+
+[env.preview]
+name = "uncover-api-preview"
+workers_dev = true
+
+[env.preview.vars]
+ENVIRONMENT = "preview"
+MONTHLY_BUDGET_USD = "50"
+GITHUB_OWNERS = "eratner15,cafecito-ai"
+# ACCESS_TEAM_DOMAIN and ACCESS_AUD must be set before the preview serves data. Without them every /api route returns 401.
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "uncover-preview"
+database_id = "00000000-0000-0000-0000-000000000000"   # set after `wrangler d1 create uncover-preview`
+migrations_dir = "migrations"
+
+[env.preview.triggers]
+crons = []

@@ -1,0 +1,8 @@
+{
+  "name": "Uncover",
+  "short_name": "Uncover",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0E1424",
+  "theme_color": "#0E1424"
+}

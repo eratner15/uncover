@@ -2,3 +2,28 @@
 
 ## 2026-12-05
 Repo created from the claude.ai planning session. No code yet.
+
+## 2026-12-05 (nightly/2026-12-05)
+**Did.** Phase 1 items 1 to 5 (code). Worker + D1 + Pages scaffold with a preview environment. Full D1 schema (section 6 plus `repos`, `connector_health`) with encrypted columns. `llm.ts`: routing, prompt caching, cost logging to `run_log`, 80% budget stop (model IDs and prices verified on platform.claude.com today). Seed: 37 threads, 31 beliefs, 7 tools, chapters, connectors (generated SQL with drift check). GitHub repo sync on a daily cron. Cloudflare Access JWT guard, AES-GCM field crypto, belief confidence rules, coach prompt with all safety rules.
+**Tests.** 52/52 vitest pass. `tsc` clean. Migrations applied to local D1 (Miniflare). `wrangler dev` smoke test: /health, /api/cost, /api/threads (37) OK.
+**Deploy.** None. No Cloudflare credentials in the run.
+**Cost.** App API spend: $0 (no key). Nightly session compute: not metered in the run; rough estimate under $10.
+**Blocked.** Item 6 (read stillpoint, simple-six, nightly-orchestrator): the scheduled task only has access to eratner15/uncover. Draft migration plans written from the spec.
+**Questions for Evan.** See STATUS.md "Needs Evan" 1 to 7 (new: repo access for the task, GitHub sync token, Self threads).
+
+## 2026-12-05 (nightly/2026-12-05, second run)
+**Did.** Built on the open PR #1 branch (same date). Phase 1 item 4: Haiku repo-to-thread matcher (`repo_match`) with a validated JSON output, never overwrites a match, new-thread hints for "found projects", re-asks only after a new push; wired into the daily cron after the repo sync. Migration 0003. `GET /api/repos`. One-command preview deploy script that can only target `preview` and skips without credentials.
+**Tests.** 69/69 vitest pass (17 new). `tsc` clean. `check:gen` clean. Migrations 0001 to 0003 applied to local D1. `wrangler dev` smoke: /health, /api/repos OK. `wrangler deploy --dry-run` OK.
+**Deploy.** None. `deploy:preview:full` exited 2: no Cloudflare credentials in the run.
+**Cost.** App API spend: $0 (no key; matcher tests use a fake API). Nightly session compute: not metered; rough estimate under $5.
+**Blocked.** Item 6 still blocked: no access to stillpoint, simple-six, nightly-orchestrator; web fetch of the deployed Stillpoint and Idea Lab needs a live approval.
+**Questions for Evan.** STATUS.md "Needs Evan" 1 to 9 (new: 8 web pages and Idea Lab interface, 9 preview deploy credentials in the task).
+
+## 2026-12-05 (nightly/2026-12-05, third run, interactive session)
+**Did.** Phase 1 item 6 (discovery): read stillpoint, simple-six and nightly-orchestrator and replaced the draft migration plans with plans from the code. Stillpoint breathing timings and both circle implementations recorded for Phase 2. SIX is a workout app: keep separate, port push, outbox, service worker and charts. Orchestrator: not usable as is for section 14A; reuse its goal files, critic pass and budget gate. Alfredo retired (Evan). Seed updated, Alfredo connector removed, budget cap $50 (stop at $40).
+**Credentials (names only).** Present: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, GITHUB_TOKEN (proxy placeholder, not a real token). Missing: ACCESS_TEAM_DOMAIN, ACCESS_AUD, ANTHROPIC_API_KEY, ENCRYPTION_KEY.
+**Deploy.** None. `deploy:preview:full` exited 2 (missing ACCESS_TEAM_DOMAIN, ACCESS_AUD). No Access app exists for Uncover; not created without Evan.
+**Repo sync.** Ran the daily job on local D1 with `wrangler dev --test-scheduled`: `repo_sync` logged `error: GitHub 401` (placeholder token; the session proxy also blocks /user/repos). 0 repos synced, 0 matched. Matcher not run (no Anthropic key).
+**Tests.** 69/69 vitest pass. `tsc` clean. `check:gen` clean.
+**Cost.** App API spend: $0 (run_log shows no model calls).
+**Questions for Evan.** STATUS.md "Needs Evan" 1 to 7.
