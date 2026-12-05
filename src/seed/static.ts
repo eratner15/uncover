@@ -8,5 +8,4 @@ export const CONNECTORS = [
   "outlook_mail",
   "github",
   "notion",
-  "alfredo",
 ] as const;

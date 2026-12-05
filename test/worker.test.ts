@@ -45,6 +45,6 @@ describe("worker routes", () => {
     const t = (await (await handle(new Request("https://x/api/tools"), local())).json()) as { tools: unknown[] };
     expect(t.tools.length).toBeGreaterThanOrEqual(6);
     const c = (await (await handle(new Request("https://x/api/connectors"), local())).json()) as { connectors: unknown[] };
-    expect(c.connectors).toHaveLength(7);
+    expect(c.connectors).toHaveLength(6); // Alfredo channel retired 2026-12-05
   });
 });

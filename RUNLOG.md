@@ -18,3 +18,12 @@ Repo created from the claude.ai planning session. No code yet.
 **Cost.** App API spend: $0 (no key; matcher tests use a fake API). Nightly session compute: not metered; rough estimate under $5.
 **Blocked.** Item 6 still blocked: no access to stillpoint, simple-six, nightly-orchestrator; web fetch of the deployed Stillpoint and Idea Lab needs a live approval.
 **Questions for Evan.** STATUS.md "Needs Evan" 1 to 9 (new: 8 web pages and Idea Lab interface, 9 preview deploy credentials in the task).
+
+## 2026-12-05 (nightly/2026-12-05, third run, interactive session)
+**Did.** Phase 1 item 6 (discovery): read stillpoint, simple-six and nightly-orchestrator and replaced the draft migration plans with plans from the code. Stillpoint breathing timings and both circle implementations recorded for Phase 2. SIX is a workout app: keep separate, port push, outbox, service worker and charts. Orchestrator: not usable as is for section 14A; reuse its goal files, critic pass and budget gate. Alfredo retired (Evan). Seed updated, Alfredo connector removed, budget cap $50 (stop at $40).
+**Credentials (names only).** Present: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, GITHUB_TOKEN (proxy placeholder, not a real token). Missing: ACCESS_TEAM_DOMAIN, ACCESS_AUD, ANTHROPIC_API_KEY, ENCRYPTION_KEY.
+**Deploy.** None. `deploy:preview:full` exited 2 (missing ACCESS_TEAM_DOMAIN, ACCESS_AUD). No Access app exists for Uncover; not created without Evan.
+**Repo sync.** Ran the daily job on local D1 with `wrangler dev --test-scheduled`: `repo_sync` logged `error: GitHub 401` (placeholder token; the session proxy also blocks /user/repos). 0 repos synced, 0 matched. Matcher not run (no Anthropic key).
+**Tests.** 69/69 vitest pass. `tsc` clean. `check:gen` clean.
+**Cost.** App API spend: $0 (run_log shows no model calls).
+**Questions for Evan.** STATUS.md "Needs Evan" 1 to 7.
