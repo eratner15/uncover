@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 2026-12-05 18:35 UTC (hourly-loop: E6 and E7 kept, Morning launch fixes)
+Last updated: 2026-12-05 19:50 UTC (hourly-loop: E8 and E9 kept, Coach fixes)
 
 **Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
@@ -35,6 +35,7 @@ Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-i
 - [x] 10. Quality gates (tests, typecheck, Playwright 390 x 844 dark and light to docs/screens/, 60 s timed runs). `npm run gates` (`scripts/gates.sh`) runs typecheck, tests, check:gen and every browser walk-through on fresh local databases (First Uncover, Home, Focus, Reset, flow edges, iPhone, Evening, Map). Home and Evening must finish in 60 s or less (13 s and 27 s on 2026-12-05). `OUT=docs/screens npm run gates` refreshes the committed screenshots. Run it before every deploy.
 
 ### Technical decisions (2026-12-05)
+- Coach fixes (hourly-loop, docs/experiments.md E8 and E9): a send that fails puts the typed text back in the box (`sayMore` takes `value`); "New" is in the header as soon as there is a turn. Both are guard checks in `scripts/coach-check.mjs`. Note: the browser check scripts write to `docs/screens` by default; set `OUT` to a temp folder for experiment runs.
 - Morning launch fixes (hourly-loop, docs/experiments.md E6 and E7): the top three are one-line textareas that wrap and grow (Enter does nothing, pasted line breaks become spaces), so no task is cut off at 390 px (`node scripts/morning-fit.mjs` counts clipped fields). After launch, Start focus opens the thread that task one names (`threadForTask` in `src/shared/morning.ts`), not always focus thread 1. Both are guard checks in `scripts/morning-check.mjs`.
 - Copy parity (hourly-loop, docs/experiments.md E4 and E5): the prototype cannot render here (no `support.js`), so `node scripts/copy-parity.mjs` checks its visible strings against the app source (65/86; the rest are demo data, gold `<em>` splits, M2 items or kept wording). The onboarding header stays chapter-only: "First Uncover · What we know" does not fit next to Feedback and Pause at 390 px.
 - First Uncover speed (hourly-loop, docs/experiments.md E2 and E3): cards of the same step swap in 0.18 s (`#app.quick`); the full entrance plays only when a step starts. Each sweep state carries `next` (the next unswept card or null); a sweep tap draws it at once and saves in the background, `busy` on until the server answers, a failed save shows the error and reloads the real card. Measure with `scripts/sweep-timing.mjs` (fresh DB, `RTT=150`). Sweep wait per card 810 ms to 243 ms.

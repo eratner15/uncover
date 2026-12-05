@@ -174,3 +174,42 @@ Visual differences found by eye on the new M2 screens: the Morning launch top th
 - **After.** PASS (button "Start focus: Zenith"). gates 13/13, Vitest 296/296, 0 console errors.
   app.js 89,057 to 89,333 B (+0.3%).
 - **Verdict.** KEEP.
+
+## Baseline 2026-12-05 19:20 UTC (hourly-loop)
+
+| Metric | Value |
+|---|---|
+| Vitest | 296/296 pass |
+| Typecheck (Worker + web), check:gen | clean |
+| `npm run gates` | 13/13 pass |
+| flow-check | 82/82 |
+| Console errors (390 x 844, every walk-through) | 0 |
+| Home / morning / evening timed runs | 13 s / 4 s / 26 s (limit 60) |
+| Sweep app wait per card | not rerun (no sweep code changed since E3; 237 ms) |
+| JS bundle (minified) | app.js 89,333 B, evening.js 37,935 B, breathe.js 12,542 B, settings.js 9,177 B, pwa.js 7,403 B |
+| Feedback list | read through the Cloudflare D1 connector: 0 notes. Preview run_log: only 3 `whisper_say_more` rows (no coach or morning use yet) |
+| Coach check (new guard checks) | 2 fail: "New" missing after the first turn; a failed send loses the typed text |
+
+Visual differences found by eye on the Coach screen (390 x 844): after the first reply the header shows only
+Feedback and Close, so there is no way to start a new conversation until the screen is reopened.
+
+## E8. A failed coach send keeps the typed text (2026-12-05, hourly-loop)
+- **Hypothesis.** When the coach does not answer (offline, 5xx, budget), the composer was rebuilt empty, so Evan
+  lost what he typed or said. Put the text back in the box.
+- **Change.** `sayMore` in `web/src/voice.ts` takes an optional `value`; `web/src/coach.ts` passes the failed text
+  to the new composer (not for a quick start, which shows its button again). Guard check in `scripts/coach-check.mjs`
+  (server answers 500 once).
+- **Metric.** Coach check "failed send keeps the typed text". Guards: typecheck, Vitest, other coach checks, bundle.
+- **Before.** FAIL (empty box). **After.** PASS. Typecheck clean, Vitest 296/296, app.js 89,333 to 89,396 B (+0.07%).
+- **Verdict.** KEEP.
+
+## E9. "New" shows as soon as there is a turn (2026-12-05, hourly-loop)
+- **Hypothesis.** The header was built once, when the conversation was empty, so "New" never appeared during the
+  first conversation. Build it once and toggle `hidden` in `draw()`.
+- **Change.** `web/src/coach.ts`: `newBtn` built once, `hidden` when there are no messages; New also clears the status
+  line. Guard checks: New hides before the first turn and shows after it.
+- **Metric.** Coach check "New shows after the first turn". Guards: gates, bundle.
+- **Before.** FAIL. **After.** PASS; "New hides before the first turn" PASS.
+  gates 13/13 pass (coach 11 checks, home 14 s, morning 4 s, evening 26 s), flow-check 82/82, 0 console errors.
+  app.js 89,396 to 89,425 B (+0.03%).
+- **Verdict.** KEEP.

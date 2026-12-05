@@ -57,12 +57,17 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
   const starters = h("div", { style: "display:flex;flex-wrap:wrap;gap:8px" },
     s.starters.map((st) => h("button", { class: "btn small", style: "min-height:44px", onclick: () => { starter = st.key; void send(st.text); } }, st.label)));
 
+  // "New" is built once and shown as soon as there is a turn (it was missing until the screen reopened).
+  const newBtn = h("button", { class: "btn text small", onclick: () => { convId = null; starter = null; msgs.length = 0; status.textContent = ""; draw(); newComposer(); } }, "New");
   const draw = () => {
     list.replaceChildren(...msgs.map((m) => bubble(m, names)));
     starters.hidden = msgs.length > 0;
+    newBtn.hidden = msgs.length === 0;
     requestAnimationFrame(() => composer.scrollIntoView({ block: "end", behavior: "smooth" }));
   };
-  const newComposer = () => composer.replaceChildren(sayMore({
+  // keep: text to put back in the box (a send that failed keeps what he typed).
+  const newComposer = (keep = "") => composer.replaceChildren(sayMore({
+    value: keep,
     prompt: msgs.length ? "Reply" : "What is going on?",
     placeholder: "Type, or tap the mic.",
     saveLabel: "Send",
@@ -107,7 +112,7 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
     } catch (e) {
       msgs.pop();
       draw();
-      newComposer();
+      newComposer(starter && msgs.length === 0 ? "" : text);
       status.textContent = (e as Error).message;
       return false;
     }
@@ -119,7 +124,7 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
         h("span", {}, "Coach"),
         h("span", { class: "row", style: "gap:14px;flex:none" },
           host.feedback(),
-          msgs.length ? h("button", { class: "btn text small", onclick: () => { convId = null; starter = null; msgs.length = 0; draw(); newComposer(); } }, "New") : null,
+          newBtn,
           h("button", { class: "btn text small", onclick: leave }, "Close")))),
     h("div", { class: "screen fade", style: "gap:16px" },
       h("div", {},

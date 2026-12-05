@@ -140,6 +140,14 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Tests.** 306/306 vitest. gates: all passed (14 of 14).
 **Deploy.** Preview at https://uncover.ratlinks.com (migration 0013).
 
+## 2026-12-05 (build/loop, hourly-loop 19:10 to 19:50 UTC)
+**Did.** No unclaimed M1 build work (all 10 ticked). Feedback list through the Cloudflare D1 connector: 0 notes. Improve loop on the Coach screen (new in M2, not yet measured): two new guard checks in `scripts/coach-check.mjs` failed at baseline.
+**Experiments.** E8 kept: a failed coach send keeps the typed text (was lost). E9 kept: "New" shows in the Coach header after the first turn (was missing until the screen reopened). Reverted: none.
+**Metrics.** gates 13/13 pass. Vitest 296/296. Typecheck and check:gen clean. flow-check 82/82. Coach check 11/11. 0 console errors. Home 14 s, morning 4 s, evening 26 s timed runs (limit 60). app.js 89.4 KB minified (+0.1%).
+**Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The daytime session deployed the preview at the same time (before E8 and E9); the next preview deploy puts E8 and E9 live.
+**Cost.** App API spend: $0.
+**Needs Evan.** No new items. C (calendar links) still open.
+
 ## 2026-12-05 (build/loop, daytime cloud session, M2 item 3 Weekly review)
 **Did.** Weekly review v1: week in numbers, time split against 60 / 25 / 15, finish, shrink, park or kill for threads idle 14 days, the coach's read (Opus, plain read without a key), one experiment for 7 days. Fixed during the build: the ISO week formula was one week off; the decision buttons kept the old highlight; a plain-read line said "went well enough: 0 logged".
 **Tests.** 317/317 vitest. gates: all passed (15 of 15).
