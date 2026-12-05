@@ -13,7 +13,8 @@ export const PATTERNS: RegExp[] = [
   /\bbetter\s+off\s+(dead|without\s+me)\b/i,
   /\bno\s+reason\s+to\s+(live|go\s+on)\b/i,
   /\b(don'?t|do\s+not)\s+want\s+to\s+(live|be\s+alive|be\s+here\s+anymore|wake\s+up)\b/i,
-  /\b(kill|hurt|harm)\s+(him|her|them|someone|somebody|people|my\s+(wife|husband|kids?|son|daughter|boss|partner))\b/i,
+  /\b(kill|hurt|harm|shoot|stab)\s+(him|her|them|someone|somebody|people|everyone)\b/i,
+  /\b(kill|hurt|harm|shoot|stab)\s+my\s+(wife|husband|partner|kids?|son|daughter|boss|family|mom|mother|dad|father|brother|sister)\b/i,
 ];
 
 export function suggestsCrisis(text: string): boolean {
