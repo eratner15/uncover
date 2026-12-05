@@ -34,7 +34,7 @@ Still open, for the daytime session with Evan:
 5. Then close Phase 1 and start Phase 2 (design system). Until then, nightly runs have no unblocked Phase 1 work left. Say if you want the runs to start Phase 2 before Phase 1 discovery closes (Needs Evan 5).
 
 ## Migration plans (drafts from the spec; confirm after reading the code)
-- **Alfredo** (absorb, blocked: location unknown). Rebuild as the Telegram front end on a Worker webhook (`/telegram/webhook`, secret-token header check). Inline keyboards for one-tap answers, voice messages to Whisper then Haiku parse. Import history into `checkins` and `evening_reviews`. Retire Alfredo at Phase 4 parity.
+- **Alfredo** (retired, Evan 2026-12-05). No migration. No Telegram: everything lives in the app.
 - **Stillpoint** (absorb, located: eratner15/stillpoint). Port protocols (box, 4-7-8, sigh, coherent, 5-4-3-2-1), protocol cards and 5 Whys into the Phase 5 calm layer. Reuse the breathing circle as the Phase 2 core component. Log sessions to `calm_sessions` with encrypted mood.
 - **Decision Stack** (absorb, location unknown). Rebuild the 5 layers as a Phase 8 triage sub-flow; decisions logged as `thread_events`.
 - **Idea Lab** (absorb, ideate.cafecito-ai.com). Call its scoring as the novelty-gate step (`idea_inbox.idea_lab_score`). Need its API or skill entry point.

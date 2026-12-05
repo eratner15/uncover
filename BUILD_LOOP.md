@@ -9,7 +9,7 @@ This file is the master prompt for every build session on Uncover: Evan's daytim
 - **Branch `build/loop`** is the working branch. It merges:
   - `nightly/2026-12-05` (PR #1): Phase 1 code. Worker + D1 + Pages scaffold, full schema with encrypted columns, `llm.ts` (routing, caching, cost log, budget stop), seed (37 threads, 31 beliefs, 7 tools), GitHub repo sync, Haiku repo matcher, Access JWT guard, AES-GCM helper, coach prompt with all safety rules, preview deploy script. 69 tests pass.
   - `local/setup`: Evan's answers (docs/needs-evan-answers.md) and the read-only project finder (`tools/finder/scan.sh`).
-- **Prototype** (`prototype/`, live at https://claude.ai/artifact/XS3KDUTwRqSUrj1GfBuHok) is the reference for First Uncover, home, I'm frozen, breathe, evening review and the Alfredo Telegram flow. Match its flow, copy and look. Ignore its Alfredo Telegram artboard: Alfredo is retired.
+- **Prototype** (`prototype/`, live at https://claude.ai/artifact/XS3KDUTwRqSUrj1GfBuHok) is the reference for First Uncover, home, I'm frozen, breathe, and evening review. Match its flow, copy and look.
 - **Nothing is deployed yet.** The cloud nightly runs have no Cloudflare credentials.
 
 ### Answers already given (do not ask again)
@@ -20,6 +20,7 @@ This file is the master prompt for every build session on Uncover: Evan's daytim
 | API cap | $50 per month. Stop and report at $40. (`wrangler.toml` updated) |
 | "Self" items (Stillpoint, Decision Stack, finishing system, SIX) | Keep them in `tools_registry`, not as threads |
 | Alfredo (Telegram bot) | Not needed. It only drove the old nightly recap. Do not search for it, absorb it or migrate it. Mark it `retire` in `tools_registry` |
+| Channels | **Everything lives in the app.** No Telegram, no SMS, no chat bots. The only outside touch is a web push notification that opens the app |
 | Idea Lab interface | Copy its scoring rubric into Uncover unless the `ideate-cafecito` Worker exposes a clean HTTP API. Decide after reading its code |
 
 ### Tool locations found
@@ -54,7 +55,7 @@ M1 is done when all of these are true on `https://uncover.cafecito-ai.com` (or i
 4. **Home screen v1.** Today's one thing, top three (tap to complete), "Tell me anything" capture to the idea inbox, I'm frozen flow (one question, 2-minute first step, timer), Breathe, Evening.
 5. **Evening review v1.** One voice note parsed into rose, thorn, bud, biggest win. Confirm or fix one field. One-tap skip. Win goes to the Wins Wall. "Done. Go live your night."
 6. **Calm layer v1.** Box, 4-7-8, physiological sigh, coherent breathing, with the breathing circle. Port timings and copy from the Stillpoint Worker or repo.
-7. **Evening ping v1.** Web push from the installed PWA (iOS 16.4+ supports push for home-screen apps) at Evan's chosen time. Tapping it opens the evening review with the mic ready. One ping per day maximum. No follow-up nag after a skip. (A Telegram channel is optional, later, only if Evan asks. Alfredo is retired.)
+7. **Evening ping v1.** Web push from the installed PWA (iOS 16.4+ supports push for home-screen apps) at Evan's chosen time. Tapping it opens the evening review with the mic ready. One ping per day maximum. No follow-up nag after a skip.
 8. **Safety.** Crisis protocol live in every coaching call. Thought records and mood fields encrypted. No message ever goes to anyone except Evan.
 9. **No streaks, points or badges anywhere.** Outcome counts only (section 1A of MASTER_PROMPT.md).
 10. **Quality gates.** All tests pass. Typecheck clean. Playwright smoke test of every M1 screen at 390 x 844 in dark and light themes, with screenshots saved to `docs/screens/`. Morning and evening flows complete in 60 seconds or less in a timed run.

@@ -12,5 +12,5 @@ Read `BUILD_LOOP.md` first (milestones, loop rules, what is done), then `MASTER_
 7. User-facing copy: Simplified Technical English, American spelling, no em dashes.
 8. Never weaken the safety rules in MASTER_PROMPT.md section 3, the crisis protocol or encryption.
 9. The app never sends messages to other people. It drafts only.
-10. The visual and flow reference is `prototype/` (design canvas files). Ignore the Alfredo artboard: Alfredo is retired. Live prototype: https://claude.ai/artifact/XS3KDUTwRqSUrj1GfBuHok
+10. The visual and flow reference is `prototype/` (design canvas files). Everything lives in the app: no Telegram. Live prototype: https://claude.ai/artifact/XS3KDUTwRqSUrj1GfBuHok
 11. Decision forks: write the question under "Needs Evan" in STATUS.md, then move to the next independent task.

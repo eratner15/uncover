@@ -34,6 +34,10 @@ Evan had an older ping system (Alfredo, a Telegram bot for a nightly recap). He 
 7. **Skip is always one tap.** A skip is data, not failure.
 8. **Measure friction.** Log time-to-complete and skip rate for every flow. If a flow has a skip rate above 40% for 2 weeks, the weekly review must redesign or remove it.
 
+## 1. Design law: everything lives in the app
+
+All input, coaching, reviews and calm tools live inside the Uncover app (installed PWA). No Telegram, SMS or chat bots. The only outside touch is a web push notification, and tapping it opens the right screen in the app with the mic ready.
+
 ## 1A. Design law: engagement without compulsion
 
 Evan kept a 650-day Brilliant streak and a 700-day Duolingo streak. He plateaued, got bored and kept going through the motions only to protect the streak. Streaks made him keep using the apps after the benefit stopped. Uncover must not repeat this.
@@ -89,7 +93,7 @@ Evan has several half-built self-improvement tools. Uncover becomes their single
 
 | Tool | What it is | How Uncover absorbs it |
 |---|---|---|
-| **Alfredo** | Old Telegram bot that drove a nightly recap. | Retired (Evan, 2026-12-05). Do not migrate. Telegram is an optional later channel only if Evan asks. |
+| **Alfredo** | Old Telegram bot that drove a nightly recap. | Retired (Evan, 2026-12-05). Do not migrate. No Telegram. Everything lives in the app. |
 | **Stillpoint** | Calm protocol toolkit: breathwork timers, grounding, cognitive reframe cards, 5 Whys, voice input, reflection log. A golf version has pre-round, reset and between-hole flows. Likely deployed under cafecito-ai.com/yolo/stillpoint. | Port breathwork, grounding, protocol cards and 5 Whys into the Calm layer (section 9). Reuse its breathing circle animation as the app's core motif. |
 | **Decision Stack** | 5-layer decision tool: STAKES, SIGNAL, VALUES, OPTIONS, COMMIT, with a decision log. | Use it inside thread triage when a "finish, shrink, park or kill" call is hard. |
 | **Idea Lab** | Founder ideation system (ideate.cafecito-ai.com). | Use it as the scoring step of the novelty gate. An idea must pass Idea Lab scoring before it can become a thread. |
