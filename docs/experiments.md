@@ -252,3 +252,35 @@ when no mood is logged, and the switch delta as a signed number. Restart kit and
   gates 16/16 pass (home 14 s, morning 4 s, evening 26 s), flow-check 82/82, 0 console errors.
   app.js 118,108 to 118,192 B (+0.07%).
 - **Verdict.** KEEP.
+
+## Baseline 2026-12-05 21:15 UTC (hourly-loop)
+
+| Metric | Value |
+|---|---|
+| Vitest | 326/326 pass |
+| Typecheck (Worker + web), check:gen | clean |
+| `npm run gates` | 16/16 pass |
+| flow-check | 82/82 |
+| Console errors (390 x 844, every walk-through) | 0 |
+| Home / morning / evening timed runs | 13 s / 5 s / 26 s (limit 60) |
+| Sweep app wait per card | not rerun (no sweep code changed since E3) |
+| JS bundle (minified) | app.js 118,216 B |
+| Copy parity | 65/86 (the 21 misses are prototype sample data: names, times, demo buttons) |
+| Feedback list | read through the Cloudflare D1 connector (`app_feedback`): 0 notes |
+| Transition check (new guard checks) | 3 fail: the Home "Next switch" card says "Leave in 44 min" |
+
+Difference found against prototype/Main.dc.html (Home): the prototype card says "Leave by 10:41 for the 11:30" and
+"Wrap-up alarm at 10:21. Keys, wallet, phone, bag." The app showed a countdown, worked out once when Home drew.
+
+## E12. Home switch card: clock times, not a countdown (2026-12-05, hourly-loop)
+- **Hypothesis.** "Leave in 44 min" is computed once and does not tick, so it is wrong after Home sits open (and on
+  return from the background). Clock times stay true, match the prototype, and add the wrap-up time he acts on first.
+- **Change.** `web/src/home/index.ts`: title line, then "Leave by 5:20 PM for the 5:58 PM" (amber; "Join by" when
+  online; "Leave now for the ..." after leave-by), then "Wrap-up alarm at 5:00 PM. Keys, wallet, phone, bag."
+  ("Wrap up now." after the wrap time; no checklist when online). Guard checks in `scripts/transition-check.mjs`;
+  the check now opens the switch from the Home card.
+- **Metric.** Transition check: 3 new Home card checks. Guards: gates, flow-check, console errors, bundle.
+- **Before.** 3 FAIL ("NEXT SWITCH School pickup at 5:47 PM Leave in 44 min"). **After.** 3 PASS.
+  gates 16/16 pass (home 14 s, morning 4 s, evening 26 s), flow-check 82/82, 0 console errors.
+  Card at 390 px: 342 x 94, no clipping. app.js 118,216 to 118,360 B (+0.12%).
+- **Verdict.** KEEP.

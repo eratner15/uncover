@@ -35,6 +35,16 @@ await page.getByRole("button", { name: "Add", exact: true }).click();
 await page.getByText("Wrap up", { exact: true }).waitFor();
 await settle();
 check("wrap shows leave-by", /^Leave by /.test(await page.locator("p.serif").first().innerText()));
+// Home card (E12): clock times, not a countdown that goes stale while Home stays open.
+await page.goto(BASE + "/");
+await page.locator(".switch-btn").waitFor();
+const card = (await page.locator(".switch-btn").innerText()).replace(/\s+/g, " ");
+check("Home switch card says leave-by clock time", /Leave by \d{1,2}:\d\d [AP]M for the \d{1,2}:\d\d/.test(card), card);
+check("Home switch card says the wrap-up alarm time", /Wrap-up alarm at \d{1,2}:\d\d [AP]M\./.test(card), card);
+check("Home switch card has no countdown", !/ in \d+ min/.test(card), card);
+await page.locator(".switch-btn").click();
+await page.getByText("Wrap up", { exact: true }).waitFor();
+await settle();
 await page.getByRole("radio", { name: "30 min" }).click();
 await page.waitForTimeout(600);
 const t = await page.evaluate(() => fetch("/api/transitions").then((r) => r.json()));

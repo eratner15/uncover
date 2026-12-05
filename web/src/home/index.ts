@@ -128,18 +128,23 @@ function homeScreen(d: api.HomeData): HTMLElement {
   // Transition coach (M2 item 2): the next switch in the next 3 hours, or the one question after the last one.
   const switchSlot = h("div", { hidden: true });
   void fetch("/api/transitions", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((t: {
-    timezone: string; items: Array<{ key: string; title: string; start: string; leave_by: string; online: boolean; skip: boolean }>; open: { actual_at: string | null } | null;
+    timezone: string; items: Array<{ key: string; title: string; start: string; leave_by: string; wrap_at: string; online: boolean; skip: boolean }>; open: { actual_at: string | null } | null;
   } | null) => {
     if (!t) return;
     const fmt = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: t.timezone, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
     const next = t.items.find((i) => !i.skip && Date.parse(i.leave_by) - Date.now() < 3 * 3600000);
     if (next) {
-      const mins = Math.round((Date.parse(next.leave_by) - Date.now()) / 60000);
-      switchSlot.replaceChildren(h("button", { class: "btn switch-btn", style: "justify-content:space-between;text-align:left;gap:12px", onclick: () => { location.hash = `#transition/${next.key}`; } },
+      // Clock times, not a countdown: Home can stay open for an hour and a countdown goes stale (E12).
+      const now = Date.now();
+      const verb = next.online ? "Join" : "Leave";
+      const leaveLine = Date.parse(next.leave_by) <= now ? `${verb} now for the ${fmt(next.start)}` : `${verb} by ${fmt(next.leave_by)} for the ${fmt(next.start)}`;
+      const wrapLine = Date.parse(next.wrap_at) <= now ? "Wrap up now." : `Wrap-up alarm at ${fmt(next.wrap_at)}.`;
+      switchSlot.replaceChildren(h("button", { class: "btn switch-btn", style: "justify-content:flex-start;text-align:left", onclick: () => { location.hash = `#transition/${next.key}`; } },
         h("span", { style: "display:flex;flex-direction:column;gap:2px;min-width:0" },
           h("span", { class: "kicker amber" }, "Next switch"),
-          h("span", { style: "font-weight:600;overflow-wrap:anywhere" }, `${next.title} at ${fmt(next.start)}`)),
-        h("span", { class: "small", style: "flex:none;color:var(--amber)" }, mins > 0 ? `${next.online ? "Join" : "Leave"} in ${mins} min` : "Now")));
+          h("span", { style: "font-weight:600;overflow-wrap:anywhere" }, next.title),
+          h("span", { style: "color:var(--amber)" }, leaveLine),
+          h("span", { class: "small muted" }, next.online ? wrapLine : `${wrapLine} Keys, wallet, phone, bag.`))));
       switchSlot.hidden = false;
     } else if (t.open?.actual_at) {
       switchSlot.replaceChildren(h("button", { class: "btn", onclick: () => { location.hash = "#transition"; } }, "One question about your last switch"));
