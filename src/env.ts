@@ -1,0 +1,21 @@
+export interface Env {
+  DB: D1Database;
+  AUDIO?: R2Bucket;
+  CONTEXT?: KVNamespace;
+
+  /** "local" | "preview" | "production". Only "local" skips Cloudflare Access checks. */
+  ENVIRONMENT: string;
+  /** Hard monthly API cap in USD. LLM calls stop at 80% (MASTER_PROMPT.md section 14A.4). */
+  MONTHLY_BUDGET_USD?: string;
+  /** Cloudflare Access team domain, e.g. "evan.cloudflareaccess.com". */
+  ACCESS_TEAM_DOMAIN?: string;
+  /** Cloudflare Access application audience (AUD) tag. */
+  ACCESS_AUD?: string;
+  /** Owners to list repos for, comma separated. */
+  GITHUB_OWNERS?: string;
+
+  // Secrets (wrangler secret put / .dev.vars). Never commit.
+  ANTHROPIC_API_KEY?: string;
+  ENCRYPTION_KEY?: string;
+  GITHUB_TOKEN?: string;
+}
