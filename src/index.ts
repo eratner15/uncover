@@ -8,6 +8,7 @@ import { handleCalm } from "./calm";
 import { EVENING_CRON, handlePushRoutes, runEveningPush } from "./push/evening";
 import type { Env } from "./env";
 import { act, BadRequest, getState } from "./onboarding";
+import { addFeedback, FeedbackError, markSeen, unseenFixes } from "./feedback";
 
 const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), {
@@ -37,6 +38,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
 
   switch (url.pathname) {
+    case "/api/feedback/fixes":
+      return json({ fixes: await unseenFixes(env) });
     case "/api/threads": {
       const { results } = await env.DB.prepare(
         `SELECT id, slug, name, domain, status, description, last_heard, last_noted_at, next_step FROM threads ORDER BY domain, id`,
@@ -82,7 +85,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 }
 
 /** Write routes. JSON only: a cross-site form cannot send application/json without a preflight. */
-const POST_ROUTES = new Set(["/api/onboarding"]);
+const POST_ROUTES = new Set(["/api/onboarding", "/api/feedback", "/api/feedback/seen"]);
 
 async function handlePost(request: Request, env: Env, url: URL): Promise<Response> {
   if (!POST_ROUTES.has(url.pathname)) return json({ error: "method_not_allowed" }, 405);
@@ -98,7 +101,13 @@ async function handlePost(request: Request, env: Env, url: URL): Promise<Respons
       await act(env, body);
       return json(await getState(env));
     }
+    if (url.pathname === "/api/feedback") return json(await addFeedback(env, body ?? {}), 201);
+    if (url.pathname === "/api/feedback/seen") {
+      await markSeen(env, body?.ids);
+      return json({ ok: true });
+    }
   } catch (e) {
+    if (e instanceof FeedbackError) return json({ error: "bad_request", reason: e.message }, 400);
     if (e instanceof BadRequest) return json({ error: "bad_request", reason: e.message }, 400);
     throw e;
   }

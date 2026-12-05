@@ -74,6 +74,7 @@ M1 is done when all of these are true on `https://uncover.cafecito-ai.com` (or i
 Repeat until M1 is done, then continue with M2, M3 and later:
 
 1. **Orient.** Read STATUS.md and the last 3 RUNLOG.md entries. Pull the latest `build/loop`.
+1b. **Read Evan's feedback.** Run `npm run feedback`. Open notes from the in-app Feedback button outrank checklist items: bugs first, then confusing, then ideas. Mark the one you take with `npm run feedback -- plan <id>`. When it is fixed and deployed, run `npm run feedback -- fix <id> "<one plain sentence for Evan>" <commit>`; Home shows that sentence to him once. Add an entry to `docs/IMPROVEMENT_LOG.md`. See section 3A.
 2. **Claim.** Pick the next unchecked item in the current milestone checklist in STATUS.md. Write "In progress: <item> (<session>)" in STATUS.md and commit, so the nightly and daytime sessions do not collide.
 3. **Build** the item end to end: schema, API, UI, prompts, tests. Use subagents for independent parallel work when it saves time.
 4. **Test.** Unit tests, typecheck, generated-file check, migrations on local D1.
@@ -82,6 +83,17 @@ Repeat until M1 is done, then continue with M2, M3 and later:
 7. **Commit and push** to `build/loop` with a clear message. Keep the pull request from `build/loop` to `main` open and current.
 8. **Record.** Tick the item in STATUS.md. Append a short RUNLOG.md entry every few items and at session end.
 9. **Next item.** Go back to step 1. Do not stop to report after each item.
+
+### 3A. Feedback loop (Evan uses the live app, we improve as we go)
+
+The app runs at https://uncover.ratlinks.com (preview Worker, behind Access, "Evan only").
+
+1. **Capture.** Every screen has a Feedback button: Bug, Confusing, Idea or Love it, with text or voice. The note saves to `app_feedback` with the screen, the card or thread on it, the theme and the viewport.
+2. **Triage.** Each build session (daytime or nightly) starts with `npm run feedback`. One note can become one fix; a large idea becomes a checklist item in STATUS.md with the note id.
+3. **Fix and test.** Reproduce at the saved screen and card. Fix it. Add a test or a `scripts/flow-check.mjs` check when the bug can come back.
+4. **Ship.** Deploy the preview. Then mark the note fixed with one plain sentence. Home shows "Fixed since last time" once, so Evan sees the loop close.
+5. **Log.** One `docs/IMPROVEMENT_LOG.md` entry per iteration: problem (with the note id), change, test. Same format as Simple Six.
+6. **Won't fix.** If a note conflicts with a safety rule or the product direction, close it with `wontfix` and one plain sentence why. Never delete a note.
 
 ### Stop only when
 - The milestone is done. Then post a short summary and start the next milestone.

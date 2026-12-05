@@ -12,3 +12,10 @@ export const getOnboarding = (): Promise<State> => call("/api/onboarding");
 
 export const act = (body: Record<string, unknown>): Promise<State> =>
   call("/api/onboarding", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+const post = (path: string, body: unknown): Promise<any> =>
+  call(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+export const sendFeedback = (body: { kind: string; text: string; screen: string; context: Record<string, unknown> }) => post("/api/feedback", body);
+export const getFixes = (): Promise<{ fixes: Array<{ id: number; text: string; resolution: string | null }> }> => call("/api/feedback/fixes");
+export const markFixesSeen = (ids: number[]) => post("/api/feedback/seen", { ids });

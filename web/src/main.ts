@@ -3,6 +3,20 @@ import { act as postAct, getOnboarding, type State } from "./api";
 import { h } from "./dom";
 import * as O from "./onboarding";
 import { sayMore } from "./voice";
+import { feedbackButton, fixesCard, type Where } from "./feedback";
+
+/** What the Feedback sheet saves with a note: the step and the card or thread on screen. */
+function where(): Where {
+  const s = state;
+  if (!s) return { screen: "loading", context: {} };
+  const context: Record<string, unknown> = {};
+  if (s.belief) context.belief_id = s.belief.id;
+  if (s.thread) context.thread_id = s.thread.id;
+  if (s.question) context.question = s.question.key;
+  if (s.a && s.b) context.pair = [s.a.id, s.b.id];
+  if (s.num) context.num = s.num;
+  return { screen: s.step, context };
+}
 
 const root = document.getElementById("app")!;
 let state: State | null = null;
@@ -54,6 +68,7 @@ const ctx: O.Ctx = {
     if (screen === "home") renderHome();
   },
   sayMore,
+  feedback: () => feedbackButton(where),
 };
 
 function render(): void {
@@ -76,9 +91,14 @@ function renderHome(): void {
   const s = state!;
   const hour = new Date().getHours();
   const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+  const fixesSlot = h("div");
+  void fixesCard().then((c) => c && fixesSlot.replaceWith(c));
   show(h("div", { class: "screen stagger", style: "padding-top:max(28px,env(safe-area-inset-top))" },
-    h("p", { class: "kicker" }, new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })),
+    h("div", { class: "between" },
+      h("p", { class: "kicker" }, new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })),
+      feedbackButton(where)),
     h("h1", {}, `Good ${part}, `, h("em", { class: "gold" }, "Evan.")),
+    fixesSlot,
     s.firstUncoverOpen ? h("button", { class: "btn primary", onclick: () => ctx.act({ action: "resume" }) }, "Continue First Uncover") : null,
     h("h2", { style: "font-size:20px" }, "Your constellation"),
     O.constellation(s.constellation), O.legend()));

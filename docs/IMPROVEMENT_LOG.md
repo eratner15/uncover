@@ -1,0 +1,42 @@
+# Improvement log
+
+The feedback loop adds one entry per iteration (BUILD_LOOP.md section 3A). Each
+entry names the problem (with the `app_feedback` note id when Evan sent it), the
+change, and how it was tested. Evan's notes come first, then audit findings.
+
+## Open audit findings
+
+- Voice: `/api/voice` does not exist yet. "Say more" falls back to typing.
+- Encryption: `ENCRYPTION_KEY` is not set on the preview, so calm mood is not stored.
+- Push: VAPID keys are not set, so the evening ping does not send yet.
+
+## Iteration 1 — First Uncover flow QA (2026-12-05)
+
+**Problem.** A QA pass on the full flow (reload, pause, double taps, bad input,
+keyboard, 320 px) found 9 bugs. The worst: a human double tap (120 ms) answered
+the next card too, and Save stayed locked after a failed save, so typed text was lost.
+
+**Change.**
+- Server: an answer is accepted only for the current step and card (`isCurrent`
+  in `src/onboarding.ts`). Malformed input gets 400 before that check. Rescue takes
+  an explicit value. "Say more" on Decide is a note and keeps the decision open.
+- Client: taps are ignored for 300 ms after a new screen. Save comes back after a
+  failed save. Text panels have Back and Escape, and only one shows at a time.
+  Focus moves to each new heading. Long names wrap at 320 px.
+
+**Test.** `scripts/flow-check.mjs` (82 checks, all pass) and 4 new API tests in
+`test/onboarding.test.ts`.
+
+## Iteration 2 — Feedback loop and daily-use address (2026-12-05)
+
+**Problem.** Evan needs to use the app every day and send notes from the screen
+where something is wrong, and see when a note is fixed.
+
+**Change.** `uncover.ratlinks.com` serves the preview Worker; Access ("Evan only")
+covers it. A Feedback button on every screen saves a note with the screen and card
+(`migrations/0007_app_feedback.sql`, `src/feedback.ts`, `web/src/feedback.ts`).
+`npm run feedback` lists, plans and closes notes. Home shows each fix once.
+
+**Test.** `test/feedback.test.ts` (save, refuse bad input, show a fix once).
+Playwright: sheet opens, saves with `screen: beliefs` and the card id, closes,
+no console errors, dark and light.

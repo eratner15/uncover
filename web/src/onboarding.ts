@@ -8,6 +8,8 @@ export interface Ctx {
   /** Redraws the current screen, which closes an open "Say more" panel. */
   back: () => void;
   go: (screen: string) => void;
+  /** The Feedback button for the header. */
+  feedback: () => HTMLElement;
   sayMore: (opts: { prompt: string; onText: (text: string) => Promise<boolean | void>; onCancel?: () => void; context: string }) => HTMLElement;
 }
 
@@ -34,8 +36,10 @@ export function header(s: State, ctx: Ctx): HTMLElement {
   const [label, pct] = chapter(s);
   return h("div", { class: "top" },
     h("div", { class: "between kicker" },
-      h("span", {}, `First Uncover · ${label}`),
-      h("button", { class: "btn text small", onclick: () => ctx.act({ action: "pause" }) }, "Pause")),
+      h("span", { style: "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0" }, label),
+      h("span", { class: "row", style: "gap:14px;flex:none" },
+        ctx.feedback(),
+        h("button", { class: "btn text small", onclick: () => ctx.act({ action: "pause" }) }, "Pause"))),
     h("div", { class: "bar", role: "progressbar", "aria-valuenow": pct, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": "First Uncover progress" },
       h("i", { style: `width:${pct}%` })));
 }
