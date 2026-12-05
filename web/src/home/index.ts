@@ -6,7 +6,7 @@ import { h, micIcon } from "../dom";
 import { feedbackButton, fixesCard } from "../feedback";
 import { focusCard, loadFocus, type FocusHost } from "../focus";
 import { sayMore } from "../voice";
-import { constellation, legend } from "../onboarding";
+import { openMap } from "../map";
 import { closeCalm, openProtocol } from "../calm";
 import { suggestsCrisis, CRISIS_MESSAGE } from "../../../src/shared/crisis";
 import { FROZEN_BREATH_SECONDS, focusState, partOfDay } from "../../../src/shared/home";
@@ -384,12 +384,8 @@ function focus(opts: { step: string; threadId: number | null; from: "frozen" | "
   }, 250);
 }
 
-// ---------------------------------------------------------------- Your map (v1 preview until M1 item 3)
+// ---------------------------------------------------------------- Your map (M1 item 3, web/src/map.ts)
 
 function map(): void {
-  ctx.show(h("div", { class: "screen uc-home stagger" },
-    h("div", { class: "between" }, h("button", { class: "btn text", onclick: () => void renderHome() }, "Back"), feedbackButton(where("map"))),
-    h("h2", {}, "Your ", h("em", { class: "gold" }, "constellation")),
-    constellation(ctx.constellation),
-    legend()));
+  void openMap({ show: ctx.show, back: () => void renderHome() });
 }
