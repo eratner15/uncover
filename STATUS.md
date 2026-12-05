@@ -8,6 +8,7 @@ Last updated: 2026-12-05 midday (cloud session: first steps done, M1 loop starte
 In progress: M1 item 2, First Uncover (cloud session 2026-12-05). Built, QA-fixed (82 edge checks pass) and live at https://uncover.ratlinks.com. Open: /api/voice (needs R2 + Workers AI + ENCRYPTION_KEY).
 In progress: M1 item 4, Home v1 (worker-home, dispatched from the claude.ai orchestrator chat).
 In progress: M1 item 5, Evening review v1 (worker-evening, dispatched from the claude.ai orchestrator chat).
+In progress: M1 item 4a, Focus v1 (cloud session 2026-12-05): focus 3, focus session, park a thought, warn-only switch guard, today count.
 Live for Evan: https://uncover.ratlinks.com (preview Worker, Access "Evan only"). Feedback loop: BUILD_LOOP.md 3A. Every session starts with `npm run feedback`.
 
 ### M1 checklist
