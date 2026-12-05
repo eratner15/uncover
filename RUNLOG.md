@@ -167,3 +167,11 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E11 live.
 **Cost.** App API spend: $0.
 **Needs Evan.** No new items. C (calendar links) still open.
+
+## 2026-12-05 (build/loop, hourly-loop 21:10 to 21:50 UTC)
+**Did.** No unclaimed M1 build work (all 10 ticked; M2 items 1 to 4 also done). Feedback list through the Cloudflare D1 connector (`app_feedback`): 0 notes. Improve loop on Home against prototype/Main.dc.html: the "Next switch" card showed a countdown worked out once ("Leave in 44 min"), which goes stale while Home is open. Three new guard checks in `scripts/transition-check.mjs` failed at baseline.
+**Experiments.** E12 kept: the Home switch card shows clock times like the prototype: "Leave by 5:20 PM for the 5:58 PM" and "Wrap-up alarm at 5:00 PM. Keys, wallet, phone, bag." ("Join by" when online; "now" lines after the time). Reverted: none.
+**Metrics.** gates 16/16 pass. Vitest 326/326. Typecheck and check:gen clean. flow-check 82/82. Transition check 11/11. 0 console errors. Home 14 s, morning 4 s, evening 26 s timed runs (limit 60). app.js 118.4 KB minified (+0.12%). Copy parity 65/86 (misses are prototype sample data).
+**Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E12 live.
+**Cost.** App API spend: $0.
+**Needs Evan.** No new items. C (calendar links) still open.
