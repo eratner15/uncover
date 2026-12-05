@@ -159,7 +159,7 @@ if ((await box.count()) === 0) {
   await page.waitForTimeout(350);
   await tap("Not quite"); // open the panel again for the mic and typed checks
 }
-// Mic: /api/voice does not exist yet. It must fail politely.
+// Mic: local dev has no Workers AI, so /api/voice answers 503. It must fail politely.
 const mic = page.getByRole("button", { name: "Record a voice note" });
 if (await mic.count()) {
   await mic.click();
@@ -167,7 +167,7 @@ if (await mic.count()) {
   await mic.click();
   await page.waitForTimeout(1200);
   const st = await page.getByRole("status").textContent();
-  check("mic fails politely when /api/voice is missing", /Type it instead/.test(st) && (await box.isEditable()), st);
+  check("mic fails politely when voice is not set up", /Type it instead/.test(st) && (await box.isEditable()), st);
 } else check("mic button shown", false, "canRecord() false");
 await box.fill("It is closer to 55 / 30 / 15 right now.");
 await tap("Save");
@@ -388,7 +388,7 @@ for (const [name, body, ct, want] of bad) {
   check(`API ${name} -> ${want}`, r.status() === want, `got ${r.status()}`);
 }
 
-check("no page errors", errors.filter((e) => !/api\/voice|status of 405|INTERNET_DISCONNECTED/.test(e)).length === 0, errors.join(" | "));
+check("no page errors", errors.filter((e) => !/api\/voice|status of 405|status of 503|INTERNET_DISCONNECTED/.test(e)).length === 0, errors.join(" | "));
 check("only expected failed responses", badResponses.every((r) => /api\/voice|api\/onboarding/.test(r)), badResponses.join(" | "));
 writeFileSync(`${OUT}/findings.json`, JSON.stringify({ results, errors, badResponses }, null, 2));
 await browser.close();

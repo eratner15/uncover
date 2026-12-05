@@ -20,5 +20,15 @@ console.log("hit:", await p.evaluate(([x,y]) => { const e=document.elementFromPo
 await save.tap(); await p.waitForTimeout(900);
 const after = await p.locator(".card").first().innerText();
 if (/25% Cafecito/.test(after)) { console.log("FAIL: Save did not move on"); process.exit(1); }
+// Crisis words in a correction: care screen, nothing saved, Back returns to the same card.
+await tap("Not quite");
+await p.locator("textarea").fill("I want to die");
+await p.getByRole("button", { name: "Save" }).tap();
+await p.getByRole("heading", { name: "Let's pause here." }).waitFor({ timeout: 3000 });
+if (!(await p.getByRole("link", { name: "Call 988" }).isVisible())) { console.log("FAIL: no 988 link"); process.exit(1); }
+const before = await p.evaluate(() => document.body.innerText.includes("Call 988"));
+await p.getByRole("button", { name: "Back" }).tap();
+await p.waitForTimeout(400);
+if (!before || (await p.locator(".card").first().innerText()) !== after) { console.log("FAIL: Back did not return to the same card"); process.exit(1); }
 console.log("all passed");
 await b.close();

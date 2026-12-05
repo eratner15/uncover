@@ -7,6 +7,7 @@ import { matchUnmatchedRepos } from "./repoMatch";
 import { handleCalm } from "./calm";
 import { handleEvening } from "./evening/routes";
 import { handleSayMoreVoice } from "./voice";
+import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { handleHome } from "./home";
 import { handleMap } from "./map";
 import { EVENING_CRON, handlePushRoutes, runEveningPush } from "./push/evening";
@@ -140,6 +141,14 @@ async function handlePost(request: Request, env: Env, url: URL): Promise<Respons
     return json({ error: "bad_json" }, 400);
   }
   try {
+    // Crisis words in typed or spoken text: store nothing, log only the fact, answer with care and 988.
+    const said = [body?.text, body?.note].filter((v): v is string => typeof v === "string").join(" ");
+    if (said && (url.pathname === "/api/onboarding" || url.pathname === "/api/feedback" || url.pathname === "/api/focus/park") && suggestsCrisis(said)) {
+      await logCrisis(env);
+      if (url.pathname === "/api/feedback") return json({ crisis: CRISIS_MESSAGE });
+      if (url.pathname === "/api/focus/park") return json({ ...(await getFocus(env, body.since)), crisis: CRISIS_MESSAGE });
+      return json({ ...(await getState(env)), crisis: CRISIS_MESSAGE });
+    }
     if (url.pathname === "/api/onboarding") {
       await act(env, body);
       return json(await getState(env));

@@ -1,3 +1,4 @@
+import { suggestsCrisis } from "../shared/crisis";
 // Evening review parser (MASTER_PROMPT.md section 10.2). One note in, one card out.
 // Contract: parseEvening(text) -> EveningParse. The model (Haiku, job transcript_parse) does the work when it can.
 // A deterministic crisis check runs first and never calls the model. A keyword parser is the fallback when the
@@ -49,22 +50,9 @@ export function cleanText(v: unknown, max = MAX_FIELD_CHARS): string | null {
 }
 
 // ---- Crisis check -----------------------------------------------------------
-// Deliberately broad. A false alarm shows 988 and care; a miss is far worse.
-const CRISIS_PATTERNS: RegExp[] = [
-  /\b(kill|hurt|harm|cut|end)\s+(myself|my\s*self|my\s+life)\b/i,
-  /\bsuicid(e|al)\b/i,
-  /\bself[-\s]?harm/i,
-  /\b(want|wanted|wanna|going)\s+(to\s+)?die\b/i,
-  /\b(don'?t|do not)\s+want\s+to\s+(be\s+alive|live|wake\s+up|be\s+here)\b/i,
-  /\bno\s+(reason|point)\s+(to|in)\s+(live|living|going\s+on)\b/i,
-  /\bbetter\s+off\s+(dead|without\s+me)\b/i,
-  /\bend\s+it\s+all\b/i,
-  /\b(kill|hurt|shoot|stab)\s+(him|her|them|someone|somebody|people|everyone)\b/i,
-  /\b(kill|hurt|shoot|stab)\s+my\s+(wife|husband|partner|kids?|son|daughter|boss|family|mom|mother|dad|father|brother|sister)\b/i,
-];
-
+// One shared word list for the whole app (src/shared/crisis.ts). Deliberately broad.
 export function crisisCheck(text: string): boolean {
-  return CRISIS_PATTERNS.some((re) => re.test(text));
+  return suggestsCrisis(text);
 }
 
 // ---- Model prompt -----------------------------------------------------------

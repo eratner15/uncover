@@ -3,6 +3,8 @@
 import { getFixes, markFixesSeen, sendFeedback } from "./api";
 import { h } from "./dom";
 import { sayMore } from "./voice";
+import { careCard } from "./care";
+import { suggestsCrisis } from "../../src/shared/crisis";
 
 const KINDS: Array<[string, string]> = [["bug", "Bug"], ["confusing", "Confusing"], ["idea", "Idea"], ["love", "Love it"]];
 
@@ -30,6 +32,11 @@ export function openFeedback(where: () => Where): void {
     context: "feedback",
     onCancel: close,
     onText: async (text) => {
+      // Crisis words: send nothing, show care and 988 in the sheet.
+      if (suggestsCrisis(text)) {
+        status.replaceWith(careCard());
+        return false;
+      }
       const w = where();
       try {
         await sendFeedback({ kind, text, screen: w.screen, context: { ...w.context, theme: document.documentElement.dataset.theme, viewport: `${innerWidth}x${innerHeight}` } });

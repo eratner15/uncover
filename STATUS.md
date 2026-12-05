@@ -5,7 +5,7 @@ Last updated: 2026-12-05 midday (cloud session: first steps done, M1 loop starte
 **Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
 ## Current milestone: M1 "Usable today" (BUILD_LOOP.md section 2)
-In progress: M1 item 2, First Uncover (cloud session 2026-12-05). Built, QA-fixed (82 edge checks pass) and live at https://uncover.ratlinks.com. Open: /api/voice (needs R2 + Workers AI + ENCRYPTION_KEY).
+In progress: M1 item 2, First Uncover (cloud session 2026-12-05). Built, QA-fixed (82 edge checks pass) and live at https://uncover.ratlinks.com. `/api/voice` is live (Workers AI Whisper, transcribe only, stores nothing; `src/voice.ts`). Open: Evan to try the mic on the iPhone (iOS records audio/mp4).
 Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-in; set `APP_PASSWORD`, see Needs Evan 0). Feedback loop: BUILD_LOOP.md 3A. Every session starts with `npm run feedback`.
 
 ### M1 checklist
@@ -19,8 +19,8 @@ Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-i
 - [x] 5. Evening review v1 (voice to rose/thorn/bud/win, confirm, skip, Wins Wall). worker-evening, 2026-12-05. See "Evening review v1" under Done. Voice needs Needs Evan 7.
 - [x] 6. Calm layer v1 (box, 4-7-8, sigh, coherent with the breathing circle; Stillpoint timings). worker-calm, 2026-12-05. See "Calm layer v1" under Done.
 - [x] 7. Evening ping v1 (web push at a chosen time, one per day, opens evening with mic). worker-pwa, 2026-12-05. Sends only after Needs Evan 6 (VAPID keys) and a deploy.
-- [ ] 8. Safety (crisis protocol in every coaching call, encrypted thought and mood fields, drafts only).
-- [ ] 9. No streaks, points or badges.
+- [x] 8. Safety (crisis protocol in every coaching call, encrypted thought and mood fields, drafts only). Daytime cloud session, 2026-12-05. One crisis word list (`src/shared/crisis.ts`; the evening list merged in). Every free-text path that stores text checks it on the phone first and again on the server: First Uncover answers, Feedback notes, Focus park, Home capture, Evening, Map. On a match nothing is stored, run_log gets only `crisis_protocol`, and a shared care card (`web/src/care.ts`) shows 988. Reset text is never sent. Mood and loudness are stored only encrypted or not at all. The app sends no message to anyone. Tests `test/safety.test.ts`; browser `scripts/iphone-check.mjs`.
+- [x] 9. No streaks, points or badges. Audit 2026-12-05: none in any screen. Guard test `test/noStreaks.test.ts` fails if such copy appears.
 - [ ] 10. Quality gates (tests, typecheck, Playwright 390 x 844 dark and light to docs/screens/, 60 s timed runs).
 
 ### Technical decisions (2026-12-05)

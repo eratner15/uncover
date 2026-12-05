@@ -7,6 +7,8 @@ import { feedbackButton, type Where } from "./feedback";
 import { openHome } from "./home";
 import { renderFocus, type FocusHost } from "./focus";
 import { renderReset, stopReset } from "./reset";
+import { careCard, type Care } from "./care";
+import { suggestsCrisis } from "../../src/shared/crisis";
 
 /** What the Feedback sheet saves with a note: the step and the card or thread on screen. */
 function where(): Where {
@@ -51,11 +53,19 @@ function fail(e: unknown): void {
 const ctx: O.Ctx = {
   async act(body) {
     if (busy || performance.now() < readyAt) return false; // one save at a time; a double tap does nothing
+    // Crisis words: nothing is sent or saved. Care and 988 first (the server checks again).
+    if (typeof body.text === "string" && suggestsCrisis(body.text)) {
+      showCare();
+      return true;
+    }
     busy = true;
     navigator.vibrate?.(8); // light haptic tick where the device supports it
     try {
-      state = await postAct(body);
-      render();
+      const next = await postAct(body);
+      const { crisis, ...rest } = next as typeof next & { crisis?: Care };
+      state = rest as State;
+      if (crisis) showCare(crisis);
+      else render();
       return true;
     } catch (e) {
       fail(e);
@@ -73,6 +83,14 @@ const ctx: O.Ctx = {
   sayMore,
   feedback: () => feedbackButton(where),
 };
+
+/** Care screen. Coaching stops here; "Back" returns to the same card with nothing saved. */
+function showCare(c?: Care): void {
+  show(h("div", { class: "screen stagger", style: "gap:18px" },
+    h("h1", {}, "Let's pause here."),
+    careCard(c),
+    h("button", { class: "btn text", style: "align-self:center", onclick: () => render() }, "Back")));
+}
 
 function render(): void {
   if (!state) return;

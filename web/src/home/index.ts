@@ -8,7 +8,8 @@ import { focusCard, loadFocus, type FocusHost } from "../focus";
 import { sayMore } from "../voice";
 import { openMap } from "../map";
 import { closeCalm, openProtocol } from "../calm";
-import { suggestsCrisis, CRISIS_MESSAGE } from "../../../src/shared/crisis";
+import { suggestsCrisis } from "../../../src/shared/crisis";
+import { careCard } from "../care";
 import { FROZEN_BREATH_SECONDS, focusState, partOfDay } from "../../../src/shared/home";
 import * as api from "./api";
 import { injectHomeStyles } from "./styles";
@@ -41,13 +42,6 @@ function tick(): void {
   } catch {
     /* not supported */
   }
-}
-
-function careCard(c: { title: string; body: string; call: string; text: string } = CRISIS_MESSAGE): HTMLElement {
-  return h("div", { class: "note care fade", role: "alert", style: "display:flex;flex-direction:column;gap:10px" },
-    h("p", { class: "serif", style: "font-size:20px;color:var(--ink)" }, c.title),
-    h("p", {}, c.body),
-    h("p", { class: "row", style: "gap:18px" }, h("a", { href: c.call }, "Call 988"), h("a", { href: c.text }, "Text 988")));
 }
 
 function thinking(text: string): HTMLElement {

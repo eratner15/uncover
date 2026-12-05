@@ -67,3 +67,7 @@ over-time guard). Screens: `docs/screens/focus-*.png`.
 - Feedback (screenshot): "When I try to steer the app it won't let me go to the next step." (beliefs, "What is true instead?")
 - Cause: on iPhone Safari, the floating "add to Home Screen" bar sat on top of the Save button and took the tap. Nothing reached the server.
 - Fix: the app column now reserves room under the bar, and the bar hides while a text field has focus. Regression check: `scripts/iphone-check.mjs` (emulated iPhone 13).
+
+## Iteration 6 — Voice and safety (2026-12-05)
+- "Tap to talk" showed on every text box but had no server route. Now `/api/voice` transcribes and returns the text to check before Save.
+- Crisis words in First Uncover, Feedback or a parked thought now show care and 988, and nothing is saved.

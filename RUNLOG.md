@@ -90,3 +90,9 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Cost.** App API spend: $0 (tests use a fake model).
 **Next.** Items 8 to 10 wait on item 2 (claimed by the daytime session; `/api/voice` open). Sweep seconds per card and timed morning run are not measured yet.
 **Needs Evan.** No new items. Deploy the preview to get Your Map and the scroll fix live (`npm run deploy:preview:full`).
+
+## 2026-12-05 (build/loop, daytime cloud session, iPhone Save fix, voice, items 8 and 9)
+**Did.** Fixed Evan's report: the iOS install bar covered Save in First Uncover (`scripts/iphone-check.mjs`). Deploy script now refuses unresolved merge conflicts (a conflicted app.css was live for about 2 minutes). `/api/voice` for "Say more" (Workers AI binding on preview, transcribe only, nothing stored). M1 item 8: one crisis list, checks on First Uncover, Feedback and Focus park (phone and server), shared care card. M1 item 9: audit plus guard test.
+**Tests.** 245/245 vitest. Typecheck and check:gen clean. flow-check 82/82, screens, focus-check, reset-check, iphone-check all pass.
+**Deploy.** Preview at https://uncover.ratlinks.com.
+**Cost.** App API spend: $0 (Whisper on Workers AI is billed by Cloudflare per use, small).

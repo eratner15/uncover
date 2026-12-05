@@ -4,6 +4,8 @@
 // No scores, streaks or points: "touched today" is a plain count.
 import { h } from "./dom";
 import { sayMore } from "./voice";
+import { careCard } from "./care";
+import { suggestsCrisis } from "../../src/shared/crisis";
 
 type Th = { id: number; name: string; domain: string; next_step: string | null; rating: string | null; rank: number | null; slot: number | null };
 type Session = { id: number; thread_id: number; thread_name: string; step: string; planned_minutes: number; started_at: string; parked_thoughts: number; in_focus: number };
@@ -251,6 +253,12 @@ function sessionScreen(f: FocusState, host: FocusHost): HTMLElement {
       context: "focus:park",
       onCancel: showActions,
       onText: async (text) => {
+        // Crisis words: park nothing, stop the session's coaching, show care and 988.
+        if (suggestsCrisis(text)) {
+          stopTick();
+          actions.replaceChildren(careCard(), h("button", { class: "btn text", style: "align-self:center", onclick: showActions }, "Back"));
+          return true;
+        }
         const nf = await run(() => call("/api/focus/park", { text, session_id: s.id }));
         if (!nf) return false;
         const n = nf.active?.parked_thoughts ?? 0;
