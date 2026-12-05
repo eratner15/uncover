@@ -34,7 +34,7 @@ Evan had an older ping system (Alfredo, a Telegram bot for a nightly recap). He 
 7. **Skip is always one tap.** A skip is data, not failure.
 8. **Measure friction.** Log time-to-complete and skip rate for every flow. If a flow has a skip rate above 40% for 2 weeks, the weekly review must redesign or remove it.
 
-## 1. Design law: everything lives in the app
+## 1C. Design law: everything lives in the app
 
 All input, coaching, reviews and calm tools live inside the Uncover app (installed PWA). No Telegram, SMS or chat bots. The only outside touch is a web push notification, and tapping it opens the right screen in the app with the mic ready.
 
