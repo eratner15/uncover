@@ -74,6 +74,8 @@ export interface OutcomeCounts {
   threads_closed: number;
   wins: number;
   first_steps: number;
+  /** Full focus sessions that ended done or moved (E13). Optional so older callers still type-check. */
+  focus_sessions?: number;
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -87,6 +89,7 @@ export function outcomeLine(c: OutcomeCounts): string | null {
     c.on_time_exits > 0 ? plural(c.on_time_exits, "on-time exit", "on-time exits") : null,
     c.threads_closed > 0 ? plural(c.threads_closed, "thread closed", "threads closed") : null,
     c.first_steps > 0 ? plural(c.first_steps, "first step taken", "first steps taken") : null,
+    (c.focus_sessions ?? 0) > 0 ? plural(c.focus_sessions ?? 0, "focus session", "focus sessions") : null,
     c.wins > 0 ? plural(c.wins, "win", "wins") : null,
   ].filter(Boolean);
   return parts.length ? `This week: ${parts.join(". ")}.` : null;

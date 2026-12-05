@@ -136,6 +136,18 @@ describe("GET /api/home", () => {
     expect(body.outcomes.line).toBe("This week: 2 on-time exits. 1 thread closed.");
   });
 
+  it("counts full focus sessions that ended done or moved (E13)", async () => {
+    const e = env();
+    const recent = "2026-12-04T12:00:00.000Z";
+    const old = "2026-11-01T12:00:00.000Z";
+    await e.DB.prepare(`INSERT INTO focus_sessions (thread_id, step, planned_minutes, in_focus, started_at, ended_at, outcome) VALUES
+      (1, 'a', 25, 1, ?, ?, 'done'), (1, 'b', 25, 1, ?, ?, 'moved'), (1, 'c', 25, 1, ?, ?, 'stuck'), (1, 'd', 25, 1, ?, ?, 'switched'), (1, 'e', 25, 1, ?, ?, 'done'), (1, 'f', 25, 1, ?, NULL, NULL)`)
+      .bind(recent, recent, recent, recent, recent, recent, recent, recent, old, old, recent).run();
+    const { body } = await get(e, "/api/home");
+    expect(body.outcomes.focus_sessions).toBe(2);
+    expect(body.outcomes.line).toBe("This week: 2 focus sessions.");
+  });
+
   it("is behind Access like every other route", async () => {
     const e = env({ ENVIRONMENT: "preview" });
     expect((await handle(new Request("https://x/api/home"), e)).status).toBe(401);

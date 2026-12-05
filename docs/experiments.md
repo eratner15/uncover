@@ -284,3 +284,32 @@ Difference found against prototype/Main.dc.html (Home): the prototype card says 
   gates 16/16 pass (home 14 s, morning 4 s, evening 26 s), flow-check 82/82, 0 console errors.
   Card at 390 px: 342 x 94, no clipping. app.js 118,216 to 118,360 B (+0.12%).
 - **Verdict.** KEEP.
+
+## Baseline 2026-12-05 22:15 UTC (hourly-loop)
+
+| Metric | Value |
+|---|---|
+| Vitest | 326/326 pass |
+| Typecheck (Worker + web), check:gen | clean |
+| `npm run gates` | 16/16 pass (flow-edges, iphone and every walk-through: 0 console errors) |
+| Home / morning / evening timed runs | 13 s / 4 s / 29 s (limit 60) |
+| First Uncover walk-through | 71 s gate run (sweep code unchanged since E3, per-card wait not rerun) |
+| JS bundle (minified) | app.js 118,368 B |
+| Copy parity | 65/86 (the 21 misses are prototype sample data) |
+| Feedback list | Cloudflare D1 connector, `app_feedback`: 0 rows |
+
+Gap found (Home, prototype outcome line "This week: 3 on-time exits. 1 thread closed."): the week line counts
+on-time exits, threads closed, 2-minute first steps and wins, but not full focus sessions (Focus v1,
+`focus_sessions`). A week of real 25-minute sessions shows nothing on Home.
+
+## E13. Home week line counts full focus sessions (2026-12-05, hourly-loop)
+- **Hypothesis.** Focus sessions are the main work unit since M2. Leaving them out of the only outcome line on
+  Home under-reports real progress. Count sessions that ended "done" or "moved" in the last 7 days. "Stuck" and
+  "switched" are not counted and never shown (no zeros, no misses, no streaks).
+- **Change.** `src/home.ts` adds a `focus_sessions` count; `src/shared/home.ts` `outcomeLine` adds
+  "N focus session(s)". New test in `test/home.test.ts` (done, moved, stuck, switched, old and open rows).
+- **Metric.** The new test. Guards: vitest, typecheck, gates, bundle.
+- **Before.** FAIL (line null for 1 done + 1 moved this week). **After.** PASS ("This week: 2 focus sessions.").
+  Vitest 327/327, gates 16/16 pass (home 13 s, morning 5 s, evening 29 s), 0 console errors.
+  app.js 118,368 B (unchanged: server-only change).
+- **Verdict.** KEEP.

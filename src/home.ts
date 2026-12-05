@@ -67,13 +67,15 @@ async function topThree(env: Env, date: string, active: HomeThread[]): Promise<{
 async function outcomes(env: Env, now: Date): Promise<OutcomeCounts> {
   const since = new Date(now.getTime() - 7 * 86_400_000).toISOString();
   const count = async (sql: string): Promise<number> => (await env.DB.prepare(sql).bind(since).first<{ n: number }>())?.n ?? 0;
-  const [on_time_exits, threads_closed, wins, first_steps] = await Promise.all([
+  const [on_time_exits, threads_closed, wins, first_steps, focus_sessions] = await Promise.all([
     count(`SELECT COUNT(*) n FROM transitions WHERE actual_at IS NOT NULL AND delta_minutes <= 0 AND planned_at >= ?`),
     count(`SELECT COUNT(*) n FROM threads WHERE status IN ('done','killed') AND updated_at >= ?`),
     count(`SELECT COUNT(*) n FROM wins WHERE created_at >= ?`),
     count(`SELECT COUNT(*) n FROM friction_metrics WHERE flow IN ('frozen','focus') AND skipped = 0 AND created_at >= ?`),
+    // Full focus sessions (Focus v1) that moved the work: done or moved. Stuck and switched are not counted, never shown as misses.
+    count(`SELECT COUNT(*) n FROM focus_sessions WHERE outcome IN ('done','moved') AND ended_at >= ?`),
   ]);
-  return { on_time_exits, threads_closed, wins, first_steps };
+  return { on_time_exits, threads_closed, wins, first_steps, focus_sessions };
 }
 
 export async function getHome(env: Env, now: Date): Promise<Record<string, unknown>> {
