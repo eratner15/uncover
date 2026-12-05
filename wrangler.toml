@@ -49,6 +49,10 @@ MONTHLY_BUDGET_USD = "50"
 GITHUB_OWNERS = "eratner15,cafecito-ai"
 # ACCESS_TEAM_DOMAIN and ACCESS_AUD must be set before the preview serves data. Without them every /api route returns 401.
 
+# Workers AI: Whisper speech to text for "Say more" (/api/voice) and the evening review.
+[env.preview.ai]
+binding = "AI"
+
 [[env.preview.d1_databases]]
 binding = "DB"
 database_name = "uncover-preview"

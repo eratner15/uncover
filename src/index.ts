@@ -6,6 +6,7 @@ import { syncRepos } from "./repos";
 import { matchUnmatchedRepos } from "./repoMatch";
 import { handleCalm } from "./calm";
 import { handleEvening } from "./evening/routes";
+import { handleSayMoreVoice } from "./voice";
 import { handleHome } from "./home";
 import { handleMap } from "./map";
 import { EVENING_CRON, handlePushRoutes, runEveningPush } from "./push/evening";
@@ -57,6 +58,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     const calm = await handleCalm(request, env, url);
     if (calm) return calm;
   }
+
+  const voice = await handleSayMoreVoice(request, env, url);
+  if (voice) return voice;
 
   const evening = await handleEvening(request, env, url);
   if (evening) return evening;

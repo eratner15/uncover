@@ -4,7 +4,7 @@
 // Steps:
 //  1. Refuse any argument (no way to pick another environment).
 //  2. Check credentials. If any are missing, print which ones and exit 2 ("skipped"), not 1.
-//     Then refuse on the main branch.
+//     Then refuse unresolved merge conflicts, and refuse on the main branch.
 //  3. Find or create the D1 database "uncover-preview".
 //  4. Write wrangler.preview.local.toml (git-ignored) with the real D1 id and the Access vars.
 //  5. Apply D1 migrations to the preview database.
@@ -93,6 +93,19 @@ function currentBranch(): string {
   return execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8" }).trim();
 }
 
+/** Files with unmerged paths or conflict markers. A conflicted tree once went live with broken CSS (2026-12-05). */
+export function unresolved(): string[] {
+  const git = (args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
+  const unmerged = git(["diff", "--name-only", "--diff-filter=U"]).split("\n").filter(Boolean);
+  let marked: string[] = [];
+  try {
+    marked = git(["grep", "-lE", "^(<<<<<<< |>>>>>>> )", "--", "src", "web/src", "web/public", "migrations", "scripts"]).split("\n").filter(Boolean);
+  } catch {
+    /* git grep exits 1 when nothing matches */
+  }
+  return [...new Set([...unmerged, ...marked])];
+}
+
 export function main(argv: string[], env: Record<string, string | undefined>): number {
   if (argv.length) {
     console.error("deploy-preview takes no arguments. It only deploys the preview environment.");
@@ -102,6 +115,11 @@ export function main(argv: string[], env: Record<string, string | undefined>): n
   if (missing.length) {
     console.log(`skipped: missing ${missing.join(", ")}. Nothing deployed.`);
     return 2;
+  }
+  const conflicts = unresolved();
+  if (conflicts.length) {
+    console.error(`Refusing to deploy: unresolved merge conflicts in ${conflicts.join(", ")}. Resolve them first.`);
+    return 1;
   }
   const branch = currentBranch();
   if (branch === "main") {
