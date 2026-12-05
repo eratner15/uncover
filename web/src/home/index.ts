@@ -147,6 +147,15 @@ function homeScreen(d: api.HomeData): HTMLElement {
     }
   }).catch(() => undefined);
 
+  // Weekly review (M2 item 3): Friday to Monday, until this week is closed.
+  const review = h("button", { class: "btn review-btn", hidden: true, style: "justify-content:flex-start;text-align:left", onclick: () => { location.hash = "#review"; } },
+    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
+      h("span", { style: "font-weight:600" }, "Weekly review"),
+      h("span", { class: "small muted" }, "5 minutes: your week, decisions, one experiment")));
+  void fetch("/api/review", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((w: { done: boolean; weekday: number } | null) => {
+    if (w && !w.done && [5, 6, 0, 1].includes(w.weekday)) review.hidden = false;
+  }).catch(() => undefined);
+
   // Coach in a box (Evan, 2026-12-05): one tap to talk it through.
   const coach = h("button", { class: "btn coach-btn", style: "justify-content:flex-start;gap:12px;text-align:left", onclick: () => { location.hash = "#coach"; } },
     micIcon(20),
@@ -177,6 +186,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
     ctx.firstUncoverOpen ? h("button", { class: "btn primary", onclick: ctx.resume }, "Continue First Uncover") : null,
     ctx.firstUncoverOpen ? null : morning,
     switchSlot,
+    ctx.firstUncoverOpen ? null : review,
     stepCard,
     coach,
     reset,

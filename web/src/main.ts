@@ -10,6 +10,7 @@ import { renderReset, stopReset } from "./reset";
 import { renderMorning } from "./morning";
 import { renderCoach } from "./coach";
 import { renderTransition, stopTransition } from "./transition";
+import { renderReview } from "./review";
 import { careCard, type Care } from "./care";
 import { suggestsCrisis } from "../../src/shared/crisis";
 
@@ -177,11 +178,13 @@ const resetHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbac
 
 const transitionHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "transition", context: {} })) };
 const coachHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "coach", context: {} })) };
+const reviewHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "review", context: {} })) };
 const morningHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "morning", context: {} })) };
 
 window.addEventListener("hashchange", () => {
   if (renderCoach(coachHost)) return;
   if (renderMorning(morningHost)) return;
+  if (renderReview(reviewHost)) return;
   if (renderReset(resetHost)) return;
   stopReset();
   if (/^#transition/.test(location.hash)) { void renderTransition(transitionHost); return; }
@@ -200,6 +203,7 @@ async function boot(): Promise<void> {
     state = await getOnboarding();
     if (renderCoach(coachHost)) return;
     if (renderMorning(morningHost)) return;
+    if (renderReview(reviewHost)) return;
     if (renderReset(resetHost)) return;
     if (await renderTransition(transitionHost)) return;
     if (await renderFocus(focusHost)) return;

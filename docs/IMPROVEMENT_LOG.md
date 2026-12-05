@@ -85,3 +85,7 @@ over-time guard). Screens: `docs/screens/focus-*.png`.
 ## Iteration 9 — Transition coach (2026-12-05)
 - Change: leave-by times, "Wrap up" and "Walk out" pushes, one-line next step, "What slowed you?" afterwards. Switches can be added by hand until the calendars are linked.
 - Tests: test/transition.test.ts, scripts/transition-check.mjs.
+
+## Iteration 10 — Weekly review (2026-12-05)
+- Change: a 5-minute review from Friday to Monday. Numbers only, no score. Decide on threads idle for 14 days. The coach reads the week and proposes one experiment.
+- Tests: test/review.test.ts, scripts/review-check.mjs.

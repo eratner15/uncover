@@ -139,3 +139,9 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Did.** Transition coach v1: leave-by math, wrap-up and walk-out pushes on the existing cron, next step saved to the thread, delta and "What slowed you?" log. Works without calendars (switches by hand). Fixed during the check: a switch he already left for kept showing as next.
 **Tests.** 306/306 vitest. gates: all passed (14 of 14).
 **Deploy.** Preview at https://uncover.ratlinks.com (migration 0013).
+
+## 2026-12-05 (build/loop, daytime cloud session, M2 item 3 Weekly review)
+**Did.** Weekly review v1: week in numbers, time split against 60 / 25 / 15, finish, shrink, park or kill for threads idle 14 days, the coach's read (Opus, plain read without a key), one experiment for 7 days. Fixed during the build: the ISO week formula was one week off; the decision buttons kept the old highlight; a plain-read line said "went well enough: 0 logged".
+**Tests.** 317/317 vitest. gates: all passed (15 of 15).
+**Deploy.** Preview at https://uncover.ratlinks.com (migration 0014).
+**Needs Evan.** C (calendar links) still open.

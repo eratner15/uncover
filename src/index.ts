@@ -10,6 +10,7 @@ import { handleSayMoreVoice } from "./voice";
 import { handleMorning } from "./morning";
 import { handleCoach } from "./coach";
 import { handleTransitions, runTransitionPushes } from "./transition";
+import { handleReview } from "./review";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { handleHome } from "./home";
 import { handleMap } from "./map";
@@ -62,6 +63,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     const calm = await handleCalm(request, env, url);
     if (calm) return calm;
   }
+
+  const review = await handleReview(request, env, url);
+  if (review) return review;
 
   const transitions = await handleTransitions(request, env, url);
   if (transitions) return transitions;

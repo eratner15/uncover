@@ -1,0 +1,215 @@
+// Weekly review (M2 item 3, MASTER_PROMPT.md section 10.6). About 5 minutes, 4 steps on one route:
+//   1. Your week: numbers only, no score, no streak.
+//   2. Threads that need a decision: finish, shrink, park or kill (one at a time).
+//   3. The coach's read: 3 "I think" observations and one experiment for next week.
+//   4. Close the week: accept or skip the experiment, say keep, change or drop for last week's.
+import { h } from "./dom";
+import { careCard, type Care } from "./care";
+import { suggestsCrisis } from "../../src/shared/crisis";
+
+export interface ReviewHost { show: (el: HTMLElement) => void; feedback: () => HTMLElement }
+
+type Thread = { id: number; name: string; domain: string; status: string; next_step: string | null; stall_reason: string | null; last_activity_at: string | null };
+type Read = { observations: string[]; experiment: { text: string; measure: string } | null; notebook: string };
+type Exp = { id: number; hypothesis: string; metric: string | null; start_at: string | null; end_at: string | null; verdict: string | null } | null;
+export type ReviewState = {
+  week: string; weekday: number; done: boolean;
+  mornings: number; evenings: number; wins: string[];
+  focus: { sessions: number; minutes: number; done: number; moved: number; stuck: number; switched: number };
+  transitions: { count: number; avg_delta: number | null; tags: Array<{ key: string; label: string; count: number }> };
+  resets: number; calm: number; mood_avg: number | null;
+  allocation: { total: number; line: string; rows: Array<{ domain: string; minutes: number; pct: number; target: number }> };
+  triage: Thread[]; read: Read | null; read_source: string | null; last_experiment: Exp;
+};
+
+async function api<T>(path: string, body?: unknown): Promise<T> {
+  const res = await fetch(path, body === undefined ? { credentials: "same-origin" } : { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  if (res.status === 401) throw new Error("Your session ended. Reload the page to sign in again.");
+  const b = (await res.json().catch(() => ({}))) as T & { reason?: string };
+  if (!res.ok) throw new Error(b.reason ? `Could not save: ${b.reason}.` : `Save failed (${res.status}). Try again.`);
+  return b;
+}
+export const loadReview = () => api<ReviewState>("/api/review");
+
+const leave = () => { location.hash = ""; };
+const STEPS = ["Your week", "Decide", "Coach's read", "Close the week"];
+
+function frame(host: ReviewHost, step: number, ...children: Array<HTMLElement | null>): HTMLElement {
+  return h("div", { class: "app-col" },
+    h("div", { class: "top" },
+      h("div", { class: "between kicker" },
+        h("span", {}, `Weekly review · ${step + 1} of 4`),
+        h("span", { class: "row", style: "gap:14px;flex:none" },
+          host.feedback(),
+          h("button", { class: "btn text small", onclick: leave }, "Close")))),
+    h("div", { class: "screen fade", style: "gap:16px" },
+      h("h1", { class: "serif", style: "font-size:28px;line-height:1.15" }, STEPS[step]!),
+      ...children));
+}
+
+const stat = (big: string, small: string) =>
+  h("div", { class: "card", style: "display:flex;flex-direction:column;gap:2px;padding:12px" },
+    h("span", { class: "serif", style: "font-size:24px" }, big), h("span", { class: "small muted" }, small));
+
+function stepWeek(host: ReviewHost, s: ReviewState): void {
+  const tag = s.transitions.tags[0];
+  const grid = h("div", { style: "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" },
+    stat(String(s.mornings), s.mornings === 1 ? "morning launched" : "mornings launched"),
+    stat(String(s.evenings), s.evenings === 1 ? "evening review" : "evening reviews"),
+    stat(`${s.focus.sessions}`, `focus sessions, ${s.focus.minutes} min`),
+    stat(String(s.transitions.count), s.transitions.avg_delta == null ? "switches logged" : `switches, ${s.transitions.avg_delta > 0 ? "+" : ""}${s.transitions.avg_delta} min on average`),
+    stat(String(s.resets + s.calm), "resets and calm breaks"),
+    stat(s.mood_avg == null ? "None" : `${s.mood_avg} of 5`, "average morning mood"));
+  const split = h("div", { class: "card", style: "display:flex;flex-direction:column;gap:8px;padding:14px" },
+    h("p", { class: "kicker" }, "Time split, from focus sessions"),
+    ...s.allocation.rows.map((r) => h("div", { style: "display:flex;flex-direction:column;gap:4px" },
+      h("div", { class: "between small" }, h("span", {}, r.domain), h("span", { class: "muted" }, `${r.pct}% (target ${r.target}%)`)),
+      h("div", { "aria-hidden": "true", style: "height:6px;border-radius:3px;background:var(--line);position:relative;overflow:hidden" },
+        h("span", { style: `position:absolute;inset:0 auto 0 0;width:${Math.min(100, r.pct)}%;background:var(--amber)` }),
+        h("span", { style: `position:absolute;top:0;bottom:0;left:${r.target}%;width:2px;background:var(--ink)` })))),
+    h("p", { class: "small" }, s.allocation.line));
+  const wins = s.wins.length
+    ? h("div", { class: "card", style: "display:flex;flex-direction:column;gap:6px;padding:14px" },
+        h("p", { class: "kicker" }, "Wins you wrote down"), ...s.wins.slice(0, 5).map((w) => h("p", { class: "small" }, w)))
+    : null;
+  host.show(frame(host, 0, grid, split,
+    tag && tag.key !== "none" ? h("p", { class: "small" }, `Most common thing that slowed a switch: ${tag.label} (${tag.count}).`) : null,
+    wins,
+    h("button", { class: "btn primary", onclick: () => stepTriage(host, s, 0) }, s.triage.length ? `Next: ${s.triage.length} ${s.triage.length === 1 ? "thread needs" : "threads need"} a decision` : "Next")));
+}
+
+function stepTriage(host: ReviewHost, s: ReviewState, i: number): void {
+  const t = s.triage[i];
+  if (!t) { void stepRead(host, s); return; }
+  const days = t.last_activity_at ? Math.floor((Date.now() - Date.parse(t.last_activity_at)) / 86400000) : null;
+  const msg = h("p", { class: "small", role: "status" });
+  const input = h("input", { type: "text", style: "min-height:52px;border-radius:14px;border:1px solid var(--btn-line);background:var(--card-2);color:var(--ink);font:inherit;font-size:16px;padding:0 14px", maxlength: "300", placeholder: "Next step is ...", value: t.next_step ?? "", "aria-label": "Next step" }) as HTMLInputElement;
+  const stepBox = h("div", { hidden: true, style: "display:flex;flex-direction:column;gap:8px" }, input);
+  let chosen: string | null = null;
+  const save = h("button", { class: "btn primary", hidden: true }, "Save decision");
+  const send = async (decision: string) => {
+    const step = input.value.trim();
+    if (step && suggestsCrisis(step)) { host.show(frame(host, 1, careCard())); return; }
+    if ((decision === "finish" || decision === "shrink") && !step) { msg.textContent = "Write the next step first."; input.focus(); return; }
+    save.setAttribute("disabled", "");
+    try {
+      const r = await api<{ ok?: true; crisis?: Care }>("/api/review/triage", { thread_id: t.id, decision, step: step || undefined });
+      if (r.crisis) { host.show(frame(host, 1, careCard(r.crisis))); return; }
+      stepTriage(host, s, i + 1);
+    } catch (e) { msg.textContent = (e as Error).message; save.removeAttribute("disabled"); }
+  };
+  save.addEventListener("click", () => { if (chosen) void send(chosen); });
+  const choices: Array<[string, string, string]> = [
+    ["finish", "Finish", "Do the last step this week"],
+    ["shrink", "Shrink", "Make it smaller and keep going"],
+    ["park", "Park", "Stop for now, keep the notes"],
+    ["kill", "Kill", "Let it go on purpose"],
+  ];
+  const pick = (key: string) => {
+    chosen = key;
+    buttons.forEach((b, j) => {
+      const on = choices[j]![0] === key;
+      b.setAttribute("aria-pressed", String(on));
+      b.style.borderColor = on ? "var(--amber)" : "";
+    });
+    stepBox.hidden = !(key === "finish" || key === "shrink");
+    input.placeholder = key === "shrink" ? "The smaller next step is ..." : "The last step is ...";
+    save.hidden = false;
+    msg.textContent = "";
+  };
+  const buttons: HTMLElement[] = choices.map(([key, label, hint]) => h("button", {
+    class: "btn", "aria-pressed": "false", "data-decision": key,
+    style: "display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;text-align:left;padding:12px 14px;line-height:1.3",
+    onclick: () => pick(key),
+  }, h("span", { style: "font-weight:600" }, label), h("span", { class: "small muted" }, hint)));
+  host.show(frame(host, 1,
+    h("p", { class: "kicker" }, `Thread ${i + 1} of ${s.triage.length}`),
+    h("div", { class: "card", style: "display:flex;flex-direction:column;gap:4px;padding:14px" },
+      h("p", { class: "serif", style: "font-size:21px;overflow-wrap:anywhere" }, t.name),
+      h("p", { class: "small muted" }, `${t.domain} · ${days == null ? "no activity logged" : `no activity for ${days} days`}`),
+      t.next_step ? h("p", { class: "small" }, `Last next step: ${t.next_step}`) : null,
+      t.stall_reason ? h("p", { class: "small" }, `Why it stalled: ${t.stall_reason}`) : null),
+    h("div", { style: "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" }, ...buttons),
+    stepBox, save, msg,
+    h("button", { class: "btn text small", style: "align-self:center", onclick: () => stepTriage(host, s, i + 1) }, "Skip this one")));
+}
+
+function readView(host: ReviewHost, s: ReviewState, read: Read, notice: string | null): void {
+  host.show(frame(host, 2,
+    notice ? h("p", { class: "small muted" }, notice) : null,
+    ...read.observations.map((o) => h("div", { class: "card", style: "padding:14px" }, h("p", {}, o))),
+    read.experiment
+      ? h("div", { class: "card", style: "display:flex;flex-direction:column;gap:6px;padding:14px;border-color:var(--amber)" },
+          h("p", { class: "kicker amber" }, "One experiment for next week"),
+          h("p", {}, read.experiment.text),
+          read.experiment.measure ? h("p", { class: "small muted" }, `Measure: ${read.experiment.measure}`) : null)
+      : null,
+    h("p", { class: "small muted" }, "These are guesses from your own data. You decide."),
+    h("button", { class: "btn primary", onclick: () => stepDone(host, s, read) }, "Next")));
+}
+
+async function stepRead(host: ReviewHost, s: ReviewState): Promise<void> {
+  if (s.read) { readView(host, s, s.read, null); return; }
+  host.show(frame(host, 2, h("p", { class: "muted", role: "status" }, "Your coach is reading the week...")));
+  try {
+    const r = await api<{ read?: Read; notice?: string | null; crisis?: Care }>("/api/review/read", {});
+    if (r.crisis) { host.show(frame(host, 2, careCard(r.crisis))); return; }
+    s.read = r.read!;
+    readView(host, s, r.read!, r.notice ?? null);
+  } catch (e) {
+    host.show(frame(host, 2, h("p", { class: "error", role: "alert" }, (e as Error).message), h("button", { class: "btn", onclick: () => void stepRead(host, s) }, "Try again")));
+  }
+}
+
+function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
+  const last = s.last_experiment && !s.last_experiment.verdict && s.last_experiment.hypothesis !== read.experiment?.text ? s.last_experiment : null;
+  let verdict: string | null = null;
+  let accept = !!read.experiment;
+  const msg = h("p", { class: "small", role: "status" });
+  const pills = (label: string, opts: Array<[string, string]>, pick: (v: string) => void, initial: string | null) => {
+    const row = h("div", { role: "radiogroup", "aria-label": label, class: "row", style: "gap:8px;flex-wrap:wrap" });
+    const draw = (sel: string | null) => row.replaceChildren(...opts.map(([v, l]) => h("button", {
+      class: "btn small", role: "radio", "aria-checked": String(sel === v), style: sel === v ? "border-color:var(--amber);color:var(--amber)" : "",
+      onclick: () => { pick(v); draw(v); },
+    }, l)));
+    draw(initial);
+    return h("div", { style: "display:flex;flex-direction:column;gap:8px" }, h("p", { class: "kicker" }, label), row);
+  };
+  const finish = h("button", { class: "btn primary" }, "Close the week");
+  finish.addEventListener("click", async () => {
+    finish.setAttribute("disabled", "");
+    try {
+      await api("/api/review/done", { accept_experiment: accept, last_experiment_id: last?.id, last_verdict: verdict ?? undefined });
+      host.show(frame(host, 3,
+        h("p", { class: "serif", style: "font-size:22px" }, "Week closed."),
+        h("p", {}, accept && read.experiment ? `Your experiment starts now: ${read.experiment.text.replace(/^I think /, "")}` : "No experiment this week. That is fine."),
+        h("button", { class: "btn primary", onclick: leave }, "Back to Home")));
+    } catch (e) { msg.textContent = (e as Error).message; finish.removeAttribute("disabled"); }
+  });
+  host.show(frame(host, 3,
+    last ? h("div", { class: "card", style: "display:flex;flex-direction:column;gap:8px;padding:14px" },
+      h("p", { class: "small muted" }, `Last experiment: ${last.hypothesis}`),
+      pills("Keep, change or drop it?", [["keep", "Keep"], ["change", "Change"], ["drop", "Drop"], ["inconclusive", "Not sure"]], (v) => { verdict = v; }, null)) : null,
+    read.experiment ? pills("Try the new experiment for 7 days?", [["yes", "Yes, start it"], ["no", "Not this week"]], (v) => { accept = v === "yes"; }, "yes") : null,
+    finish, msg));
+}
+
+export function renderReview(host: ReviewHost): boolean {
+  if (!/^#review\/?$/.test(location.hash)) return false;
+  host.show(frame(host, 0, h("p", { class: "muted", role: "status" }, "Getting your week...")));
+  loadReview()
+    .then((s) => {
+      if (!/^#review\/?$/.test(location.hash)) return;
+      if (s.done) {
+        host.show(frame(host, 3, h("p", {}, "You already closed this week. The next review opens on Friday."),
+          s.read ? h("div", { style: "display:flex;flex-direction:column;gap:8px" }, ...s.read.observations.map((o) => h("p", { class: "small" }, o))) : null,
+          h("button", { class: "btn", onclick: () => stepWeek(host, s) }, "See the numbers again"),
+          h("button", { class: "btn primary", onclick: leave }, "Back to Home")));
+        return;
+      }
+      stepWeek(host, s);
+    })
+    .catch((e) => host.show(frame(host, 0, h("p", { class: "error", role: "alert" }, (e as Error).message),
+      h("button", { class: "btn", onclick: () => renderReview(host) }, "Try again"))));
+  return true;
+}
