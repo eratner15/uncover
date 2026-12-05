@@ -2,6 +2,8 @@ export interface Env {
   DB: D1Database;
   AUDIO?: R2Bucket;
   CONTEXT?: KVNamespace;
+  /** Workers AI (Whisper speech to text). Optional: voice routes answer 503 without it. */
+  AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
 
   /** "local" | "preview" | "production". Only "local" skips Cloudflare Access checks. */
   ENVIRONMENT: string;

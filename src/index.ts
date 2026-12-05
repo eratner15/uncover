@@ -5,6 +5,7 @@ import { monthToDateCost } from "./runlog";
 import { syncRepos } from "./repos";
 import { matchUnmatchedRepos } from "./repoMatch";
 import { handleCalm } from "./calm";
+import { handleEvening } from "./evening/routes";
 import { EVENING_CRON, handlePushRoutes, runEveningPush } from "./push/evening";
 import type { Env } from "./env";
 import { act, BadRequest, getState } from "./onboarding";
@@ -29,6 +30,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     const calm = await handleCalm(request, env, url);
     if (calm) return calm;
   }
+
+  const evening = await handleEvening(request, env, url);
+  if (evening) return evening;
 
   const push = await handlePushRoutes(request, env, url);
   if (push) return push;
