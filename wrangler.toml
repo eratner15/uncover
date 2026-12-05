@@ -40,6 +40,8 @@ crons = ["17 7 * * *", "*/5 * * * *"]
 [env.preview]
 name = "uncover-api-preview"
 workers_dev = true
+# Evan's daily-use address (2026-12-05). Cloudflare Access ("Evan only") covers this hostname.
+routes = [{ pattern = "uncover.ratlinks.com", custom_domain = true }]
 
 [env.preview.vars]
 ENVIRONMENT = "preview"
