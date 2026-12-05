@@ -61,3 +61,22 @@ Playwright scripts) at 390 x 844 unless noted.
   In DOM 198 ms. Vitest 235/235, typecheck clean, flow-check 82/82, map 15/15, focus and reset all pass,
   evening and screens pass, 0 console errors. Bundle +130 B JS and +103 B CSS (0.2%, inside noise).
 - **Verdict.** KEEP. About 15 s less waiting over a 37-card sweep, no guard worse.
+
+## E3. Show the next sweep card at once, save in the background (2026-12-05, hourly-loop)
+- **Hypothesis.** After E2, most of the remaining wait per sweep card is the network round trip: the phone waits
+  for the server before it draws the next card. The server already knows the next card. If each sweep state
+  carries it, the phone can draw it on tap and save in the background.
+- **Change.** `src/onboarding.ts`: the sweep state adds `next` (the next unswept thread card, or null on the last
+  card). `web/src/main.ts`: a sweep tap with a known `next` draws it at once and posts the rating; `busy` stays on
+  until the server answers, so saves stay in order; the server answer replaces the state and redraws only if it
+  shows a different card. A failed save shows the error and reloads the real card from the server (checked: a
+  forced 500 returns to card 1 with "Save failed (500)"). New unit test: `next` matches the card that follows,
+  null on the last.
+- **Metric.** Sweep app wait per card (scripts/sweep-timing.mjs, 150 ms RTT). Guards as E2.
+- **Before (after E2).** in DOM 198 ms mean; fully shown 390 ms mean (p95 397).
+- **After.** in DOM 27 ms mean (p50 18, p95 47); fully shown 237 ms mean (p50 215, p95 230). All 37 ratings
+  saved in order (checked against the tap pattern). Vitest 236/236, typecheck and check:gen clean, flow-check
+  82/82 (double taps, keyboard, reload on sweep), map 15/15, focus and reset all pass, evening and screens pass,
+  0 console errors. Bundle app.js 74,180 to 74,592 B (+0.6%).
+- **Verdict.** KEEP. Per-card wait 810 ms at the start of this run to 237 ms (E2 + E3): about 21 s less waiting
+  over the 37-card sweep. Card 1 still plays the step entrance (max 974 ms) by design.

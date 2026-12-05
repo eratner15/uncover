@@ -65,6 +65,7 @@ const ctx: O.Ctx = {
       showCare();
       return true;
     }
+    if (canAdvanceNow(body)) return advanceNow(body);
     busy = true;
     navigator.vibrate?.(8); // light haptic tick where the device supports it
     try {
@@ -97,6 +98,42 @@ function showCare(c?: Care): void {
     h("h1", {}, "Let's pause here."),
     careCard(c),
     h("button", { class: "btn text", style: "align-self:center", onclick: () => render() }, "Back")));
+}
+
+/**
+ * Sweep shows the next card at once and saves in the background (docs/experiments.md E3). Saves stay in
+ * order, and busy stays on until the server answers, so a fast tap on the new card waits for the save.
+ * If the save fails, the error shows and the screen reloads from the server, so no rating is lost silently.
+ */
+function canAdvanceNow(body: Record<string, unknown>): boolean {
+  return body.action === "sweep" && state?.step === "sweep" && !!state.next && Number(body.id) === state.thread?.id;
+}
+
+async function advanceNow(body: Record<string, unknown>): Promise<boolean> {
+  const s = state!;
+  busy = true;
+  navigator.vibrate?.(8);
+  state = { ...s, thread: s.next, next: null, num: s.num + 1 };
+  render();
+  readyAt = performance.now() + SETTLE_MS;
+  try {
+    const fresh = await postAct(body);
+    const same = fresh.step === "sweep" && fresh.thread?.id === state.thread?.id;
+    state = fresh;
+    if (!same) render();
+    return true;
+  } catch (e) {
+    try {
+      state = await getOnboarding();
+      render();
+    } catch {
+      /* keep the screen; the error below says what to do */
+    }
+    fail(e);
+    return false;
+  } finally {
+    busy = false;
+  }
 }
 
 function render(): void {
