@@ -9,7 +9,8 @@ import { writeRunLog } from "./runlog";
 
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 const MAX_CHARS = 4000;
-const CONTEXT = /^[a-z_]{1,32}(:[a-z_]{1,32})?$/;
+// Where the recording came from, for example "onboarding:deep:block". Up to 4 parts.
+const CONTEXT = /^[a-z0-9_]{1,32}(:[a-z0-9_-]{1,40}){0,3}$/;
 
 const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });

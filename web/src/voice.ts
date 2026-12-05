@@ -12,7 +12,12 @@ async function transcribe(blob: Blob, context: string): Promise<string> {
     headers: { "content-type": blob.type || "audio/webm" },
     body: blob,
   });
-  if (!res.ok) throw new Error(res.status === 503 ? "Voice is not set up yet. Type it instead." : "I could not hear that. Type it instead.");
+  if (res.status === 401) throw new Error("Your session ended. Reload the page to sign in again.");
+  if (!res.ok) throw new Error(
+    res.status === 503 ? "Voice is not set up yet. Type it instead."
+    : res.status === 422 ? "I did not hear any words. Try again, closer to the phone."
+    : res.status === 413 ? "That recording is too long. Split it in two, or type it."
+    : `Voice did not work this time (${res.status}). Try again, or type it.`);
   const body = (await res.json()) as { transcript?: string };
   return body.transcript ?? "";
 }

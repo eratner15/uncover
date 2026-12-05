@@ -55,3 +55,18 @@ describe("/api/voice (Say more)", () => {
     expect((await e.DB.prepare(`SELECT status FROM run_log`).first())).toEqual({ status: "error" });
   });
 });
+
+describe("/api/voice context labels", () => {
+  it("accepts every label the screens send", async () => {
+    const { readFileSync, readdirSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const files = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : [join(d, f)]));
+    const labels = files("web/src").flatMap((f) => [...readFileSync(f, "utf8").matchAll(/context: [`"]([a-z:_${}.]+)[`"]/g)].map((m) => m[1]!));
+    expect(labels).toContain("onboarding:deep:${q.key}");
+    for (const raw of labels) {
+      const label = raw.replace("${q.key}", "first_step");
+      const r = await call(env(fakeAI("ok")), { context: label });
+      expect([label, r.status]).toEqual([label, 200]);
+    }
+  });
+});
