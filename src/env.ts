@@ -18,4 +18,9 @@ export interface Env {
   ANTHROPIC_API_KEY?: string;
   ENCRYPTION_KEY?: string;
   GITHUB_TOKEN?: string;
+  /** Web push (VAPID). Set both with `npm run vapid:secrets`. The private key is a Worker secret only. */
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  /** "mailto:..." or "https://...". Defaults to the app URL. */
+  VAPID_SUBJECT?: string;
 }

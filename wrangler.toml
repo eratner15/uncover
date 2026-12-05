@@ -29,8 +29,9 @@ database_id = "00000000-0000-0000-0000-000000000000"   # local only; set the rea
 migrations_dir = "migrations"
 
 # Daily repo inventory refresh, 07:17 UTC (off-peak, not on the hour).
+# Evening ping check every 5 minutes (src/push/evening.ts EVENING_CRON; sends at most once per day).
 [triggers]
-crons = ["17 7 * * *"]
+crons = ["17 7 * * *", "*/5 * * * *"]
 
 # R2 (audio, raw ingest) and KV (context packs) are added when Phase 3+ needs them:
 # [[r2_buckets]]  binding = "AUDIO"   bucket_name = "uncover-audio"
@@ -52,5 +53,6 @@ database_name = "uncover-preview"
 database_id = "00000000-0000-0000-0000-000000000000"   # set after `wrangler d1 create uncover-preview`
 migrations_dir = "migrations"
 
+# Preview gets only the evening ping cron (Evan uses the preview until production is approved).
 [env.preview.triggers]
-crons = []
+crons = ["*/5 * * * *"]
