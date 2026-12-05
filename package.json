@@ -15,7 +15,9 @@
     "deploy:preview": "wrangler deploy --env preview",
     "pages:preview": "wrangler pages deploy web/public --project-name uncover --branch preview",
     "deploy:preview:full": "node --experimental-strip-types scripts/deploy-preview.ts",
-    "build:web": "node --experimental-strip-types scripts/build-web.ts"
+    "build:web": "node --experimental-strip-types scripts/build-web.ts",
+    "icons": "node --experimental-strip-types scripts/icons.ts",
+    "vapid:secrets": "node --experimental-strip-types scripts/vapid.ts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261203.1",

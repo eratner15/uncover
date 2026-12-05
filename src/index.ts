@@ -5,6 +5,7 @@ import { monthToDateCost } from "./runlog";
 import { syncRepos } from "./repos";
 import { matchUnmatchedRepos } from "./repoMatch";
 import { handleCalm } from "./calm";
+import { EVENING_CRON, handlePushRoutes, runEveningPush } from "./push/evening";
 import type { Env } from "./env";
 import { act, BadRequest, getState } from "./onboarding";
 
@@ -27,6 +28,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     const calm = await handleCalm(request, env, url);
     if (calm) return calm;
   }
+
+  const push = await handlePushRoutes(request, env, url);
+  if (push) return push;
 
   if (request.method === "POST") return handlePost(request, env, url);
 
@@ -109,7 +113,8 @@ export async function dailyRepoJob(env: Env): Promise<void> {
 
 export default {
   fetch: handle,
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(dailyRepoJob(env));
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    if (controller.cron === EVENING_CRON) ctx.waitUntil(runEveningPush(env).then(() => undefined));
+    else ctx.waitUntil(dailyRepoJob(env));
   },
 } satisfies ExportedHandler<Env>;

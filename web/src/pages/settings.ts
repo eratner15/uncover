@@ -1,0 +1,103 @@
+// Settings page (web/public/settings.html, served at /settings): evening ping time and push on this phone.
+import {
+  disablePush,
+  enablePush,
+  getEveningSettings,
+  installHintElement,
+  needsInstallForPush,
+  pushState,
+  saveEveningSettings,
+  sendTestPush,
+  start,
+  type EveningSettings,
+  type PushState,
+} from "../pwa";
+
+start();
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const phoneTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+let current: EveningSettings | null = null;
+
+const q = new URLSearchParams(location.search);
+const theme = q.get("theme");
+if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+
+function showSettings(s: EveningSettings): void {
+  current = s;
+  $<HTMLInputElement>("ev-on").checked = s.enabled;
+  $<HTMLInputElement>("ev-time").value = s.time;
+  $<HTMLInputElement>("ev-time").disabled = !s.enabled;
+  $("tz").textContent = s.timezone.replace(/_/g, " ");
+  const differ = !!phoneTz && phoneTz !== s.timezone;
+  $("tz-use").hidden = !differ;
+  if (differ) $("tz-use").textContent = `Use this phone's time zone (${phoneTz.replace(/_/g, " ")})`;
+}
+
+async function save(patch: Partial<EveningSettings>): Promise<void> {
+  $("ev-note").textContent = "Saving...";
+  const r = await saveEveningSettings(patch).catch(() => ({ ok: false, status: 0, body: null }));
+  if (r.ok && r.body) {
+    showSettings(r.body);
+    $("ev-note").textContent = r.body.enabled ? `Saved. The ping comes at ${r.body.time}.` : "Saved. The evening ping is off.";
+  } else {
+    $("ev-note").textContent = "Not saved. Check your connection and try again.";
+    if (current) showSettings(current);
+  }
+}
+
+$("ev-on").addEventListener("change", (e) => save({ enabled: (e.target as HTMLInputElement).checked }));
+$("ev-time").addEventListener("change", (e) => {
+  const v = (e.target as HTMLInputElement).value;
+  if (v) save({ time: v.slice(0, 5) });
+});
+$("tz-use").addEventListener("click", () => save({ timezone: phoneTz }));
+
+const STATES: Record<PushState, [string, string]> = {
+  on: ["On for this phone.", "The evening ping comes here."],
+  off: ["Off for this phone.", "Turn it on to get the evening ping."],
+  blocked: ["Blocked.", "Open iPhone Settings, then Notifications, then Uncover, and allow notifications."],
+  install_first: ["Not available yet.", ""],
+  not_configured: ["Not ready on the server.", "The push key is not set yet. Run npm run vapid:secrets once."],
+  unsupported: ["Not available in this browser.", "Open Uncover from the Home Screen on your iPhone."],
+};
+
+async function showPush(state?: PushState): Promise<void> {
+  const s = state ?? (await pushState().catch((): PushState => "unsupported"));
+  const [status, help] = STATES[s];
+  $("np-status").textContent = status;
+  $("np-help").textContent = help;
+  $("np-on").hidden = s !== "off";
+  $("np-test").hidden = s !== "on";
+  $("np-off").hidden = s !== "on";
+  const slot = $("hint-slot");
+  slot.replaceChildren();
+  if (s === "install_first" || needsInstallForPush()) slot.appendChild(installHintElement({ inline: true }));
+}
+
+$("np-on").addEventListener("click", async () => {
+  $("np-note").textContent = "";
+  const r = await enablePush().catch(() => ({ ok: false, state: "off" as PushState }));
+  await showPush(r.state);
+  $("np-note").textContent = r.ok ? "Done." : r.state === "off" ? "Not turned on. Try again." : "";
+});
+$("np-off").addEventListener("click", async () => {
+  await disablePush().catch(() => undefined);
+  await showPush("off");
+  $("np-note").textContent = "Turned off on this phone.";
+});
+$("np-test").addEventListener("click", async () => {
+  $("np-note").textContent = "Sending...";
+  const r = await sendTestPush().catch(() => ({ ok: false, status: 0 }));
+  $("np-note").textContent = r.ok ? "Sent. It can take a few seconds." : r.status === 429 ? "That is enough tests for today." : "Not sent. Turn notifications off and on, then try again.";
+});
+
+getEveningSettings()
+  .then((r) => {
+    if (r.ok && r.body) showSettings(r.body);
+    else $("ev-note").textContent = "Could not load. Check your connection.";
+  })
+  .catch(() => {
+    $("ev-note").textContent = "Could not load. Check your connection.";
+  });
+showPush();
