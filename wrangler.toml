@@ -5,6 +5,15 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Front end: web/public is served as static assets on the same origin (Access covers pages and API).
+# Files that exist are served first; everything else goes to the Worker.
+[assets]
+directory = "./web/public"
+
+# Bundle web/src/pages/*.ts into web/public/js before dev and deploy.
+[build]
+command = "npm run build:web"
+
 [vars]
 ENVIRONMENT = "local"
 MONTHLY_BUDGET_USD = "50"          # Evan set 2026-12-05: $50 per month, stop at 80% ($40)
