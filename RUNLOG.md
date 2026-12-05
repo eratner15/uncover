@@ -46,3 +46,10 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Tests.** 135/135 vitest pass (39 new: web push, schedule and DST, cron job, routes, outbox, service worker push, manifest and icons). Typecheck clean (Worker and web). Migrations 0001 to 0006 apply on local D1. `wrangler deploy --dry-run` OK. Local `wrangler dev` + Playwright at 390 x 844: service worker registers and caches the shell, `/evening?mic=1` serves the app, offline navigation falls back to the shell, settings save works, no console errors. Real push delivery not tested (needs VAPID secrets, a deploy and the iPhone).
 **Deploy.** None. **Cost.** App API spend: $0.
 **Needs Evan.** STATUS.md item 6 (VAPID secrets and iPhone setup).
+
+## 2026-12-05 (build/loop, daytime cloud session, First Uncover)
+**Did.** M1 item 2 First Uncover: server-derived steps (arrive, beliefs, sweep, cull, reveal, Swiss Elo tourney, ranked, go deep, top 7), vanilla TS app, premium design pass (depth, grain, Fraunces soft axes, gold, motion off under reduced motion). QA agent found 9 bugs; all fixed (server accepts only the current step and card, 300 ms tap settle, Save recovers, Back/Escape, focus, 320 px wrap). Merged worker-calm (item 6) and worker-pwa (items 1, 7). Feedback loop: in-app Feedback button, `app_feedback` (migration 0007), `npm run feedback`, fixes shown once on Home, BUILD_LOOP.md 3A, docs/IMPROVEMENT_LOG.md.
+**Deploy.** Preview live at https://uncover.ratlinks.com (custom domain on uncover-api-preview). Added the hostname to the Access app first; every path redirects to the Access login.
+**Tests.** 142/142 vitest. Typecheck clean. check:gen clean. scripts/flow-check.mjs 82/82. Screens in docs/screens (2x).
+**Cost.** App API spend: $0 (no model calls yet).
+**Next.** /api/voice, then M1 items 3 (Your Map), 4 (Home), 5 (Evening review), 8, 9, 10.

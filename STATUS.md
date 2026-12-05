@@ -5,7 +5,8 @@ Last updated: 2026-12-05 midday (cloud session: first steps done, M1 loop starte
 **Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
 ## Current milestone: M1 "Usable today" (BUILD_LOOP.md section 2)
-In progress: M1 item 2, First Uncover (cloud session 2026-12-05). Flow, API, web app and premium design are built and merged. Open: flow QA fixes, then /api/voice. Preview redeploy waits for Evan's design check.
+In progress: M1 item 2, First Uncover (cloud session 2026-12-05). Built, QA-fixed (82 edge checks pass) and live at https://uncover.ratlinks.com. Open: /api/voice (needs R2 + Workers AI + ENCRYPTION_KEY).
+Live for Evan: https://uncover.ratlinks.com (preview Worker, Access "Evan only"). Feedback loop: BUILD_LOOP.md 3A. Every session starts with `npm run feedback`.
 
 ### M1 checklist
 - [x] 0. First steps: discovery merged, Alfredo retired in code (migration 0004), preview deployed, Access app live, ANTHROPIC_API_KEY set on the preview.
