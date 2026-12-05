@@ -5,7 +5,7 @@ Last updated: 2026-12-05 midday (cloud session: first steps done, M1 loop starte
 **Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
 ## Current milestone: M1 "Usable today" (BUILD_LOOP.md section 2)
-In progress: M1 item 2, First Uncover (cloud session 2026-12-05).
+In progress: M1 item 2, First Uncover (cloud session 2026-12-05). Flow, API, web app and premium design are built and merged. Open: flow QA fixes, then /api/voice. Preview redeploy waits for Evan's design check.
 In progress: M1 items 1 and 7, PWA install and evening web push (worker-pwa, dispatched from the claude.ai orchestrator chat).
 
 ### M1 checklist
