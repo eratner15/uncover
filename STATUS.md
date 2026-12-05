@@ -19,10 +19,12 @@ Phase 1: Foundation and discovery. Not started.
 6. Read and summarize the tools to absorb: eratner15/stillpoint, eratner15/simple-six, eratner15/nightly-orchestrator, Alfredo (Telegram bot, location unknown). Write a migration plan for each below.
 
 ## Needs Evan
-1. Where does the Alfredo Telegram bot code live, and where is its bot token stored?
-2. Cloudflare account and the subdomain for the app (proposed: uncover.cafecito-ai.com behind Cloudflare Access).
-3. Anthropic API key to set as a Workers Secret.
-4. Monthly cap for API spend on Uncover (nightly build and app runtime).
+Answers from 2026-12-05 are in docs/needs-evan-answers.md. Summary:
+1. Alfredo: a Cloudflare Worker, name unknown. Token is likely a Workers Secret. Still open: find the Worker (search Worker code for `api.telegram.org`).
+2. Subdomain: uncover.cafecito-ai.com behind Cloudflare Access. Answered.
+3. Anthropic API key: Evan sets it with `wrangler secret put ANTHROPIC_API_KEY`. Answered.
+4. API spend cap: $50 per month. Stop and report at $40. Answered.
+5. Run `bash tools/finder/scan.sh` on the Mac to produce docs/local-projects.md. Open.
 
 ## Migration plans
 (Phase 1 fills this in.)
