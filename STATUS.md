@@ -6,7 +6,6 @@ Last updated: 2026-12-05 midday (cloud session: first steps done, M1 loop starte
 
 ## Current milestone: M1 "Usable today" (BUILD_LOOP.md section 2)
 In progress: M1 item 2, First Uncover (cloud session 2026-12-05).
-In progress: M1 item 6, Calm layer v1 (worker-calm, dispatched from the claude.ai orchestrator chat).
 In progress: M1 items 1 and 7, PWA install and evening web push (worker-pwa, dispatched from the claude.ai orchestrator chat).
 
 ### M1 checklist
@@ -16,7 +15,7 @@ In progress: M1 items 1 and 7, PWA install and evening web push (worker-pwa, dis
 - [ ] 3. Your Map v1 (constellation, active 7, one Opus synthesis with "I think").
 - [ ] 4. Home v1 (one thing, top three, capture to idea inbox, I'm frozen, Breathe, Evening).
 - [ ] 5. Evening review v1 (voice to rose/thorn/bud/win, confirm, skip, Wins Wall).
-- [ ] 6. Calm layer v1 (box, 4-7-8, sigh, coherent with the breathing circle; Stillpoint timings).
+- [x] 6. Calm layer v1 (box, 4-7-8, sigh, coherent with the breathing circle; Stillpoint timings). worker-calm, 2026-12-05. See "Calm layer v1" under Done.
 - [ ] 7. Evening ping v1 (web push at a chosen time, one per day, opens evening with mic).
 - [ ] 8. Safety (crisis protocol in every coaching call, encrypted thought and mood fields, drafts only).
 - [ ] 9. No streaks, points or badges.
@@ -27,6 +26,9 @@ In progress: M1 items 1 and 7, PWA install and evening web push (worker-pwa, dis
 - Front end: TypeScript modules bundled with esbuild, no UI framework. Pure logic (tournament, flow state, breath timing) lives in `src/shared/` with unit tests.
 - Look: prototype tokens (navy #0E1626, sand #EDE3D1, amber #E2B25A, Fraunces + Inter).
 - Breath timing uses phase seconds from Stillpoint and a monotonic clock (fixes Stillpoint's 5.5 s rounding bug).
+- Front-end build: `npm run build:web` (esbuild) bundles each `web/src/pages/<name>.ts` to `web/public/js/<name>.js` (git-ignored). `wrangler.toml` `[build]` runs it before `wrangler dev` and deploy; `[assets]` serves `web/public`. Add a page by adding a file in `web/src/pages/`. `web/tsconfig.json` (DOM lib) is checked by `npm run typecheck`.
+- Calm sessions: mood is a 1 to 5 scale (Very low, Low, Okay, Good, Very good), encrypted as the number string. Without `ENCRYPTION_KEY` the session is still logged with null mood (never plain text) and the API returns `mood_saved: false`. "I'm frozen" and evening wind-down log trigger `manual` (the schema has no `frozen` or `evening` trigger; not changed).
+- Physiological sigh runs 13 cycles of 9 s = 117 s (section 9.1 "2 minutes").
 - The deploy script pushes a secret only if its value has the real format (skips proxy placeholders).
 
 ## Needs Evan
@@ -39,6 +41,7 @@ In progress: M1 items 1 and 7, PWA install and evening web push (worker-pwa, dis
 5. Approval to deploy production and merge build/loop into main, once M1 passes its quality gates.
 
 ## Done
+- **M1 item 6. Calm layer v1 (worker-calm).** `src/shared/breath.ts`: box (4-4-4-4, 8 cycles, 128 s), 4-7-8 (3 cycles, 57 s), physiological sigh (2 + 1 + 6, 13 cycles, 117 s), coherent (5.5 + 5.5, 27 cycles, 297 s); `stateAt(protocol, elapsedMs)` gives phase, countdown, cycle and an eased circle scale with no drift; aliases (`sigh`, `478`, `c478`, `phys-sigh`). `POST /api/calm/sessions` (mood before and after encrypted with AES-GCM) and `GET /api/calm/protocols` in `src/calm.ts`. UI in `web/src/calm/`: full-screen circle, phase cue, countdown, cycle counter, Done, Close, mood before (one tap starts) and after (or Skip), reduced motion (no movement, brightness only), screen wake lock, dark and light themes. Screens open it with `import { openProtocol } from "../calm"` then `await openProtocol("sigh", { trigger: "transition", autoStart: true })`, or by URL `/breathe?p=sigh&start=1&back=/`. Screenshots: `docs/screens/calm-*.png`. Not in v1: grounding 5-4-3-2-1, guided meditations, protocol cards, optional voice guide and chime (section 9.1, later).
 - Master prompt v2.2, prototype, repo inventory first pass (planning session).
 - **Phase 1 item 1. Scaffold.** TypeScript Worker (`src/`), `wrangler.toml` with a `preview` environment (separate D1, no cron), Pages placeholder (`web/public`), `.dev.vars.example`. Builds with `wrangler deploy --dry-run`. Runs under `wrangler dev`.
 - **Item 2. D1 migrations.** `migrations/0001_init.sql`: every table in section 6, plus `repos` and `connector_health`. Thought records, mood fields and voice transcripts are ciphertext-only columns (`_enc`). Applied cleanly to local D1.

@@ -33,3 +33,9 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Tests.** 69/69 vitest pass. `tsc` clean. `check:gen` clean.
 **Cost.** App API spend: $0 (run_log shows no model calls).
 **Questions for Evan.** STATUS.md "Needs Evan" 1 to 7.
+
+## 2026-12-05 (build/loop, worker-calm)
+**Did.** M1 item 6, Calm layer v1. Pure breath timing in `src/shared/breath.ts` (Stillpoint phase seconds, monotonic clock, eased scale, no drift; coherent cycle is 11 s, not Stillpoint's 12 s). `POST /api/calm/sessions` with encrypted mood before and after, `GET /api/calm/protocols`. Breathing overlay in `web/src/calm/` with `openProtocol(name, opts)` for I'm frozen and evening wind-down, plus `/breathe?p=` page. First front-end build: esbuild (`npm run build:web`), `[assets]` and `[build]` in wrangler.toml, `web/tsconfig.json`.
+**Tests.** 88/88 vitest pass (18 new). Typecheck clean (Worker and web). `wrangler deploy --dry-run --env preview` OK. Local `wrangler dev` + Playwright at 390 x 844, dark and light, reduced motion: no console errors; box session logged with `v1:` ciphertext mood; 4-7-8 ran to the end in 57 s (fake clock) and logged trigger `rsd`; Close before start logs nothing; `back=//evil.com` falls back to `/`. Screenshots in `docs/screens/calm-*.png`.
+**Deploy.** None (daytime session owns deploys).
+**Cost.** App API spend: $0 (no model calls).
