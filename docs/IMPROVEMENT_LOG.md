@@ -56,3 +56,9 @@ warn, not block). Home shows "Today: N threads." as a plain count, no score.
 **Test.** `test/focus.test.ts` (5 tests: seed, cap, session, warn-only, bad input).
 `scripts/focus-check.mjs` (10 checks in the browser, with a fake clock for the
 over-time guard). Screens: `docs/screens/focus-*.png`.
+
+## Iteration 4 — Password sign-in and Reset (2026-12-05)
+- Feedback: "I tried to login but got a cloudflare login. I can put a basic password I set in place."
+  - Fix: app password sign-in on uncover.ratlinks.com. Encryption stays on (safety rules), so the key is still needed for mood and loudness.
+- Feedback: "I meant more as a way to pause and refresh during the day and break out of a spiral."
+  - Fix: Reset, a 3-minute flow (stop, breathe, name it, put it down, body, what now). Focus v1 stays; Evan can ask to remove it.

@@ -74,3 +74,10 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Tests.** 173/173 vitest. Typecheck and check:gen clean. flow-check 82/82. focus-check 10/10. Screens in docs/screens (2x).
 **Deploy.** Preview at https://uncover.ratlinks.com.
 **Cost.** App API spend: $0.
+
+## 2026-12-05 (build/loop, daytime cloud session, password sign-in and Reset v1)
+**Did.** Password sign-in from Evan's request (Cloudflare login was in the way): `src/auth.ts`, `/login`, `/api/login`, `/api/logout`, signed 30-day cookie, fail-closed with no `APP_PASSWORD`, 8 per IP and 30 total failed tries per 15 minutes (migration 0009). uncover.ratlinks.com removed from the Access app; workers.dev stays behind Access. Reset v1 (M1 item 4b): a 3-minute spiral break, migration 0010, POST `/api/reset`, `web/src/reset.ts`, buttons on Home and in a focus session.
+**Tests.** 220/220 vitest. Typecheck and check:gen clean. flow-check 82/82, focus-check and reset-check all pass. Screens in docs/screens (2x).
+**Deploy.** Preview at https://uncover.ratlinks.com. Live checks: /health 200, / redirects to /login, /api 401, login answers not_set until Evan sets the password.
+**Cost.** App API spend: $0.
+**Needs Evan.** 0 (APP_PASSWORD), 1 (ENCRYPTION_KEY).

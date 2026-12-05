@@ -6,7 +6,7 @@ Last updated: 2026-12-05 midday (cloud session: first steps done, M1 loop starte
 
 ## Current milestone: M1 "Usable today" (BUILD_LOOP.md section 2)
 In progress: M1 item 2, First Uncover (cloud session 2026-12-05). Built, QA-fixed (82 edge checks pass) and live at https://uncover.ratlinks.com. Open: /api/voice (needs R2 + Workers AI + ENCRYPTION_KEY).
-Live for Evan: https://uncover.ratlinks.com (preview Worker, Access "Evan only"). Feedback loop: BUILD_LOOP.md 3A. Every session starts with `npm run feedback`.
+Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-in; set `APP_PASSWORD`, see Needs Evan 0). Feedback loop: BUILD_LOOP.md 3A. Every session starts with `npm run feedback`.
 
 ### M1 checklist
 - [x] 0. First steps: discovery merged, Alfredo retired in code (migration 0004), preview deployed, Access app live, ANTHROPIC_API_KEY set on the preview.
@@ -14,6 +14,7 @@ Live for Evan: https://uncover.ratlinks.com (preview Worker, Access "Evan only")
 - [ ] 2. First Uncover with real data, saved to D1 (arrive, beliefs, sweep 37, cull, tournament, go deep, voice "Say more", resume anywhere).
 - [ ] 3. Your Map v1 (constellation, active 7, one Opus synthesis with "I think").
 - [x] 4a. Focus v1 (Evan, 2026-12-05: "too many things too many times"). Up to 3 focus threads (swap to add), focus session (one step, 15/25/50 min timer ring, park a thought to idea inbox, over-time guard at +15, Done/Moved/Stuck + next step), warn-only start outside the 3 or after 3+ threads today (Evan chose warn, not block), plain today count, no score. API `/api/focus*`, migration 0008, `web/src/focus.ts`. Mounted on Home v1 (`web/src/home/index.ts`); focus thread 1 is Home's one thing and the focus 3 feed the suggested top three. Check: `scripts/focus-check.mjs`.
+- [x] 4b. Reset v1 (Evan, 2026-12-05: "a way to pause and refresh during the day and break out of a spiral"). 3 minutes: stop (loudness 1 to 5), physiological sigh, name the spiral, put it down (text never sent or saved, only crisis-checked on the device; crisis shows 988 care and ends the flow), 60 s body action, what now (back to the focus thread, rest 10 minutes, or Home). Migration 0010, `src/reset.ts`, POST `/api/reset`, `web/src/reset.ts`, route `#reset`. Button on Home after the one thing, and in a focus session. Loudness is saved only encrypted. Check: `scripts/reset-check.mjs`.
 - [x] 4. Home v1 (one thing, top three, capture to idea inbox, I'm frozen, Breathe, Evening). worker-home, 2026-12-05. See "Home v1" under Done. Voice capture waits on `/api/voice`.
 - [x] 5. Evening review v1 (voice to rose/thorn/bud/win, confirm, skip, Wins Wall). worker-evening, 2026-12-05. See "Evening review v1" under Done. Voice needs Needs Evan 7.
 - [x] 6. Calm layer v1 (box, 4-7-8, sigh, coherent with the breathing circle; Stillpoint timings). worker-calm, 2026-12-05. See "Calm layer v1" under Done.
@@ -50,7 +51,8 @@ Live for Evan: https://uncover.ratlinks.com (preview Worker, Access "Evan only")
 - Focus timer outcome: `POST /api/home/frozen/done` logs `friction_metrics` (flow `frozen`, or `focus` for Start on the next step line, `skipped` = stopped) and, when he started on a thread, a `thread_events` row and `threads.last_activity_at`. Outcome counts on Home (last 7 days, only counts above zero): on-time exits (`transitions.delta_minutes <= 0`), threads closed (`done` or `killed`), first steps taken, wins.
 
 ## Needs Evan
-1. **ENCRYPTION_KEY** (you chose to make and set it). In PowerShell, run:
+0. **APP_PASSWORD** (you asked for a basic password instead of the Cloudflare login). Cloudflare dashboard: Workers & Pages > uncover-api-preview > Settings > Variables and Secrets > Add > Type Secret, name `APP_PASSWORD`, value your password, Deploy. Until then, sign-in says "No password is set yet." Changing the password signs every device out.
+1. **ENCRYPTION_KEY** (you chose to make and set it; a session attempt to generate it was blocked, so it needs you or your explicit approval). The safety rules keep encryption on. Without the key, mood and loudness are not saved at all, never in plain text. In PowerShell, run:
    `$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)`
    Save the output in your password manager. Then in the Cloudflare dashboard: Workers & Pages > uncover-api-preview > Settings > Variables and Secrets > Add > Secret, name `ENCRYPTION_KEY`, paste, Deploy. Until then, encrypted saves (thought records, mood) are refused, not stored in plain text.
 2. **Service token for automated preview checks** (you approved it, but the session's Cloudflare token cannot create service tokens: `auth.forbidden`). In the dashboard: Zero Trust > Access > Service credentials > Service Tokens > Create, name `uncover-build-loop`, duration 1 month. Then Access > Applications > Uncover > Policies > Add: action Service Auth, include Service Token `uncover-build-loop`. Until then, screenshots use the local dev server.
