@@ -44,6 +44,9 @@ await settle();
 check("step 1 shows the time split line", await page.getByText("Time split, from focus sessions").isVisible());
 check("no streak words", !/streak|in a row/i.test(await page.locator("body").innerText()));
 check("no sideways scroll on step 1", !(await overflow()));
+{ const t1 = await page.locator("body").innerText();
+  check("step 1 counts of 1 take the singular", !/(^|\n)1\n(focus sessions|mornings|evening reviews|switches|resets)/.test(t1), (t1.match(/(^|\n)1\n.*/g) || []).join(" | ").replace(/\n/g, " "));
+  check("step 1 says early or late in words, no signed minutes", !/[+-]\d+ min/.test(t1) && !/(^|\n)None\n/.test(t1), (t1.match(/.*[+-]\d+ min.*|(^|\n)None\n.*/) || [""])[0].trim()); }
 await shot("week");
 await page.getByRole("button", { name: /^Next/ }).click();
 await settle();

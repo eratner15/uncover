@@ -159,3 +159,11 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Tests.** 326/326 vitest. gates: all passed (16 of 16).
 **Deploy.** Preview at https://uncover.ratlinks.com (migration 0015).
 **Needs Evan.** C (calendar links) still open.
+
+## 2026-12-05 (build/loop, hourly-loop 20:10 to 20:50 UTC)
+**Did.** No unclaimed M1 build work (all 10 ticked; M2 items 1 to 4 also done). Feedback list through the Cloudflare D1 connector: 0 notes. Improve loop on the Weekly review and Restart kit screens (new, not yet measured): two new guard checks in `scripts/review-check.mjs` failed at baseline.
+**Experiments.** E10 kept: switch delta in words ("29 min early on average", was "-29 min on average"); "Not yet" in place of "None" for mood. E11 kept: "1 focus session" and "1 reset or calm break" (were plural). Reverted: none.
+**Metrics.** gates 16/16 pass. Vitest 326/326. Typecheck and check:gen clean. flow-check 82/82. 0 console errors. Home 14 s, morning 4 s, evening 26 s timed runs (limit 60). app.js 118.2 KB minified (+0.2% this run; +28.5 KB since 19:20 from Weekly review and Restart kits).
+**Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E11 live.
+**Cost.** App API spend: $0.
+**Needs Evan.** No new items. C (calendar links) still open.

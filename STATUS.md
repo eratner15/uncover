@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 2026-12-05 19:50 UTC (hourly-loop: E8 and E9 kept, Coach fixes)
+Last updated: 2026-12-05 20:45 UTC (hourly-loop: E10 and E11 kept, Weekly review copy)
 
 **Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
@@ -35,6 +35,7 @@ Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-i
 - [x] 10. Quality gates (tests, typecheck, Playwright 390 x 844 dark and light to docs/screens/, 60 s timed runs). `npm run gates` (`scripts/gates.sh`) runs typecheck, tests, check:gen and every browser walk-through on fresh local databases (First Uncover, Home, Focus, Reset, flow edges, iPhone, Evening, Map). Home and Evening must finish in 60 s or less (13 s and 27 s on 2026-12-05). `OUT=docs/screens npm run gates` refreshes the committed screenshots. Run it before every deploy.
 
 ### Technical decisions (2026-12-05)
+- Weekly review copy (hourly-loop, docs/experiments.md E10 and E11): the switch delta is said in words ("29 min early", "late", "on time"), never a signed number; no mood shows "Not yet / no morning mood logged"; counts of 1 take the singular. Guard checks in `scripts/review-check.mjs`. The review check needs a fresh run of the earlier walk-throughs (it fails on a closed week), so measure it through `npm run gates`. Bundle measure: `npx esbuild web/src/pages/app.ts --bundle --minify --format=esm | wc -c` (118 KB now).
 - Coach fixes (hourly-loop, docs/experiments.md E8 and E9): a send that fails puts the typed text back in the box (`sayMore` takes `value`); "New" is in the header as soon as there is a turn. Both are guard checks in `scripts/coach-check.mjs`. Note: the browser check scripts write to `docs/screens` by default; set `OUT` to a temp folder for experiment runs.
 - Morning launch fixes (hourly-loop, docs/experiments.md E6 and E7): the top three are one-line textareas that wrap and grow (Enter does nothing, pasted line breaks become spaces), so no task is cut off at 390 px (`node scripts/morning-fit.mjs` counts clipped fields). After launch, Start focus opens the thread that task one names (`threadForTask` in `src/shared/morning.ts`), not always focus thread 1. Both are guard checks in `scripts/morning-check.mjs`.
 - Copy parity (hourly-loop, docs/experiments.md E4 and E5): the prototype cannot render here (no `support.js`), so `node scripts/copy-parity.mjs` checks its visible strings against the app source (65/86; the rest are demo data, gold `<em>` splits, M2 items or kept wording). The onboarding header stays chapter-only: "First Uncover · What we know" does not fit next to Feedback and Pause at 390 px.

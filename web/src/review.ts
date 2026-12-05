@@ -65,9 +65,9 @@ function stepWeek(host: ReviewHost, s: ReviewState): void {
   const grid = h("div", { style: "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" },
     stat(String(s.mornings), s.mornings === 1 ? "morning launched" : "mornings launched"),
     stat(String(s.evenings), s.evenings === 1 ? "evening review" : "evening reviews"),
-    stat(`${s.focus.sessions}`, `focus sessions, ${s.focus.minutes} min`),
+    stat(`${s.focus.sessions}`, `${s.focus.sessions === 1 ? "focus session" : "focus sessions"}, ${s.focus.minutes} min`),
     stat(String(s.transitions.count), switchLine(s.transitions.count, s.transitions.avg_delta)),
-    stat(String(s.resets + s.calm), "resets and calm breaks"),
+    stat(String(s.resets + s.calm), s.resets + s.calm === 1 ? "reset or calm break" : "resets and calm breaks"),
     stat(s.mood_avg == null ? "Not yet" : `${s.mood_avg} of 5`, s.mood_avg == null ? "no morning mood logged" : "average morning mood"));
   const split = h("div", { class: "card", style: "display:flex;flex-direction:column;gap:8px;padding:14px" },
     h("p", { class: "kicker" }, "Time split, from focus sessions"),

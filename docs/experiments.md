@@ -213,3 +213,42 @@ Feedback and Close, so there is no way to start a new conversation until the scr
   gates 13/13 pass (coach 11 checks, home 14 s, morning 4 s, evening 26 s), flow-check 82/82, 0 console errors.
   app.js 89,396 to 89,425 B (+0.03%).
 - **Verdict.** KEEP.
+
+## Baseline 2026-12-05 20:20 UTC (hourly-loop)
+
+| Metric | Value |
+|---|---|
+| Vitest | 326/326 pass |
+| Typecheck (Worker + web), check:gen | clean |
+| `npm run gates` | 16/16 pass |
+| flow-check | 82/82 |
+| Console errors (390 x 844, every walk-through) | 0 |
+| Home / morning / evening timed runs | 13 s / 5 s / 27 s (limit 60) |
+| Sweep app wait per card | not rerun (no sweep code changed since E3) |
+| JS bundle (minified, `esbuild web/src/pages/app.ts --bundle --minify`) | app.js 117,952 B (89.4 KB at 19:20; +28.5 KB from Weekly review and Restart kits) |
+| Feedback list | read through the Cloudflare D1 connector: 0 notes |
+| Review check (new guard checks) | 2 fail: "switches, -29 min on average" (a signed number, reads as a minus or a dash); "1 focus sessions" (plural for 1) |
+
+Differences found by eye on the new M2 screens (390 x 844): Weekly review step 1 shows "None / average morning mood"
+when no mood is logged, and the switch delta as a signed number. Restart kit and list: no differences found.
+
+## E10. Weekly review: switch delta in words (2026-12-05, hourly-loop)
+- **Hypothesis.** "-29 min on average" makes Evan do sign math (is minus good?). The Transition screen already says
+  "You left 29 minutes early." Say "29 min early", "late" or "on time", and "Not yet / no morning mood logged"
+  in place of "None".
+- **Change.** `switchLine()` in `web/src/review.ts`; mood card copy. Guard check in `scripts/review-check.mjs`.
+- **Metric.** Review check "step 1 says early or late in words". Guards: gates, bundle.
+- **Before.** FAIL ("switches, -29 min on average"). **After.** PASS ("switch, 29 min early on average").
+  gates 16/16 pass (home 13 s, morning 4 s, evening 26 s), flow-check 82/82, 0 console errors.
+  app.js 117,952 to 118,108 B (+0.13%).
+- **Verdict.** KEEP.
+
+## E11. Weekly review: singular for counts of 1 (2026-12-05, hourly-loop)
+- **Hypothesis.** "1 focus sessions" and "1 resets and calm breaks" read as broken. Mornings and evenings already
+  take the singular.
+- **Change.** `web/src/review.ts`: "focus session" and "reset or calm break" when the count is 1. Guard check.
+- **Metric.** Review check "step 1 counts of 1 take the singular". Guards: gates, bundle.
+- **Before.** FAIL ("1 focus sessions, 0 min"). **After.** PASS ("1 focus session, 0 min").
+  gates 16/16 pass (home 14 s, morning 4 s, evening 26 s), flow-check 82/82, 0 console errors.
+  app.js 118,108 to 118,192 B (+0.07%).
+- **Verdict.** KEEP.
