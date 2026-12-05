@@ -74,13 +74,13 @@ INSERT OR IGNORE INTO beliefs (subject, statement, confidence, evidence, status,
 INSERT OR IGNORE INTO beliefs (subject, statement, confidence, evidence, status, value_score, group_label) VALUES ('context', 'Which other self-improvement tools, apps or habit trackers has Evan started?', 'unknown', '[]', 'unconfirmed', 0.5, NULL);
 
 -- Tools registry (7).
-INSERT OR IGNORE INTO tools_registry (name, location, purpose, decision, migration_status) VALUES ('Alfredo', NULL, 'Telegram bot for pings and check-ins. Rebuild as the Uncover Telegram front end.', 'absorb', 'blocked');
-INSERT OR IGNORE INTO tools_registry (name, location, purpose, decision, migration_status) VALUES ('Stillpoint', 'github.com/eratner15/stillpoint (stillpoint-site is archived); likely cafecito-ai.com/yolo/stillpoint', 'Calm protocols: breathwork, grounding, reframe cards, 5 Whys, reflection log, golf flows.', 'absorb', 'located');
-INSERT OR IGNORE INTO tools_registry (name, location, purpose, decision, migration_status) VALUES ('Decision Stack', NULL, '5-layer decision tool (STAKES, SIGNAL, VALUES, OPTIONS, COMMIT) with a decision log. Use in thread triage.', 'absorb', 'not_started');
-INSERT OR IGNORE INTO tools_registry (name, location, purpose, decision, migration_status) VALUES ('Idea Lab', 'ideate.cafecito-ai.com', 'Founder ideation and scoring. Scoring step of the novelty gate.', 'absorb', 'located');
+INSERT OR IGNORE INTO tools_registry (name, location, purpose, decision, migration_status) VALUES ('Alfredo', NULL, 'Telegram bot that drove the nightly recap. Evan retired it on 2026-12-05. Uncover uses web push for pings.', 'retire', 'planned');
+INSERT OR IGNORE INTO tools_registry (name, location, purpose, decision, migration_status) VALUES ('Stillpoint', 'github.com/eratner15/stillpoint (stillpoint-site is archived); likely cafecito-ai.com/yolo/stillpoint', 'Calm protocols: breathwork, grounding, reframe cards, reflection log, golf flows. Absorb protocols and the breathing circle; golf stays in Stillpoint.', 'absorb', 'planned');
+INSERT OR IGNORE INTO tools_registry (name, location, purpose, decision, migration_status) VALUES ('Decision Stack', 'Cloudflare Worker decision-stack (code repo not found)', '5-layer decision tool (STAKES, SIGNAL, VALUES, OPTIONS, COMMIT) with a decision log. Use in thread triage.', 'absorb', 'not_started');
+INSERT OR IGNORE INTO tools_registry (name, location, purpose, decision, migration_status) VALUES ('Idea Lab', 'ideate.cafecito-ai.com (Cloudflare Worker ideate-cafecito; code repo not found)', 'Founder ideation and scoring. Scoring step of the novelty gate.', 'absorb', 'located');
 INSERT OR IGNORE INTO tools_registry (name, location, purpose, decision, migration_status) VALUES ('Finishing system', NULL, 'Earlier plan to fix follow-through. Uncover is this system.', 'absorb', 'located');
-INSERT OR IGNORE INTO tools_registry (name, location, purpose, decision, migration_status) VALUES ('SIX personal OS', 'github.com/eratner15/simple-six', 'Personal OS on Cloudflare. Review its data model and reuse parts that fit.', 'absorb', 'located');
-INSERT OR IGNORE INTO tools_registry (name, location, purpose, decision, migration_status) VALUES ('Nightly orchestrator', 'github.com/eratner15/nightly-orchestrator', 'Overnight automation. Candidate to reuse for the nightly build loop (section 14A).', 'absorb', 'located');
+INSERT OR IGNORE INTO tools_registry (name, location, purpose, decision, migration_status) VALUES ('SIX', 'github.com/eratner15/simple-six (Worker simple-six-tracker, six.cafecito-ai.com)', 'Workout app, not a personal OS. Keep separate. Port its web push, offline outbox, service worker and SVG charts in Phase 4.', 'separate', 'planned');
+INSERT OR IGNORE INTO tools_registry (name, location, purpose, decision, migration_status) VALUES ('Nightly orchestrator', 'github.com/eratner15/nightly-orchestrator', 'Overnight automation on a WSL2 PC. Not usable as is for section 14A. Reuse its goal files, critic pass and fail-closed budget gate.', 'separate', 'planned');
 
 -- Repo map (first pass from docs/repo-inventory.md). Refreshed by the GitHub sync.
 INSERT OR IGNORE INTO repos (full_name, owner, name, html_url, thread_id, match_confidence) VALUES ('eratner15/levincap-research', 'eratner15', 'levincap-research', 'https://github.com/eratner15/levincap-research', (SELECT id FROM threads WHERE slug = 'lcs-research-outputs'), 'likely');
@@ -142,4 +142,3 @@ INSERT OR IGNORE INTO connector_health (connector) VALUES ('gmail');
 INSERT OR IGNORE INTO connector_health (connector) VALUES ('outlook_mail');
 INSERT OR IGNORE INTO connector_health (connector) VALUES ('github');
 INSERT OR IGNORE INTO connector_health (connector) VALUES ('notion');
-INSERT OR IGNORE INTO connector_health (connector) VALUES ('alfredo');

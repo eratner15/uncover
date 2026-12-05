@@ -25,6 +25,7 @@ Still open, for the daytime session with Evan:
 - **Item 4 (repo matcher, second run).** `src/repoMatch.ts`, job `repo_match` on Haiku 5.5, low effort. Prompt in `prompts/repo_match.md` (generated into `src/generated/prompts.ts`). Runs on the daily cron right after the repo sync. Batches of 40, max 200 per run. The thread list is a cached prompt block. Output is validated: unknown repos, unknown slugs and any confidence other than `likely` / `guess` are dropped. It never replaces an existing match. Repos with no fit get a `new_thread_hint` for the Chapter 3 "found projects" cards. A repo is asked again only after a new push. Migration `0003_repo_match.sql` adds `match_reason`, `new_thread_hint`, `match_attempted_at`. New read-only route `GET /api/repos` (`?unmatched=1`). Skips cleanly with no API key and at the 80% budget stop. The input is a generic candidate, so the Phase 3 local project finder (section 7.4) can reuse it.
 - **Preview deploy script (second run).** `npm run deploy:preview:full` (`scripts/deploy-preview.ts`). Takes no arguments, so it can only target `preview`. Exits 2 ("skipped") when credentials are missing, refuses on `main`, finds or creates D1 `uncover-preview`, writes a git-ignored `wrangler.preview.local.toml` with the real D1 id and Access vars, applies migrations, deploys, then pushes the secrets present in the environment.
 - **Tests.** 69 passing (vitest), typecheck clean, generated files up to date, 3 migrations apply on local D1, `wrangler deploy --dry-run` OK.
+- **Item 6. Discovery (third run).** Read the code of stillpoint, simple-six and nightly-orchestrator. Migration plans below are based on the code (exact breathing timings and circle implementation recorded for Phase 2). Alfredo retired by Evan. Tools seed updated (Alfredo retire, SIX and orchestrator separate, Alfredo connector removed). Budget cap set to $50.
 
 ## Next (Phase 1, remaining)
 1. Item 6: read stillpoint, simple-six, nightly-orchestrator and replace the draft migration plans below with plans based on the code. Blocked on Needs Evan 5.
@@ -33,11 +34,57 @@ Still open, for the daytime session with Evan:
 4. Once a key exists: run the repo matcher on the live repo list and check its picks by hand (first real Haiku spend, under $0.01).
 5. Then close Phase 1 and start Phase 2 (design system). Until then, nightly runs have no unblocked Phase 1 work left. Say if you want the runs to start Phase 2 before Phase 1 discovery closes (Needs Evan 5).
 
-## Migration plans (drafts from the spec; confirm after reading the code)
-- **Alfredo** (retired, Evan 2026-12-05). No migration. No Telegram: everything lives in the app.
-- **Stillpoint** (absorb, located: eratner15/stillpoint). Port protocols (box, 4-7-8, sigh, coherent, 5-4-3-2-1), protocol cards and 5 Whys into the Phase 5 calm layer. Reuse the breathing circle as the Phase 2 core component. Log sessions to `calm_sessions` with encrypted mood.
-- **Decision Stack** (absorb, location unknown). Rebuild the 5 layers as a Phase 8 triage sub-flow; decisions logged as `thread_events`.
-- **Idea Lab** (absorb, ideate.cafecito-ai.com). Call its scoring as the novelty-gate step (`idea_inbox.idea_lab_score`). Need its API or skill entry point.
-- **Finishing system** (absorbed). Uncover is this system. No code to move.
-- **SIX personal OS** (located: eratner15/simple-six). Review its data model against section 6; reuse parts that fit; then mark absorbed or parked.
-- **Nightly orchestrator** (located: eratner15/nightly-orchestrator). Check if it can run the section 14A self-improvement job.
+## Migration plans (from the code, 2026-12-05)
+
+### Stillpoint (absorb into Phase 2 and Phase 5). Read: eratner15/stillpoint @ 6e5e28e
+Live Worker `stillpoint` (routes stillpoint.cafecito-ai.com, swingthought(s).cafecito-ai.com). Plain JS, no build step, no tests except `scripts/smoke-test.mjs`. State is in localStorage only (`sp_log`, `sp_gratitude`, `sp_last_protocol`, `st:*` golf keys). No server data to import.
+
+**Breathing protocols, exact timings** (`content/breath.json`; seconds):
+| id | Phases | Cycles | Total |
+|---|---|---|---|
+| `box` | In 4, Hold 4, Out 4, Hold 4 | 30 | 480 s (golf player). The main page `index.html` `startBox()` runs 8 cycles = 128 s ("2 min"). |
+| `478` | In 4, Hold 7, Out 8 | 3 | 57 s |
+| `phys-sigh` | In 2, In again 1, Long out 6 | 8 | 72 s |
+| `coherent` | In 5.5, Out 5.5 | 27 | 297 s |
+| `pre-shot` (golf) | In 3, Hold 2, Out 3 | 1 | 8 s |
+Section 9.1 targets: box 2 min (8 cycles), 4-7-8 1 min (3 cycles), sigh 2 min (13 cycles), coherent 5 min (27 cycles). Uncover keeps the phase data shape `{label, seconds}` + `cycles` and sets cycles from the target duration.
+
+**Breathing circle, two implementations:**
+1. `index.html` lines 121 to 127 and 460 to 512: a 180 px circle. CSS `transition: transform 4s ease-in-out, background 4s ease-in-out`. Classes `inhale` and `hold-in` = `scale(1.4)` + sage fill; `exhale` and `hold-out` = `scale(1)` + light sage. `setInterval(setPhase, 4000)` switches the class; a second 1 s interval shows the countdown. Works only for equal 4 s phases.
+2. `stillpoint.css` lines 54 to 74 (`.st-breath-circle`): `width: min(68vw, 260px)`, 1 px gold ring `rgba(201,169,97,.42)`, halo `box-shadow: 0 0 0 18px rgba(201,169,97,.04)`, serif text, ambient loop `@keyframes stBreathe` 16 s: scale .96 at 0%, 1.06 at 25 to 50%, .96 at 88 to 100%. This is the look for Uncover's idle and loading state (it matches the navy and amber palette in section 8.1).
+Reduced motion: `index.html` line 48 sets animation and transition to .01 ms and `transition: none` on the circle.
+
+**Reuse in Phase 2:** build one `BreathCircle` component that takes `{phases, cycles}` and drives scale with the phase duration (CSS transition-duration = phase seconds, `scale(1.4)` on In, hold keeps scale, `scale(1)` on Out). Use the `.st-breath-circle` ring style and the 16 s ambient keyframes for idle. Use a monotonic clock (`performance.now()` + requestAnimationFrame), not `setInterval` countdowns.
+**Do not port these bugs:** `stillpoint.js` `startBreathLoop()` decrements whole seconds, so 5.5 s coherent phases run 6 s (cycle = 12 s, not 11 s). `startBox()` hard-codes 4 s phases.
+
+**Other protocols** (`index.html` lines 356 to 366): Body Scan Express (8 zones, tap each, 60 s), Decision Pause (Notice, Name, Choose), Gratitude Snapshot (3 fields), Sensory Reset 5-4-3-2-1 (See 5, Touch 4, Hear 3, Smell 2, Taste 1), Energy Audit (mind, body, heart, social, 5 levels), The Reframe (Situation, Thought, Reframe, Action), timer (1, 2, 3, 5 min), Just Sit (15 to 30 min). Meditations with timed cues (`content/meditations.json`: `{totalSec, cues:[{atSec, text}]}`): 3-min pre-round, 5-min settle, 90-s between holes. Reuse the cue format for the section 9.1 guided meditations (90 s reset, 3 min settle, 5 min wind-down) with new non-golf copy.
+**Map to Uncover:** Sensory Reset = grounding 5-4-3-2-1. The Reframe = CBT thought record seed (Phase 9; Uncover adds distortion tags and intensity before and after, and encrypts it). Decision Pause and Energy Audit = calm protocol cards. Reflection log `{date, mood, text, protocol}` maps to `calm_sessions` (mood before and after).
+**Drop:** `logStreak()` (`index.html` line 946) and the streak summary: section 1A forbids streaks. Golf flows (`golf*.{html,js,css}`, caddie AI routes in `worker.js`, swing thoughts, principles): keep separate in Stillpoint, not in Uncover. Completion messages that cheerlead ("Tension doesn't stand a chance"): rewrite in the Uncover voice. "5 Whys" is not in the code; build it new.
+**Decision:** absorb protocols, circle and meditation cue format. Stillpoint itself stays live for golf (keep separate).
+
+### SIX (keep separate; take the plumbing only). Read: eratner15/simple-six @ 8d95153
+SIX is a workout app, not a personal OS (README.md line 3: "A premium, phone-first workout app"). MASTER_PROMPT.md section 4 describes it wrongly. Worker `simple-six-tracker` (six.cafecito-ai.com), D1 `simple-six-v2`, Durable Object `CastRoom`, cron every 15 min for push reminders, no auth.
+**Data model** (`migrations/0001_schema.sql` to `0003_push.sql`): `workouts` (date, track, status, feel easy/right/hard/pain, pain_area), `sets`, `settings` (key/value), `metrics` (body_weight, club_speed, waist, pain_<area>), `push_subscriptions` (endpoint, p256dh, auth, active, last_status, last_sent_at).
+**Against section 6:** SIX has none of the core tables (beliefs, threads, thread_events, idea_inbox, checkins, evening_reviews, transitions, thought_records, calm_sessions, experiments, playbook, run_log). Weak overlap only: workout `feel` vs `checkins`, `settings` profile vs `beliefs` (preference, stated). Uncover lacks `push_subscriptions` and needs it in Phase 4: copy that table shape.
+**Reuse (port to TypeScript in Phase 4):** `src/worker/push.js` (web push on WebCrypto, no library, push host allowlist), `src/client/outbox.js` (offline write queue, fits "offline capture, sync later"), `public/sw.js` (network-first service worker, 4 s fallback, cache version per build), `src/client/remind.js` + `scheduled()` (reminder at a chosen local time), `src/client/charts.js` (dependency-free SVG line and column charts, for the Compounding Curve), and the 4-button one-tap level pattern in `src/client/views/pain.js` (for 60 s check-ins).
+**Drop:** `streak()` (`src/client/state.js` line 64) and `consistency()` with "missed days" wording (line 80): section 1A forbids them. Personal records, all workout content, images, casting.
+**Decision:** keep separate. No data import.
+
+### Nightly orchestrator (reuse patterns; not usable as is for section 14A). Read: eratner15/nightly-orchestrator @ 7df54b2
+Runs from Linux cron on Evan's Windows PC under WSL2 (`night-shift-log/2026-07-19-crontab-backup.txt`): 02:00 bundle (`scripts/run-nightly.sh`), 03:15 and 05:00 sessions A and B (`scripts/night-shift.sh`), 06:30 CRITIQUE. Headless `claude -p` with permissions skipped. Goal mode: `goals/tonight.conf` (`goal|repo|max passes|model|stop time|critic model`) drives `scripts/goal-night.sh` (worktree per goal, auth precheck, cold resumable passes, critic pass on a second model, stop on done, blocked or stop time). Budget: `scripts/budget-check.sh` fails closed at 1M tokens per day and 6M per week (tokens, not dollars).
+**Gaps for section 14A:** no D1 read of `friction_metrics` or plateau signals; no monthly dollar cap with an 80% stop; the "never edit" list is prompt text only, with no diff check that protects Uncover's safety rules, crisis protocol and encryption; branch names `goal/*` and `night-shift/*`, not `nightly/<date>`; needs a PC that stays awake.
+**Reuse for the section 14A job (after Phase 8):** the goal file format and `goals/_RULES.md`; the critic pass with minimum-score grading (`goals/_CRITIC.md`); the fail-closed ledger design of `budget-check.sh` with a monthly dollar cap at 80% (read `run_log` cost); "the critic runs the real script" rule; LEARNINGS. Add a script that rejects any diff that touches `prompts/coach_system.md`, crisis protocol code or `src/crypto.ts`.
+**Decision:** do not run the 14A job on the orchestrator. Run it as a Claude Code scheduled task on this repo (like the nightly build), and port the patterns above.
+Side finding: `scripts/send-catchup.sh` uses the glob `G[0-46-9]`, so goals G10 and G11 never appear in its summary.
+
+### Alfredo (retired)
+Evan, 2026-12-05: "Alfredo is unimportant. It drove the nightly recap. We do not need it anymore." No import, no Telegram front end. Pings use web push with inline reply (section 5). The `alfredo` connector is removed from the seed. Section 4 and the Phase 4 "Alfredo channel bridge" no longer apply.
+
+### Decision Stack (location partly known)
+A Cloudflare Worker named `decision-stack` exists (created 2026-02-23). No code repo found (the session has no repo list access). Plan stays: rebuild the 5 layers as a Phase 8 triage sub-flow.
+
+### Idea Lab (location partly known)
+Live at ideate.cafecito-ai.com, Worker `ideate-cafecito`. No code repo found. Plan stays: scoring step of the novelty gate (Phase 4 or later).
+
+### Finishing system
+Absorbed. Uncover is this system.

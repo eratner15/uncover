@@ -24,3 +24,12 @@ Recorded Needs Evan answers in docs/needs-evan-answers.md. Added tools/finder/sc
 
 ## 2026-12-05 (build/loop, claude.ai planning session)
 Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop. Added BUILD_LOOP.md: the milestone plan and loop rules to reach a working product today, then self-improve. Updated CLAUDE.md rule 1 and STATUS.md. Set the API cap to $50 per month with a stop at $40.
+
+## 2026-12-05 (nightly/2026-12-05, third run, interactive session)
+**Did.** Phase 1 item 6 (discovery): read stillpoint, simple-six and nightly-orchestrator and replaced the draft migration plans with plans from the code. Stillpoint breathing timings and both circle implementations recorded for Phase 2. SIX is a workout app: keep separate, port push, outbox, service worker and charts. Orchestrator: not usable as is for section 14A; reuse its goal files, critic pass and budget gate. Alfredo retired (Evan). Seed updated, Alfredo connector removed, budget cap $50 (stop at $40).
+**Credentials (names only).** Present: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, GITHUB_TOKEN (proxy placeholder, not a real token). Missing: ACCESS_TEAM_DOMAIN, ACCESS_AUD, ANTHROPIC_API_KEY, ENCRYPTION_KEY.
+**Deploy.** None. `deploy:preview:full` exited 2 (missing ACCESS_TEAM_DOMAIN, ACCESS_AUD). No Access app exists for Uncover; not created without Evan.
+**Repo sync.** Ran the daily job on local D1 with `wrangler dev --test-scheduled`: `repo_sync` logged `error: GitHub 401` (placeholder token; the session proxy also blocks /user/repos). 0 repos synced, 0 matched. Matcher not run (no Anthropic key).
+**Tests.** 69/69 vitest pass. `tsc` clean. `check:gen` clean.
+**Cost.** App API spend: $0 (run_log shows no model calls).
+**Questions for Evan.** STATUS.md "Needs Evan" 1 to 7.
