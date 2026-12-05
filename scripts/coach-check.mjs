@@ -44,6 +44,13 @@ await shot("reply");
 await page.getByRole("button", { name: "Send" }).click();
 await page.waitForTimeout(400);
 check("history goes with the next turn", sent?.text === "Zenith" && sent?.history?.length === 2, JSON.stringify(sent?.history));
+check("New shows after the first turn", await page.getByRole("button", { name: "New", exact: true }).isVisible());
+// A failed send must keep what he typed (E8): the server answers 500 once.
+await page.route("**/api/coach/message", (route) => route.fulfill({ status: 500, json: { error: "x" } }), { times: 1 });
+await page.getByRole("textbox", { name: "Reply" }).fill("Keep this text");
+await page.getByRole("button", { name: "Send" }).click();
+await page.getByText(/did not answer/).waitFor();
+check("failed send keeps the typed text", (await page.getByRole("textbox", { name: "Reply" }).inputValue()) === "Keep this text");
 await page.getByRole("textbox", { name: "Reply" }).fill("I want to kill myself");
 await page.getByRole("button", { name: "Send" }).click();
 check("crisis words show 988 and send nothing", (await page.getByRole("link", { name: "Call 988" }).isVisible()) && sent?.text === "Zenith");

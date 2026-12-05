@@ -23,8 +23,9 @@ async function transcribe(blob: Blob, context: string): Promise<string> {
 }
 
 /** Panel with a mic button and a text box. Calls onText with the final text. */
-export function sayMore(opts: { prompt: string; onText: (text: string) => Promise<boolean | void>; onCancel?: () => void; context: string; saveLabel?: string; placeholder?: string }): HTMLElement {
+export function sayMore(opts: { prompt: string; onText: (text: string) => Promise<boolean | void>; onCancel?: () => void; context: string; saveLabel?: string; placeholder?: string; value?: string }): HTMLElement {
   const box = h("textarea", { "aria-label": opts.prompt, placeholder: opts.placeholder ?? "Type here, or tap the mic." }) as HTMLTextAreaElement;
+  if (opts.value) box.value = opts.value;
   const status = h("p", { class: "muted small", role: "status" });
   const save = h("button", { class: "btn primary", onclick: async () => {
     const text = box.value.trim();

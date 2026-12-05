@@ -62,7 +62,9 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
     starters.hidden = msgs.length > 0;
     requestAnimationFrame(() => composer.scrollIntoView({ block: "end", behavior: "smooth" }));
   };
-  const newComposer = () => composer.replaceChildren(sayMore({
+  // keep: text to put back in the box (a send that failed keeps what he typed).
+  const newComposer = (keep = "") => composer.replaceChildren(sayMore({
+    value: keep,
     prompt: msgs.length ? "Reply" : "What is going on?",
     placeholder: "Type, or tap the mic.",
     saveLabel: "Send",
@@ -107,7 +109,7 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
     } catch (e) {
       msgs.pop();
       draw();
-      newComposer();
+      newComposer(starter && msgs.length === 0 ? "" : text);
       status.textContent = (e as Error).message;
       return false;
     }
