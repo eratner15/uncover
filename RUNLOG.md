@@ -175,3 +175,11 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E12 live.
 **Cost.** App API spend: $0.
 **Needs Evan.** No new items. C (calendar links) still open.
+
+## 2026-12-05 (build/loop, hourly-loop 22:10 to 22:40 UTC)
+**Did.** No unclaimed M1 build work (all 10 ticked; M2 items 1 to 4 also done). Feedback list through the Cloudflare D1 connector (`app_feedback`): 0 rows. Improve loop on the Home week line against the prototype: full focus sessions were not counted, so a week of real sessions showed nothing.
+**Experiments.** E13 kept: "This week: ... N focus sessions." counts sessions that ended done or moved in the last 7 days (stuck and switched never shown). Reverted: none.
+**Metrics.** gates 16/16 pass. Vitest 327/327 (+1). Typecheck and check:gen clean. 0 console errors. Home 13 s, morning 5 s, evening 29 s timed runs (limit 60). app.js 118.4 KB minified (unchanged). Copy parity 65/86 (misses are prototype sample data).
+**Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E13 live.
+**Cost.** App API spend: $0.
+**Needs Evan.** No new items. C (calendar links) still open.

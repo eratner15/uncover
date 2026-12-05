@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 2026-12-05 21:50 UTC (hourly-loop: E12 kept, Home switch card clock times)
+Last updated: 2026-12-05 22:40 UTC (hourly-loop: E13 kept, Home week line counts focus sessions)
 
 **Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
