@@ -90,6 +90,21 @@ export function prefillTopThree(yesterdayFirstStep: string | null, focus: FocusL
 }
 
 /** First physical step for task one: the smallest visible action, in 2 minutes or less. */
+/** The focus thread that task one names, so "Start focus" opens the same work the first step is for.
+ *  A task names a thread when it starts with the thread name or holds it as a whole phrase. The longest name wins.
+ *  No match gives the first focus thread (the default plan). */
+export function threadForTask<T extends { name: string }>(task: string, focus: T[]): T | null {
+  const norm = (x: string) => ` ${x.toLowerCase().replace(/[:,.;!?()"]/g, " ").replace(/\s+/g, " ").trim()} `;
+  const t = norm(task);
+  let best: T | null = null;
+  for (const f of focus) {
+    const n = norm(f.name);
+    if (n.trim().length < 2) continue;
+    if (t.includes(n) && (!best || f.name.length > best.name.length)) best = f;
+  }
+  return best ?? focus[0] ?? null;
+}
+
 export function firstPhysicalStep(task: string): string {
   const t = task.replace(/^[^:]{1,60}:\s*/, "").trim();
   if (!t) return "Open the file or note for it. Read the last line you wrote.";

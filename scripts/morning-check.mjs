@@ -55,6 +55,9 @@ const saved = await page.evaluate(() => fetch("/api/morning").then((r) => r.json
 check("launch saved", saved.launched === true && saved.checkin.energy === 4 && saved.checkin.sleep === "7to8" && saved.checkin.top_three[0] === "Zenith: email Jaime the deck", JSON.stringify(saved.checkin));
 const start = page.getByRole("button", { name: /^Start focus: / });
 if (await start.count()) {
+  const named = saved.focus.filter((f) => saved.checkin.top_three[0].toLowerCase().includes(f.name.toLowerCase())).map((f) => f.name);
+  const label = await start.innerText();
+  check("Start focus opens the thread task one names", !named.length || named.some((n) => label.includes(n)), `${label} vs ${named.join(", ")}`);
   await start.click();
   await page.waitForURL(/#focus\/start\//);
   check("Start focus opens the focus start screen", true);

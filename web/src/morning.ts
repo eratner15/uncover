@@ -4,7 +4,7 @@
 import { h } from "./dom";
 import { careCard } from "./care";
 import { suggestsCrisis } from "../../src/shared/crisis";
-import { ENERGY, MOOD, SLEEP, firstPhysicalStep } from "../../src/shared/morning";
+import { ENERGY, MOOD, SLEEP, firstPhysicalStep, threadForTask } from "../../src/shared/morning";
 
 export interface MorningHost {
   show: (el: HTMLElement) => void;
@@ -81,11 +81,11 @@ function dayCard(s: MorningState): HTMLElement {
 }
 
 function launched(host: MorningHost, s: MorningState, seconds: number | null, top: string[]): void {
-  const one = s.focus[0];
+  const one = threadForTask(top[0] ?? "", s.focus);
   host.show(frame(host,
     h("div", { class: "breath-ring", style: "width:120px;height:120px;align-self:center;margin:6px 0", "aria-hidden": "true" }, h("div", { class: "breath-orb", style: "width:100px;height:100px" })),
     h("h1", { style: "text-align:center" }, "Day ", h("em", { class: "gold" }, "launched.")),
-    seconds != null ? h("p", { class: "muted", style: "text-align:center" }, `${seconds} seconds.`) : null,
+    seconds != null ? h("p", { class: "muted", style: "text-align:center" }, `${seconds} ${seconds === 1 ? "second" : "seconds"}.`) : null,
     top[0] ? h("div", { class: "note", style: "display:flex;flex-direction:column;gap:6px" },
       h("p", { class: "kicker" }, "First step, 2 minutes"),
       h("p", { style: "font-size:16px;line-height:1.45" }, firstPhysicalStep(top[0]))) : null,

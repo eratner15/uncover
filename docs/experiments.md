@@ -161,3 +161,16 @@ Visual differences found by eye on the new M2 screens: the Morning launch top th
 - **After.** 0/3 clipped (suggested and long tasks); Enter keeps one line. Page 1175 px tall (the extra text).
   gates 13/13 pass (morning 14 checks, 4 s), Vitest 292/292, 0 console errors. app.js 88,792 to 89,057 B (+0.3%).
 - **Verdict.** KEEP.
+
+## E7. Launched screen starts focus on task one's thread (2026-12-05, hourly-loop)
+- **Hypothesis.** After launch, the screen shows the first step for task one but "Start focus" opened focus thread 1
+  whatever task one was. When Evan edits task one to another thread, the button sends him to the wrong work. Start
+  focus on the thread task one names (fallback: focus thread 1). Also "1 seconds." read wrong.
+- **Change.** `threadForTask(task, focus)` in `src/shared/morning.ts` (whole-name match, longest name wins,
+  fallback focus 1), used by `launched()` in `web/src/morning.ts`; singular "1 second.". 5 unit tests.
+  `scripts/morning-check.mjs` guard: the Start focus label names the thread task one names.
+- **Metric.** Morning check "Start focus opens the thread task one names". Guards: gates, Vitest, bundle.
+- **Before.** FAIL: task one "Zenith: email Jaime the deck", button "Start focus: LCS research outputs".
+- **After.** PASS (button "Start focus: Zenith"). gates 13/13, Vitest 297/297, 0 console errors.
+  app.js 89,057 to 89,333 B (+0.3%).
+- **Verdict.** KEEP.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { handleMorning } from "../src/morning";
 import { decryptField, importKey } from "../src/crypto";
-import { freeBlocks, meetingMinutes, prefillTopThree, firstPhysicalStep } from "../src/shared/morning";
+import { freeBlocks, meetingMinutes, prefillTopThree, firstPhysicalStep, threadForTask } from "../src/shared/morning";
 import { makeD1 } from "./d1";
 import type { Env } from "../src/env";
 
@@ -93,5 +93,25 @@ describe("morning logic", () => {
   });
   it("gives a small first step", () => {
     expect(firstPhysicalStep("Zenith: email Jaime the deck")).toMatch(/^Open a blank draft/);
+  });
+});
+
+describe("threadForTask", () => {
+  const focus = [{ id: 1, name: "LCS research outputs" }, { id: 2, name: "Zenith" }, { id: 3, name: "Family TV block" }];
+  it("picks the thread that task one names", () => {
+    expect(threadForTask("Zenith: email Jaime the deck", focus)?.id).toBe(2);
+    expect(threadForTask("family tv block: write the one-page concept", focus)?.id).toBe(3);
+    expect(threadForTask("Send the Zenith deck", focus)?.id).toBe(2);
+  });
+  it("needs a whole name, not part of a word", () => {
+    expect(threadForTask("Zeniths are high points", focus)?.id).toBe(1);
+  });
+  it("prefers the longest matching name", () => {
+    const f = [{ id: 1, name: "LCS" }, { id: 2, name: "LCS research outputs" }];
+    expect(threadForTask("LCS research outputs: pick the note", f)?.id).toBe(2);
+  });
+  it("falls back to the first focus thread, or null with none", () => {
+    expect(threadForTask("Call the dentist", focus)?.id).toBe(1);
+    expect(threadForTask("Call the dentist", [])).toBeNull();
   });
 });
