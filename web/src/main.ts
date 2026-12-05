@@ -29,6 +29,10 @@ let busy = false;
 // A new screen ignores taps for a short time, so the second tap of a double tap cannot land on it.
 const SETTLE_MS = 300;
 let readyAt = 0;
+// Card to card in the same step (beliefs, sweep, tournament) swaps fast: the long screen entrance plays
+// only when a step starts. Before, every card replayed a 0.6 s entrance (docs/experiments.md E2).
+const QUICK_STEPS = new Set(["beliefs", "sweep", "tourney", "deep"]);
+let shownStep = "";
 
 // Theme: dark by default. "?theme=light" or the saved choice switches to the light morning theme.
 const themeParam = new URLSearchParams(location.search).get("theme");
@@ -36,6 +40,9 @@ if (themeParam === "light" || themeParam === "dark") localStorage.setItem("theme
 document.documentElement.dataset.theme = localStorage.getItem("theme") ?? "dark";
 
 function show(el: HTMLElement, withHeader = false): void {
+  const step = state?.step ?? "";
+  root.classList.toggle("quick", withHeader && step === shownStep && QUICK_STEPS.has(step));
+  shownStep = withHeader ? step : "";
   root.replaceChildren(...(withHeader && state ? [O.header(state, ctx), el] : [el]));
   window.scrollTo(0, 0);
   readyAt = performance.now() + SETTLE_MS;
