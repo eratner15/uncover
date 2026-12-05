@@ -160,7 +160,11 @@ export async function getState(env: Env): Promise<Record<string, unknown>> {
 
   // Chapter 3: Sweep every thread.
   const unswept = threads.findIndex((t) => !t.sweep_rating);
-  if (unswept >= 0) return { ...base, step: "sweep", thread: card(threads[unswept]!), num: unswept + 1, total: threads.length };
+  if (unswept >= 0) {
+    // The next card rides along, so the phone can show it the moment Evan taps (docs/experiments.md E3).
+    const after = threads.findIndex((t, i) => i > unswept && !t.sweep_rating);
+    return { ...base, step: "sweep", thread: card(threads[unswept]!), next: after >= 0 ? card(threads[after]!) : null, num: unswept + 1, total: threads.length };
+  }
 
   // Chapter 3B: Let go.
   const c3b = await chapterState(env, "3B");

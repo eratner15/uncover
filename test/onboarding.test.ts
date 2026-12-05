@@ -59,6 +59,20 @@ describe("First Uncover", () => {
     expect(s.thread.seen).toBeTruthy();
   });
 
+  it("sends the next sweep card with each card, and null on the last one", async () => {
+    const e = env();
+    let s = await post(e, { action: "arrive" });
+    while (s.step === "beliefs") s = await post(e, { action: "belief", id: s.belief.id, answer: "yes" });
+    while (s.step === "sweep") {
+      const next = s.next;
+      if (s.num === s.total) expect(next).toBeNull();
+      else expect(next.id).toBeGreaterThan(s.thread.id);
+      s = await post(e, { action: "sweep", id: s.thread.id, rating: "alive" });
+      if (s.step === "sweep") expect(s.thread).toEqual(next);
+    }
+    expect(s.step).toBe("cull");
+  });
+
   it("culls dead threads, keeps rescued ones, then reveals and ranks", async () => {
     const e = env();
     let s = await throughSweep(e);

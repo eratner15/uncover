@@ -29,6 +29,10 @@ let busy = false;
 // A new screen ignores taps for a short time, so the second tap of a double tap cannot land on it.
 const SETTLE_MS = 300;
 let readyAt = 0;
+// Card to card in the same step (beliefs, sweep, tournament) swaps fast: the long screen entrance plays
+// only when a step starts. Before, every card replayed a 0.6 s entrance (docs/experiments.md E2).
+const QUICK_STEPS = new Set(["beliefs", "sweep", "tourney", "deep"]);
+let shownStep = "";
 
 // Theme: dark by default. "?theme=light" or the saved choice switches to the light morning theme.
 const themeParam = new URLSearchParams(location.search).get("theme");
@@ -36,6 +40,9 @@ if (themeParam === "light" || themeParam === "dark") localStorage.setItem("theme
 document.documentElement.dataset.theme = localStorage.getItem("theme") ?? "dark";
 
 function show(el: HTMLElement, withHeader = false): void {
+  const step = state?.step ?? "";
+  root.classList.toggle("quick", withHeader && step === shownStep && QUICK_STEPS.has(step));
+  shownStep = withHeader ? step : "";
   root.replaceChildren(...(withHeader && state ? [O.header(state, ctx), el] : [el]));
   window.scrollTo(0, 0);
   readyAt = performance.now() + SETTLE_MS;
@@ -58,6 +65,7 @@ const ctx: O.Ctx = {
       showCare();
       return true;
     }
+    if (canAdvanceNow(body)) return advanceNow(body);
     busy = true;
     navigator.vibrate?.(8); // light haptic tick where the device supports it
     try {
@@ -90,6 +98,42 @@ function showCare(c?: Care): void {
     h("h1", {}, "Let's pause here."),
     careCard(c),
     h("button", { class: "btn text", style: "align-self:center", onclick: () => render() }, "Back")));
+}
+
+/**
+ * Sweep shows the next card at once and saves in the background (docs/experiments.md E3). Saves stay in
+ * order, and busy stays on until the server answers, so a fast tap on the new card waits for the save.
+ * If the save fails, the error shows and the screen reloads from the server, so no rating is lost silently.
+ */
+function canAdvanceNow(body: Record<string, unknown>): boolean {
+  return body.action === "sweep" && state?.step === "sweep" && !!state.next && Number(body.id) === state.thread?.id;
+}
+
+async function advanceNow(body: Record<string, unknown>): Promise<boolean> {
+  const s = state!;
+  busy = true;
+  navigator.vibrate?.(8);
+  state = { ...s, thread: s.next, next: null, num: s.num + 1 };
+  render();
+  readyAt = performance.now() + SETTLE_MS;
+  try {
+    const fresh = await postAct(body);
+    const same = fresh.step === "sweep" && fresh.thread?.id === state.thread?.id;
+    state = fresh;
+    if (!same) render();
+    return true;
+  } catch (e) {
+    try {
+      state = await getOnboarding();
+      render();
+    } catch {
+      /* keep the screen; the error below says what to do */
+    }
+    fail(e);
+    return false;
+  } finally {
+    busy = false;
+  }
 }
 
 function render(): void {
