@@ -31,6 +31,7 @@ fresh; step first-uncover 0 node scripts/screens.mjs
 step home 60 node scripts/home-screens.mjs
 step morning 60 node scripts/morning-check.mjs
 step coach 0 node scripts/coach-check.mjs
+step transition 0 node scripts/transition-check.mjs
 step focus 0 node scripts/focus-check.mjs
 step reset 0 node scripts/reset-check.mjs
 fresh; step flow-edges 0 node scripts/flow-check.mjs

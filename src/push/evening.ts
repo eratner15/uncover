@@ -40,13 +40,13 @@ async function putSetting(db: D1Database, key: string, value: string): Promise<v
     .run();
 }
 
-async function activeSubscriptions(db: D1Database): Promise<Array<PushSubscriptionKeys & { id: number }>> {
+export async function activeSubscriptions(db: D1Database): Promise<Array<PushSubscriptionKeys & { id: number }>> {
   const { results } = await db.prepare(`SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE active = 1 ORDER BY id`).all<PushSubscriptionKeys & { id: number }>();
   return results;
 }
 
 /** Send one payload to every active subscription. Gone subscriptions (404/410) are turned off. */
-async function sendToAll(env: Env, v: VapidKeys, payload: unknown, ttl: number, fetchImpl: typeof fetch): Promise<{ sent: number; failed: number; errors: string[] }> {
+export async function sendToAll(env: Env, v: VapidKeys, payload: unknown, ttl: number, fetchImpl: typeof fetch): Promise<{ sent: number; failed: number; errors: string[] }> {
   let sent = 0;
   let failed = 0;
   const errors: string[] = [];

@@ -9,6 +9,7 @@ import { handleEvening } from "./evening/routes";
 import { handleSayMoreVoice } from "./voice";
 import { handleMorning } from "./morning";
 import { handleCoach } from "./coach";
+import { handleTransitions, runTransitionPushes } from "./transition";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { handleHome } from "./home";
 import { handleMap } from "./map";
@@ -61,6 +62,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     const calm = await handleCalm(request, env, url);
     if (calm) return calm;
   }
+
+  const transitions = await handleTransitions(request, env, url);
+  if (transitions) return transitions;
 
   const coach = await handleCoach(request, env, url);
   if (coach) return coach;
@@ -197,7 +201,10 @@ export async function dailyRepoJob(env: Env): Promise<void> {
 export default {
   fetch: handle,
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    if (controller.cron === EVENING_CRON) ctx.waitUntil(runEveningPush(env).then(() => undefined));
+    if (controller.cron === EVENING_CRON) {
+      ctx.waitUntil(runEveningPush(env).then(() => undefined));
+      ctx.waitUntil(runTransitionPushes(env).then(() => undefined).catch(() => undefined));
+    }
     else ctx.waitUntil(dailyRepoJob(env));
   },
 } satisfies ExportedHandler<Env>;

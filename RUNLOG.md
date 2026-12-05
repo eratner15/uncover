@@ -134,3 +134,8 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. A preview deploy puts E6 and E7 live.
 **Cost.** App API spend: $0.
 **Needs Evan.** No new items. C (calendar links) still open.
+
+## 2026-12-05 (build/loop, daytime cloud session, M2 item 2 Transition coach)
+**Did.** Transition coach v1: leave-by math, wrap-up and walk-out pushes on the existing cron, next step saved to the thread, delta and "What slowed you?" log. Works without calendars (switches by hand). Fixed during the check: a switch he already left for kept showing as next.
+**Tests.** 306/306 vitest. gates: all passed (14 of 14).
+**Deploy.** Preview at https://uncover.ratlinks.com (migration 0013).

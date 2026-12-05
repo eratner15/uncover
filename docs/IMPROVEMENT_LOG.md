@@ -81,3 +81,7 @@ over-time guard). Screens: `docs/screens/focus-*.png`.
 - Evan: "we also want to develop this further for me on a daily basis" and "the adhd coach in a box with the api to guide me".
 - Change: Morning launch (60 s, calendars, top three, first step, start focus) and Coach in a box (Sonnet with his whole context, one action per reply, encrypted history).
 - Tests: test/ics.test.ts, test/morning.test.ts, test/coach.test.ts, scripts/morning-check.mjs, scripts/coach-check.mjs.
+
+## Iteration 9 — Transition coach (2026-12-05)
+- Change: leave-by times, "Wrap up" and "Walk out" pushes, one-line next step, "What slowed you?" afterwards. Switches can be added by hand until the calendars are linked.
+- Tests: test/transition.test.ts, scripts/transition-check.mjs.
