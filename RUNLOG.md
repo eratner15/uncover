@@ -109,3 +109,6 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Tests.** gates: all passed (11 of 11).
 **Deploy.** Preview at https://uncover.ratlinks.com. **Cost.** $0.
 **Open in M1.** Item 2 needs Evan to finish First Uncover on his phone with real answers.
+
+## 2026-12-05 (build/loop, daytime cloud session, ENCRYPTION_KEY)
+**Did.** With Evan's approval, set the `ENCRYPTION_KEY` Worker secret on uncover-api-preview (generated and piped directly, never shown). Mood, loudness, evening voice and thought records now save encrypted.
