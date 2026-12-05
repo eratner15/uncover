@@ -3,3 +3,5 @@ node_modules/
 .wrangler/
 .env*
 wrangler.preview.local.toml
+web/public/app.js
+web/public/app.js.map

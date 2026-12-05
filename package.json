@@ -7,20 +7,22 @@
   "scripts": {
     "gen": "node --experimental-strip-types scripts/gen.ts",
     "check:gen": "node --experimental-strip-types scripts/gen.ts --check",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p web/tsconfig.json",
     "test": "vitest run",
-    "dev": "wrangler dev",
+    "dev": "npm run build:web && wrangler dev",
     "db:migrate:local": "wrangler d1 migrations apply uncover --local",
     "db:migrate:preview": "wrangler d1 migrations apply uncover-preview --remote --env preview",
     "deploy:preview": "wrangler deploy --env preview",
     "pages:preview": "wrangler pages deploy web/public --project-name uncover --branch preview",
-    "deploy:preview:full": "node --experimental-strip-types scripts/deploy-preview.ts"
+    "deploy:preview:full": "npm run build:web && node --experimental-strip-types scripts/deploy-preview.ts",
+    "build:web": "esbuild web/src/main.ts --bundle --format=esm --target=es2022,safari16 --minify --sourcemap --outfile=web/public/app.js"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261203.1",
     "@types/node": "^22.10.0",
     "typescript": "^5.7.0",
     "vitest": "^3.2.0",
-    "wrangler": "^4.50.0"
+    "wrangler": "^4.50.0",
+    "esbuild": "^0.28.2"
   }
 }

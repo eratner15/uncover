@@ -5,6 +5,7 @@ import { monthToDateCost } from "./runlog";
 import { syncRepos } from "./repos";
 import { matchUnmatchedRepos } from "./repoMatch";
 import type { Env } from "./env";
+import { act, BadRequest, getState } from "./onboarding";
 
 const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), {
@@ -21,6 +22,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   const access = await verifyAccess(request, env);
   if (!access.ok) return json({ error: "unauthorized", reason: access.reason }, 401);
 
+  if (request.method === "POST") return handlePost(request, env, url);
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
 
   switch (url.pathname) {
@@ -57,6 +59,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       ).all();
       return json({ repos: results });
     }
+    case "/api/onboarding":
+      return json(await getState(env));
     case "/api/connectors": {
       const { results } = await env.DB.prepare(`SELECT connector, status, consecutive_failures, last_success_at FROM connector_health ORDER BY id`).all();
       return json({ connectors: results });
@@ -64,6 +68,30 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     default:
       return json({ error: "not_found" }, 404);
   }
+}
+
+/** Write routes. JSON only: a cross-site form cannot send application/json without a preflight. */
+const POST_ROUTES = new Set(["/api/onboarding"]);
+
+async function handlePost(request: Request, env: Env, url: URL): Promise<Response> {
+  if (!POST_ROUTES.has(url.pathname)) return json({ error: "method_not_allowed" }, 405);
+  if (!(request.headers.get("content-type") ?? "").startsWith("application/json")) return json({ error: "json_required" }, 415);
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return json({ error: "bad_json" }, 400);
+  }
+  try {
+    if (url.pathname === "/api/onboarding") {
+      await act(env, body);
+      return json(await getState(env));
+    }
+  } catch (e) {
+    if (e instanceof BadRequest) return json({ error: "bad_request", reason: e.message }, 400);
+    throw e;
+  }
+  return json({ error: "not_found" }, 404);
 }
 
 /** Daily: refresh repo metadata, then let Haiku propose threads for new repos. Each step logs to run_log. */
