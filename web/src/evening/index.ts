@@ -218,14 +218,14 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
       : null;
     const actions = picking
       ? h("button", { class: "btn text", style: "align-self:center", onclick: () => renderCard() }, "Back")
-      : h("div", { class: c.fixed ? "" : "grid2", style: "display:grid;gap:10px" + (c.fixed ? "" : ";grid-template-columns:repeat(2,minmax(0,1fr))") },
+      : h("div", { class: "ev-actions", style: "display:grid;gap:10px" + (c.fixed ? "" : ";grid-template-columns:repeat(2,minmax(0,1fr))") },
           c.fixed ? null : h("button", { class: "btn", onclick: () => renderCard(true) }, COPY.fixOne),
           h("button", { class: "btn primary", onclick: () => guard(confirm) }, COPY.looksRight));
     show(picking ? "fix-pick" : "card",
       h("h2", {}, COPY.cardTitle),
       picking ? h("p", { class: "muted small" }, COPY.fixPick) : null,
       h("div", { class: "card ev-card enter" }, rows),
-      c.transcript && !picking ? h("p", { class: "ev-quote" }, `"${c.transcript.length > 160 ? c.transcript.slice(0, 157).trimEnd() + "..." : c.transcript}"`) : null,
+      c.transcript && !picking ? h("p", { class: "ev-quote" }, `"${c.transcript.length > 110 ? c.transcript.slice(0, 107).trimEnd() + "..." : c.transcript}"`) : null,
       ideas && !picking ? h("p", { class: "muted small" }, ideas) : null,
       picking ? null : top,
       message ? note(message, "error") : null,
