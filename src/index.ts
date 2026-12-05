@@ -1,8 +1,9 @@
-// Uncover API Worker. Phase 1: health, read-only data endpoints, repo sync cron.
+// Uncover API Worker. Phase 1: health, read-only data endpoints, daily repo sync + match cron.
 import { verifyAccess } from "./access";
 import { budgetCap, BUDGET_STOP_FRACTION } from "./llm";
 import { monthToDateCost } from "./runlog";
 import { syncRepos } from "./repos";
+import { matchUnmatchedRepos } from "./repoMatch";
 import type { Env } from "./env";
 
 const json = (data: unknown, status = 200): Response =>
@@ -44,6 +45,18 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       const cap = budgetCap(env);
       return json({ month_to_date_usd: spent, cap_usd: cap, stop_at_usd: cap === null ? null : cap * BUDGET_STOP_FRACTION });
     }
+    case "/api/repos": {
+      // ?unmatched=1 lists repos with no thread, with the matcher's new-thread hint (Chapter 3 "found projects").
+      const unmatched = url.searchParams.get("unmatched") === "1";
+      const { results } = await env.DB.prepare(
+        `SELECT r.full_name, r.description, r.html_url, r.pushed_at, r.is_archived, r.match_confidence, r.match_reason,
+                r.new_thread_hint, t.slug AS thread_slug
+         FROM repos r LEFT JOIN threads t ON t.id = r.thread_id
+         ${unmatched ? "WHERE r.thread_id IS NULL" : ""}
+         ORDER BY COALESCE(r.pushed_at, '') DESC, r.full_name`,
+      ).all();
+      return json({ repos: results });
+    }
     case "/api/connectors": {
       const { results } = await env.DB.prepare(`SELECT connector, status, consecutive_failures, last_success_at FROM connector_health ORDER BY id`).all();
       return json({ connectors: results });
@@ -53,9 +66,15 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
 }
 
+/** Daily: refresh repo metadata, then let Haiku propose threads for new repos. Each step logs to run_log. */
+export async function dailyRepoJob(env: Env): Promise<void> {
+  await syncRepos(env);
+  await matchUnmatchedRepos(env);
+}
+
 export default {
   fetch: handle,
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(syncRepos(env));
+    ctx.waitUntil(dailyRepoJob(env));
   },
 } satisfies ExportedHandler<Env>;

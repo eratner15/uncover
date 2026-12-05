@@ -32,6 +32,15 @@ describe("worker routes", () => {
     expect(r.status).toBe(405);
   });
 
+  it("lists repos with their thread, and only unmatched ones with ?unmatched=1", async () => {
+    const e = local();
+    await e.DB.prepare(`INSERT INTO repos (full_name, owner, name, new_thread_hint) VALUES ('eratner15/pool-timer', 'eratner15', 'pool-timer', 'Pool timer')`).run();
+    const all = (await (await handle(new Request("https://x/api/repos"), e)).json()) as { repos: Array<Record<string, unknown>> };
+    expect(all.repos.find((r) => r.full_name === "cafecito-ai/aria")).toMatchObject({ thread_slug: "aria" });
+    const un = (await (await handle(new Request("https://x/api/repos?unmatched=1"), e)).json()) as { repos: Array<Record<string, unknown>> };
+    expect(un.repos).toEqual([expect.objectContaining({ full_name: "eratner15/pool-timer", new_thread_hint: "Pool timer", thread_slug: null })]);
+  });
+
   it("lists tools and connectors", async () => {
     const t = (await (await handle(new Request("https://x/api/tools"), local())).json()) as { tools: unknown[] };
     expect(t.tools.length).toBeGreaterThanOrEqual(6);

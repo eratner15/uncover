@@ -10,3 +10,11 @@ Repo created from the claude.ai planning session. No code yet.
 **Cost.** App API spend: $0 (no key). Nightly session compute: not metered in the run; rough estimate under $10.
 **Blocked.** Item 6 (read stillpoint, simple-six, nightly-orchestrator): the scheduled task only has access to eratner15/uncover. Draft migration plans written from the spec.
 **Questions for Evan.** See STATUS.md "Needs Evan" 1 to 7 (new: repo access for the task, GitHub sync token, Self threads).
+
+## 2026-12-05 (nightly/2026-12-05, second run)
+**Did.** Built on the open PR #1 branch (same date). Phase 1 item 4: Haiku repo-to-thread matcher (`repo_match`) with a validated JSON output, never overwrites a match, new-thread hints for "found projects", re-asks only after a new push; wired into the daily cron after the repo sync. Migration 0003. `GET /api/repos`. One-command preview deploy script that can only target `preview` and skips without credentials.
+**Tests.** 69/69 vitest pass (17 new). `tsc` clean. `check:gen` clean. Migrations 0001 to 0003 applied to local D1. `wrangler dev` smoke: /health, /api/repos OK. `wrangler deploy --dry-run` OK.
+**Deploy.** None. `deploy:preview:full` exited 2: no Cloudflare credentials in the run.
+**Cost.** App API spend: $0 (no key; matcher tests use a fake API). Nightly session compute: not metered; rough estimate under $5.
+**Blocked.** Item 6 still blocked: no access to stillpoint, simple-six, nightly-orchestrator; web fetch of the deployed Stillpoint and Idea Lab needs a live approval.
+**Questions for Evan.** STATUS.md "Needs Evan" 1 to 9 (new: 8 web pages and Idea Lab interface, 9 preview deploy credentials in the task).
