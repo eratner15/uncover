@@ -171,6 +171,6 @@ Visual differences found by eye on the new M2 screens: the Morning launch top th
   `scripts/morning-check.mjs` guard: the Start focus label names the thread task one names.
 - **Metric.** Morning check "Start focus opens the thread task one names". Guards: gates, Vitest, bundle.
 - **Before.** FAIL: task one "Zenith: email Jaime the deck", button "Start focus: LCS research outputs".
-- **After.** PASS (button "Start focus: Zenith"). gates 13/13, Vitest 297/297, 0 console errors.
+- **After.** PASS (button "Start focus: Zenith"). gates 13/13, Vitest 296/296, 0 console errors.
   app.js 89,057 to 89,333 B (+0.3%).
 - **Verdict.** KEEP.

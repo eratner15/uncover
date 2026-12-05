@@ -126,3 +126,11 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Tests.** 292/292 vitest. gates: all passed (13 of 13).
 **Deploy.** Preview at https://uncover.ratlinks.com (migration 0012 applied).
 **Needs Evan.** C (calendar links).
+
+## 2026-12-05 (build/loop, hourly-loop 18:10 to 18:40 UTC)
+**Did.** No unclaimed M1 build work (all 10 ticked; the old "In progress: M1 item 2" line was stale and is now marked done). Read the Feedback list through the Cloudflare D1 connector: 0 notes. Ran the improve loop on the new M2 screens. New `scripts/morning-fit.mjs`.
+**Experiments.** E6 kept: Morning launch top three wrap instead of clip (clipped fields at 390 px 3/3 to 0/3). E7 kept: after launch, Start focus opens the thread task one names (was always focus thread 1; "Zenith" task gave "Start focus: LCS research outputs"), and "1 second." singular. Reverted: none.
+**Metrics.** gates 13/13 pass. Vitest 296/296. Typecheck and check:gen clean. flow-check 82/82. 0 console errors. Home 14 s, morning 4 s, evening 27 s timed runs (limit 60). app.js 89.3 KB minified (88.8 KB at baseline; +15 KB since 17:20 from Morning launch and Coach). Copy parity 65/86.
+**Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. A preview deploy puts E6 and E7 live.
+**Cost.** App API spend: $0.
+**Needs Evan.** No new items. C (calendar links) still open.
