@@ -1,18 +1,40 @@
 # STATUS
 
-Last updated: 2026-12-05 morning (build/loop created from nightly/2026-12-05 + local/setup)
+Last updated: 2026-12-05 midday (cloud session: first steps done, M1 loop started)
 
 **Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
-## Current phase
-Phase 1: Foundation and discovery. In progress. All Phase 1 code that can be built without Evan is done and tested (incl. the repo matcher and a one-command preview deploy). Discovery (item 6) and the real deploy are blocked on Evan. Phase 2 does not start until Phase 1 works end to end (CLAUDE.md rule 1).
+## Current milestone: M1 "Usable today" (BUILD_LOOP.md section 2)
+In progress: M1 item 2, First Uncover (cloud session 2026-12-05).
+
+### M1 checklist
+- [x] 0. First steps: discovery merged, Alfredo retired in code (migration 0004), preview deployed, Access app live, ANTHROPIC_API_KEY set on the preview.
+- [ ] 1. Access + PWA install on iPhone (Access done; PWA manifest, icons and service worker open).
+- [ ] 2. First Uncover with real data, saved to D1 (arrive, beliefs, sweep 37, cull, tournament, go deep, voice "Say more", resume anywhere).
+- [ ] 3. Your Map v1 (constellation, active 7, one Opus synthesis with "I think").
+- [ ] 4. Home v1 (one thing, top three, capture to idea inbox, I'm frozen, Breathe, Evening).
+- [ ] 5. Evening review v1 (voice to rose/thorn/bud/win, confirm, skip, Wins Wall).
+- [ ] 6. Calm layer v1 (box, 4-7-8, sigh, coherent with the breathing circle; Stillpoint timings).
+- [ ] 7. Evening ping v1 (web push at a chosen time, one per day, opens evening with mic).
+- [ ] 8. Safety (crisis protocol in every coaching call, encrypted thought and mood fields, drafts only).
+- [ ] 9. No streaks, points or badges.
+- [ ] 10. Quality gates (tests, typecheck, Playwright 390 x 844 dark and light to docs/screens/, 60 s timed runs).
+
+### Technical decisions (2026-12-05)
+- The Worker serves the PWA from `web/` as static assets on the same origin. Access protects pages and API together. No separate Pages project.
+- Front end: TypeScript modules bundled with esbuild, no UI framework. Pure logic (tournament, flow state, breath timing) lives in `src/shared/` with unit tests.
+- Look: prototype tokens (navy #0E1626, sand #EDE3D1, amber #E2B25A, Fraunces + Inter).
+- Breath timing uses phase seconds from Stillpoint and a monotonic clock (fixes Stillpoint's 5.5 s rounding bug).
+- The deploy script pushes a secret only if its value has the real format (skips proxy placeholders).
 
 ## Needs Evan
-Answered on 2026-12-05 (see BUILD_LOOP.md section 1 and docs/needs-evan-answers.md): domain, API key handling, $50 cap, Self items stay in tools_registry, Idea Lab rubric, Alfredo retired.
-Still open, for the daytime session with Evan:
-1. Run `npx wrangler secret put ANTHROPIC_API_KEY --env preview` (Evan types the key).
-2. Cloudflare Access app for uncover.cafecito-ai.com and its preview host (team domain and AUD).
-3. Approval to deploy production and merge build/loop into main, once M1 passes its quality gates.
+1. **ENCRYPTION_KEY** (you chose to make and set it). In PowerShell, run:
+   `$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)`
+   Save the output in your password manager. Then in the Cloudflare dashboard: Workers & Pages > uncover-api-preview > Settings > Variables and Secrets > Add > Secret, name `ENCRYPTION_KEY`, paste, Deploy. Until then, encrypted saves (thought records, mood) are refused, not stored in plain text.
+2. **Service token for automated preview checks** (you approved it, but the session's Cloudflare token cannot create service tokens: `auth.forbidden`). In the dashboard: Zero Trust > Access > Service credentials > Service Tokens > Create, name `uncover-build-loop`, duration 1 month. Then Access > Applications > Uncover > Policies > Add: action Service Auth, include Service Token `uncover-build-loop`. Until then, screenshots use the local dev server.
+3. **Real GitHub token** for the repo sync (fine-grained, read-only Metadata + Contents on eratner15 and cafecito-ai), as the `GITHUB_TOKEN` secret on uncover-api-preview. The session token is a placeholder.
+4. **Project finder scan.** On your PC, in WSL or Git Bash: `bash tools/finder/scan.sh /mnt/c/Users/<you>/Code` and commit `docs/local-projects.md`.
+5. Approval to deploy production and merge build/loop into main, once M1 passes its quality gates.
 
 ## Done
 - Master prompt v2.2, prototype, repo inventory first pass (planning session).

@@ -20,6 +20,24 @@ export const PREVIEW_ENV = "preview";
 export const LOCAL_CONFIG = "wrangler.preview.local.toml";
 export const REQUIRED = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "ACCESS_TEAM_DOMAIN", "ACCESS_AUD"] as const;
 export const SECRETS = ["ANTHROPIC_API_KEY", "ENCRYPTION_KEY", "GITHUB_TOKEN"] as const;
+
+/**
+ * True when a secret value has the expected shape. Cloud sessions can hold proxy placeholders
+ * (for example a short "proxy..." GITHUB_TOKEN); pushing one would break the Worker. Never logs the value.
+ */
+export function looksReal(name: (typeof SECRETS)[number], value: string): boolean {
+  const v = value.trim();
+  if (name === "ANTHROPIC_API_KEY") return v.startsWith("sk-ant-") && v.length > 40;
+  if (name === "GITHUB_TOKEN") return /^(ghp_|github_pat_|gho_|ghs_)/.test(v) && v.length >= 30;
+  if (name === "ENCRYPTION_KEY") {
+    try {
+      return atob(v).length === 32;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
 const PLACEHOLDER_ID = "00000000-0000-0000-0000-000000000000";
 
 export function missingVars(env: Record<string, string | undefined>): string[] {
@@ -112,6 +130,10 @@ export function main(argv: string[], env: Record<string, string | undefined>): n
     const value = env[name];
     if (!value) {
       console.log(`secret ${name}: not set in this run, left as is`);
+      continue;
+    }
+    if (!looksReal(name, value)) {
+      console.log(`secret ${name}: value does not look real (placeholder?), not pushed`);
       continue;
     }
     wrangler(["secret", "put", name, "--env", PREVIEW_ENV, "-c", LOCAL_CONFIG], { input: value });

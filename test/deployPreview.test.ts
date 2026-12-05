@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { missingVars, previewConfig, main } from "../scripts/deploy-preview";
+import { looksReal, missingVars, previewConfig, main } from "../scripts/deploy-preview";
 
 const base = readFileSync(join(__dirname, "..", "wrangler.toml"), "utf8");
 const ID = "3f2a9c1e-1111-4222-8333-944455556666";
@@ -33,5 +33,17 @@ describe("preview deploy script", () => {
   it("rejects a placeholder or malformed D1 id", () => {
     expect(() => previewConfig(base, "00000000-0000-0000-0000-000000000000", "a", "b")).toThrow();
     expect(() => previewConfig(base, "not-an-id", "a", "b")).toThrow();
+  });
+});
+
+describe("looksReal", () => {
+  it("rejects proxy placeholders and accepts real shapes", () => {
+    expect(looksReal("GITHUB_TOKEN", "proxy-token-x")).toBe(false);
+    expect(looksReal("GITHUB_TOKEN", "github_pat_" + "a".repeat(40))).toBe(true);
+    expect(looksReal("ANTHROPIC_API_KEY", "dummy")).toBe(false);
+    expect(looksReal("ANTHROPIC_API_KEY", "sk-ant-" + "b".repeat(60))).toBe(true);
+    expect(looksReal("ENCRYPTION_KEY", btoa("x".repeat(32)))).toBe(true);
+    expect(looksReal("ENCRYPTION_KEY", btoa("short"))).toBe(false);
+    expect(looksReal("ENCRYPTION_KEY", "not base64!!")).toBe(false);
   });
 });

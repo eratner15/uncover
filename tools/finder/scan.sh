@@ -5,7 +5,8 @@
 # presence of STATUS.md, CLAUDE.md and README.md. It does not read source
 # code. It does not read or print secrets. It does not upload anything.
 #
-# Usage (from the uncover repo root on the Mac):
+# Windows: run in WSL or Git Bash. Windows folders are under /mnt/c/Users/<you>/ in WSL.
+# Usage (from the uncover repo root):
 #   bash tools/finder/scan.sh                 # default roots
 #   bash tools/finder/scan.sh ~/Code ~/Work   # your own roots
 # Output: docs/local-projects.md

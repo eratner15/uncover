@@ -32,7 +32,7 @@ This file is the master prompt for every build session on Uncover: Evan's daytim
 | SIX personal OS | `simple-six-tracker` | eratner15/simple-six |
 | Overnight automation | `nightline`, `schedule-recall` | eratner15/nightly-orchestrator |
 
-On Evan's Mac, read Worker code with `npx wrangler` (download the deployment) or the Cloudflare dashboard. Read only. Never redeploy or change those Workers.
+On Evan's PC, read Worker code with `npx wrangler` (download the deployment) or the Cloudflare dashboard. Read only. Never redeploy or change those Workers.
 
 ---
 
@@ -99,7 +99,7 @@ Repeat until M1 is done, then continue with M2, M3 and later:
 
 ## 4. Daytime loop vs nightly loop
 
-- **Daytime (Evan's Mac, Claude Code):** has his `wrangler` login, his Mac folders and his GitHub login. It does the work the cloud cannot: preview and production deploys, reading the other Workers' code, running `tools/finder/scan.sh` to write `docs/local-projects.md`, and setting secrets with Evan.
+- **Daytime (Evan's Windows PC, Claude Code, or a cloud session with his Cloudflare token):** has his `wrangler` login, his PC folders (WSL2) and his GitHub login. It does the work the cloud cannot: preview and production deploys, reading the other Workers' code, running `tools/finder/scan.sh` to write `docs/local-projects.md`, and setting secrets with Evan.
 - **Nightly (cloud scheduled session, 1:13 AM ET):** builds on `build/loop`, picks unclaimed items, never deploys production, never changes secrets.
 - **Shared rules:** one branch (`build/loop`), the "In progress" claim line in STATUS.md, and RUNLOG.md entries from both.
 
