@@ -5,6 +5,7 @@ Last updated: 2026-12-05 midday (cloud session: first steps done, M1 loop starte
 **Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
 ## Current milestone: M1 "Usable today" (BUILD_LOOP.md section 2)
+In progress: M1 item 3, Your Map v1 (hourly-loop 2026-12-05 15:15 UTC).
 In progress: M1 item 2, First Uncover (cloud session 2026-12-05). Built, QA-fixed (82 edge checks pass) and live at https://uncover.ratlinks.com. Open: /api/voice (needs R2 + Workers AI + ENCRYPTION_KEY).
 Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-in; set `APP_PASSWORD`, see Needs Evan 0). Feedback loop: BUILD_LOOP.md 3A. Every session starts with `npm run feedback`.
 
