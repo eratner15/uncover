@@ -153,3 +153,9 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Tests.** 317/317 vitest. gates: all passed (15 of 15).
 **Deploy.** Preview at https://uncover.ratlinks.com (migration 0014).
 **Needs Evan.** C (calendar links) still open.
+
+## 2026-12-05 (build/loop, daytime cloud session, M2 item 4 Restart kits)
+**Did.** Restart kits v1: "Where was I?" list, one kit per thread with the next step and the exact resume command to copy, repo and chat links, last status, tidy-up hints, and an edit form led by his First Uncover answer. Copy counts as activity on the thread. All four M2 daily features from Evan's list are now built.
+**Tests.** 326/326 vitest. gates: all passed (16 of 16).
+**Deploy.** Preview at https://uncover.ratlinks.com (migration 0015).
+**Needs Evan.** C (calendar links) still open.

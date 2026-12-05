@@ -167,7 +167,9 @@ function homeScreen(d: api.HomeData): HTMLElement {
     h("button", { class: "btn", onclick: () => void frozen() }, "I'm frozen"),
     h("button", { class: "btn", onclick: () => location.assign("/breathe?back=/") }, "Breathe"),
     h("button", { class: "btn", onclick: () => location.assign("/evening") }, "Evening"));
-  const planSwitch = h("button", { class: "btn text small", style: "align-self:center", onclick: () => { location.hash = "#transition"; } }, "Plan my next switch");
+  const planSwitch = h("div", { class: "row", style: "justify-content:center;gap:18px;flex-wrap:wrap" },
+    h("button", { class: "btn text small", onclick: () => { location.hash = "#transition"; } }, "Plan my next switch"),
+    h("button", { class: "btn text small", onclick: () => { location.hash = "#restart"; } }, "Restart a project"));
 
   const foot = h("div", { class: "foot" },
     h("span", { class: "small muted" }, d.outcomes.line ?? ""),

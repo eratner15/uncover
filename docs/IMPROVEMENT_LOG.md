@@ -89,3 +89,7 @@ over-time guard). Screens: `docs/screens/focus-*.png`.
 ## Iteration 10 — Weekly review (2026-12-05)
 - Change: a 5-minute review from Friday to Monday. Numbers only, no score. Decide on threads idle for 14 days. The coach reads the week and proposes one experiment.
 - Tests: test/review.test.ts, scripts/review-check.mjs.
+
+## Iteration 11 — Restart kits (2026-12-05)
+- Change: "Restart a project" on Home. Each thread gets the next step and one command to copy, so a lost project starts again in one tap.
+- Tests: test/restart.test.ts, scripts/restart-check.mjs.
