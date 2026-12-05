@@ -53,3 +53,11 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Tests.** 142/142 vitest. Typecheck clean. check:gen clean. scripts/flow-check.mjs 82/82. Screens in docs/screens (2x).
 **Cost.** App API spend: $0 (no model calls yet).
 **Next.** /api/voice, then M1 items 3 (Your Map), 4 (Home), 5 (Evening review), 8, 9, 10.
+
+## 2026-12-05 (build/loop, worker-evening)
+**Did.** M1 item 5, Evening review v1. API under `/api/evening` (state, voice, parse, save, skip) and `/api/wins`. Parser contract in `src/evening/parse.ts`: Haiku `transcript_parse` with the coach safety rules first, JSON validated and cleaned (no em dashes, caps, idea dedupe), crisis check before any model call, keyword fallback. Evening voice path (MediaRecorder, Workers AI Whisper, AES-GCM audio to R2, encrypted transcript) because `/api/voice` was not shipped. Screens at `/evening` and `/wins` matching the prototype: prompt, recording, card, fix one field, top three, skip, crisis (988), done with wind-down, Wins Wall. A saved or skipped review marks the day, so the evening ping skips.
+**Shared files touched (small).** `src/index.ts` (route hook), `src/env.ts` (optional `AI`).
+**Tests.** 177/177 vitest (35 new: parser contract with a fake model client, crisis protocol, routes, voice with fake AI and R2, push skip after review, web copy and logic). Typecheck clean (Worker and web). check:gen clean. `wrangler deploy --dry-run --env preview` OK. Local `wrangler dev` + Playwright at 390 x 844, dark and light, no console errors: voice path (fake mic, mocked transcribe) 7.9 s, text path with the real keyword parse 2.8 s, skip, crisis stores nothing. Screens in `docs/screens/evening-*.png`.
+**Deploy.** None. **Cost.** App API spend: $0.
+**Needs Evan.** STATUS.md item 7 (Workers AI and R2 bindings for voice), item 1 (ENCRYPTION_KEY).
+
