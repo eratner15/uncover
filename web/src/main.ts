@@ -3,8 +3,9 @@ import { act as postAct, getOnboarding, type State } from "./api";
 import { h } from "./dom";
 import * as O from "./onboarding";
 import { sayMore } from "./voice";
-import { feedbackButton, fixesCard, type Where } from "./feedback";
-import { focusCard, loadFocus, renderFocus, type FocusHost } from "./focus";
+import { feedbackButton, type Where } from "./feedback";
+import { openHome } from "./home";
+import { renderFocus, type FocusHost } from "./focus";
 
 /** What the Feedback sheet saves with a note: the step and the card or thread on screen. */
 function where(): Where {
@@ -111,23 +112,9 @@ window.addEventListener("hashchange", () => {
 });
 
 function renderHome(): void {
+  // Home v1 lives in ./home (M1 item 4). It reuses show() so focus and tap settling stay the same.
   const s = state!;
-  const hour = new Date().getHours();
-  const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
-  const fixesSlot = h("div");
-  void fixesCard().then((c) => c && fixesSlot.replaceWith(c));
-  const focusSlot = h("div");
-  void loadFocus().then((f) => focusSlot.replaceWith(focusCard(f, focusHost))).catch(() => undefined);
-  show(h("div", { class: "screen stagger", style: "padding-top:max(28px,env(safe-area-inset-top))" },
-    h("div", { class: "between" },
-      h("p", { class: "kicker" }, new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })),
-      feedbackButton(where)),
-    h("h1", {}, `Good ${part}, `, h("em", { class: "gold" }, "Evan.")),
-    fixesSlot,
-    focusSlot,
-    s.firstUncoverOpen ? h("button", { class: "btn primary", onclick: () => ctx.act({ action: "resume" }) }, "Continue First Uncover") : null,
-    h("h2", { style: "font-size:20px" }, "Your constellation"),
-    O.constellation(s.constellation), O.legend()));
+  openHome({ show, firstUncoverOpen: !!s.firstUncoverOpen, resume: () => void ctx.act({ action: "resume" }), constellation: s.constellation ?? [] });
 }
 
 async function boot(): Promise<void> {

@@ -73,4 +73,14 @@ describe("Focus v1", () => {
     await post(e, "park", { text: "  " }, 400);
     await post(e, "end", { session_id: 999, outcome: "done" }, 400);
   });
+
+  it("makes focus thread 1 Home's one thing, and the focus 3 the suggested top three", async () => {
+    const e = env();
+    await rank(e, [5, 2, 9, 4]);
+    await post(e, "set", { ids: [9, 4] });
+    const home = (await (await handle(new Request("https://x/api/home"), e)).json()) as F;
+    expect(home.one_thing.thread_id).toBe(9);
+    const names = (await e.DB.prepare(`SELECT name FROM threads WHERE id IN (9, 4) ORDER BY focus_slot`).all<{ name: string }>()).results.map((r) => r.name);
+    expect(home.top_three.items.slice(0, 2).map((t: F) => t.text.split(":")[0])).toEqual(names);
+  });
 });

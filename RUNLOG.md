@@ -54,6 +54,21 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Cost.** App API spend: $0 (no model calls yet).
 **Next.** /api/voice, then M1 items 3 (Your Map), 4 (Home), 5 (Evening review), 8, 9, 10.
 
+## 2026-12-05 (build/loop, worker-evening)
+**Did.** M1 item 5, Evening review v1. API under `/api/evening` (state, voice, parse, save, skip) and `/api/wins`. Parser contract in `src/evening/parse.ts`: Haiku `transcript_parse` with the coach safety rules first, JSON validated and cleaned (no em dashes, caps, idea dedupe), crisis check before any model call, keyword fallback. Evening voice path (MediaRecorder, Workers AI Whisper, AES-GCM audio to R2, encrypted transcript) because `/api/voice` was not shipped. Screens at `/evening` and `/wins` matching the prototype: prompt, recording, card, fix one field, top three, skip, crisis (988), done with wind-down, Wins Wall. A saved or skipped review marks the day, so the evening ping skips.
+**Shared files touched (small).** `src/index.ts` (route hook), `src/env.ts` (optional `AI`).
+**Tests.** 177/177 vitest (35 new: parser contract with a fake model client, crisis protocol, routes, voice with fake AI and R2, push skip after review, web copy and logic). Typecheck clean (Worker and web). check:gen clean. `wrangler deploy --dry-run --env preview` OK. Local `wrangler dev` + Playwright at 390 x 844, dark and light, no console errors: voice path (fake mic, mocked transcribe) 7.9 s, text path with the real keyword parse 2.8 s, skip, crisis stores nothing. Screens in `docs/screens/evening-*.png`.
+**Deploy.** None. **Cost.** App API spend: $0.
+**Needs Evan.** STATUS.md item 7 (Workers AI and R2 bindings for voice), item 1 (ENCRYPTION_KEY).
+
+
+## 2026-12-05 (build/loop, worker-home)
+**Did.** M1 item 4, Home v1. API `src/home.ts`: today's one thing and next step from the top active thread, top three (derived from next steps, saved to today's morning check-in on the first tap), "Tell me anything" to `idea_inbox` with 72 h cooling and a confirmation that names his current thread, I'm frozen (one question from his real active threads, 2-minute first step from Sonnet `daily_flow` with the coach and safety rules, fallback step without a key), focus outcome log, outcome counts for the week (only counts above zero). Crisis words check for free text outside coaching calls (`src/shared/crisis.ts`, `src/crisis.ts`): care and 988, nothing stored, `run_log` gets only `crisis_protocol`. UI in `web/src/home/`: matches the prototype home, I'm frozen and timer screens; 90 s breath through `openProtocol`; Your map preview; Feedback and the fixes card kept.
+**Shared files touched (small).** `src/index.ts` (route hook), `web/src/main.ts` (`renderHome` calls `openHome`). No migration.
+**Tests.** 204/204 vitest after rebase (27 new in `test/home.test.ts`). Typecheck clean (Worker and web). check:gen clean. Local `wrangler dev` + Playwright at 390 x 844, dark and light, reduced motion: 12/12 checks, no console errors. Screens in `docs/screens/home-*.png`.
+**Deploy.** None. **Cost.** App API spend: $0 (tests use a fake model).
+**Open.** Voice capture waits on `/api/voice` (Evening built its own voice path; Home uses the shared "Say more" panel). Item 8 should merge the two crisis word lists.
+
 ## 2026-12-05 (build/loop, daytime cloud session, Focus v1)
 **Did.** M1 item 4a Focus v1 from Evan's request ("losing focus"). Evan chose 3 focus threads and a warn-only switch guard. Migration 0008 (`threads.focus_slot`, `focus_sessions`), `src/focus.ts`, `/api/focus*`, `web/src/focus.ts` (Home card, pick 3, start with warning, session with timer ring, park a thought, over-time guard, finish). Left Home v1 to worker-home; it should mount `focusCard`.
 **Tests.** 173/173 vitest. Typecheck and check:gen clean. flow-check 82/82. focus-check 10/10. Screens in docs/screens (2x).
