@@ -6,6 +6,8 @@ Last updated: 2026-12-05 midday (cloud session: first steps done, M1 loop starte
 
 ## Current milestone: M1 "Usable today" (BUILD_LOOP.md section 2)
 In progress: M1 item 2, First Uncover (cloud session 2026-12-05).
+In progress: M1 item 6, Calm layer v1 (worker-calm, dispatched from the claude.ai orchestrator chat).
+In progress: M1 items 1 and 7, PWA install and evening web push (worker-pwa, dispatched from the claude.ai orchestrator chat).
 
 ### M1 checklist
 - [x] 0. First steps: discovery merged, Alfredo retired in code (migration 0004), preview deployed, Access app live, ANTHROPIC_API_KEY set on the preview.
