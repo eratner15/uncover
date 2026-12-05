@@ -80,3 +80,51 @@ Playwright scripts) at 390 x 844 unless noted.
   0 console errors. Bundle app.js 74,180 to 74,592 B (+0.6%).
 - **Verdict.** KEEP. Per-card wait 810 ms at the start of this run to 237 ms (E2 + E3): about 21 s less waiting
   over the 37-card sweep. Card 1 still plays the step entrance (max 974 ms) by design.
+
+## Baseline 2026-12-05 17:20 UTC (hourly-loop)
+
+| Metric | Value |
+|---|---|
+| Vitest | 246/246 pass (28 files) |
+| Typecheck (Worker + web), check:gen | clean |
+| `npm run gates` | 11/11 pass (5 min 52 s) |
+| flow-check | 82/82 |
+| Console errors (390 x 844, every walk-through) | 0 |
+| Home timed run (gate, screenshots included) | 15 s (limit 60) |
+| Evening timed run (gate, screenshots included) | 32 s (limit 60) |
+| Sweep app wait per card (`RTT=150`) | fully shown 237 ms mean (unchanged since E3); card 1 max 990 ms (step entrance, by design) |
+| JS bundle (minified) | app.js 73.4 KB, evening.js 36.8 KB, breathe.js 12.2 KB, settings.js 9.0 KB, pwa.js 7.2 KB |
+| Morning timed run | not measured (no morning launch flow in M1) |
+| Feedback list | not readable: no Cloudflare credentials in this run |
+| Copy parity with prototype (new `scripts/copy-parity.mjs`) | 64/86 prototype strings found in the app source |
+
+### Visual and copy parity with prototype/Main.dc.html (differences)
+The prototype cannot render here (its `support.js` runtime is not in the repo), so parity is checked on copy with
+`node scripts/copy-parity.mjs`, plus the committed screenshots read by eye. Of the 22 strings not found:
+- 14 are demo data on purpose (sample thread names, sample evening note, "Demo: fill the rest", "Saturday
+  morning", "Leave by 10:41", sample counts). The app shows real data in their place.
+- 4 are false misses: the app splits the line around a gold `<em>` ("Your constellation", "That is your top 7.",
+  "Good morning, Evan.", "Your ranking").
+- "Next transition" card on Home: not in M1 (M2 transition coach).
+- Real differences:
+  1. Onboarding header shows only the chapter ("SWEEP"); the prototype shows "First Uncover · Sweep".
+  2. Onboarding header has "Pause"; the prototype has "Skip to home". Same action (back to Home, progress saved). Kept.
+  3. I'm frozen asks "Which thread feels heaviest?"; the prototype asks "Which thread feels heaviest right now?".
+  4. Capture confirmation adds "It waits in your idea inbox" wording. Kept (clearer in STE).
+
+## E4. Onboarding header "First Uncover · <chapter>" (2026-12-05, hourly-loop)
+- **Hypothesis.** Parity difference 1: the prototype header says "First Uncover · Sweep", which tells Evan where he is.
+- **Change.** `web/src/onboarding.ts` `header()`: label `First Uncover · ${label}`.
+- **Metric.** Copy parity (target up). Guard: header label fits at 390 px (no ellipsis).
+- **Before.** parity 64/86; every label fits.
+- **After.** parity 65/86; "First Uncover · What we know" truncates (238 px text in a 202 px slot, next to Feedback and Pause). Six other chapters fit.
+- **Verdict.** REVERT. A guard got worse: the beliefs header reads "FIRST UNCOVER · WHAT WE…". Retry only with a header
+  layout change (for example, Feedback and Pause in the prototype's 12 px uppercase style), measured on its own.
+
+## E5. I'm frozen question matches the prototype (2026-12-05, hourly-loop)
+- **Hypothesis.** Parity difference 3: "Which thread feels heaviest right now?" anchors the question in the present, as the prototype does.
+- **Change.** `src/home.ts` (API question), `web/src/home/index.ts`, `test/home.test.ts`, `scripts/home-screens.mjs`.
+- **Metric.** Copy parity (target up). Guards: Vitest, typecheck, home-screens, line fit at 390 px.
+- **Before.** parity 64/86.
+- **After.** parity 65/86. Vitest 246/246, typecheck clean, home-screens all pass, 0 console errors; the question fits on one line at 390 x 844 (checked on the screenshot).
+- **Verdict.** KEEP.

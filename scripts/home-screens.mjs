@@ -63,7 +63,7 @@ await shot("captured");
 
 // I'm frozen.
 await btn("I'm frozen").click();
-await page.getByText("Which thread feels heaviest?").waitFor();
+await page.getByText("Which thread feels heaviest right now?").waitFor();
 await settle();
 await shot("frozen");
 // Pick the first thread offered (the names depend on how First Uncover was played).

@@ -112,3 +112,11 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 
 ## 2026-12-05 (build/loop, daytime cloud session, ENCRYPTION_KEY)
 **Did.** With Evan's approval, set the `ENCRYPTION_KEY` Worker secret on uncover-api-preview (generated and piped directly, never shown). Mood, loudness, evening voice and thought records now save encrypted.
+
+## 2026-12-05 (build/loop, hourly-loop 17:10 to 17:40 UTC)
+**Did.** No unclaimed M1 build work: item 2 is claimed by the daytime session and waits on Evan finishing First Uncover on his phone; items 3 to 10 are ticked. Ran the improve loop on the unmeasured metric, visual parity with the prototype. The prototype cannot render here, so new `scripts/copy-parity.mjs` checks its copy against the app source and lists differences (docs/experiments.md).
+**Experiments.** E5 kept: I'm frozen asks "Which thread feels heaviest right now?" as in the prototype (parity 64 to 65 of 86, all guards same). E4 reverted: header "First Uncover · <chapter>" truncated "What we know" at 390 px.
+**Metrics.** gates 11/11 pass. Vitest 246/246. Typecheck and check:gen clean. flow-check 82/82. 0 console errors. Home 14 s and evening 31 s timed runs (limit 60). Sweep 237 ms per card. app.js 73.4 KB minified.
+**Deploy.** None: no Cloudflare credentials in this run (also why `npm run feedback` could not read the Feedback list).
+**Cost.** App API spend: $0.
+**Needs Evan.** No new items.
