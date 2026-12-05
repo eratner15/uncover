@@ -7,6 +7,8 @@ import { feedbackButton, type Where } from "./feedback";
 import { openHome } from "./home";
 import { renderFocus, type FocusHost } from "./focus";
 import { renderReset, stopReset } from "./reset";
+import { renderMorning } from "./morning";
+import { renderCoach } from "./coach";
 import { careCard, type Care } from "./care";
 import { suggestsCrisis } from "../../src/shared/crisis";
 
@@ -172,7 +174,12 @@ async function reloadAndRender(): Promise<void> {
 
 const resetHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "reset", context: {} })) };
 
+const coachHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "coach", context: {} })) };
+const morningHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "morning", context: {} })) };
+
 window.addEventListener("hashchange", () => {
+  if (renderCoach(coachHost)) return;
+  if (renderMorning(morningHost)) return;
   if (renderReset(resetHost)) return;
   stopReset();
   void renderFocus(focusHost).then((shown) => (shown ? undefined : reloadAndRender()));
@@ -187,6 +194,8 @@ function renderHome(): void {
 async function boot(): Promise<void> {
   try {
     state = await getOnboarding();
+    if (renderCoach(coachHost)) return;
+    if (renderMorning(morningHost)) return;
     if (renderReset(resetHost)) return;
     if (await renderFocus(focusHost)) return;
     render();

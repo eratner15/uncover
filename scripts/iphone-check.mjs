@@ -7,6 +7,7 @@ p.on("response", r => r.url().includes("/api/") && r.request().method()==="POST"
 await p.goto((process.env.BASE ?? "http://localhost:8788") + "/");
 const tap = async (n) => { await p.getByRole("button", { name: n, exact: true }).first().tap({ timeout: 15000 }); await p.waitForTimeout(400); };
 await p.getByRole("heading", { name: "Breathe with the circle." }).waitFor();
+await p.waitForTimeout(400); // the app ignores taps for 300 ms after a new screen
 await tap("I'm here");
 await p.getByRole("heading", { name: "What we know" }).waitFor({ timeout: 15000 });
 await p.waitForTimeout(350);

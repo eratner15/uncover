@@ -18,6 +18,7 @@ export type Job =
   | "daily_flow"
   | "transition_coach"
   | "quick_reframe"
+  | "coach_chat"
   // Opus, high
   | "onboarding_interviewer"
   | "hypothesis_engine"
@@ -41,6 +42,7 @@ export const ROUTES: Record<Job, Route> = {
   daily_flow: { model: "claude-sonnet-5-5", effort: "medium", maxTokens: 2048 },
   transition_coach: { model: "claude-sonnet-5-5", effort: "medium", maxTokens: 1024 },
   quick_reframe: { model: "claude-sonnet-5-5", effort: "medium", maxTokens: 2048 },
+  coach_chat: { model: "claude-sonnet-5-5", effort: "medium", maxTokens: 1024 },
   onboarding_interviewer: { model: "claude-opus-5-5", effort: "high", maxTokens: 8192 },
   hypothesis_engine: { model: "claude-opus-5-5", effort: "high", maxTokens: 8192 },
   weekly_review: { model: "claude-opus-5-5", effort: "high", maxTokens: 16384 },
@@ -54,6 +56,7 @@ export const COACHING_JOBS: ReadonlySet<Job> = new Set<Job>([
   "daily_flow",
   "transition_coach",
   "quick_reframe",
+  "coach_chat",
   "onboarding_interviewer",
   "weekly_review",
   "map_synthesis",

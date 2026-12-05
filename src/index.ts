@@ -7,6 +7,8 @@ import { matchUnmatchedRepos } from "./repoMatch";
 import { handleCalm } from "./calm";
 import { handleEvening } from "./evening/routes";
 import { handleSayMoreVoice } from "./voice";
+import { handleMorning } from "./morning";
+import { handleCoach } from "./coach";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { handleHome } from "./home";
 import { handleMap } from "./map";
@@ -59,6 +61,12 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     const calm = await handleCalm(request, env, url);
     if (calm) return calm;
   }
+
+  const coach = await handleCoach(request, env, url);
+  if (coach) return coach;
+
+  const morning = await handleMorning(request, env, url);
+  if (morning) return morning;
 
   const voice = await handleSayMoreVoice(request, env, url);
   if (voice) return voice;

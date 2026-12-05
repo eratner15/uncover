@@ -23,8 +23,8 @@ async function transcribe(blob: Blob, context: string): Promise<string> {
 }
 
 /** Panel with a mic button and a text box. Calls onText with the final text. */
-export function sayMore(opts: { prompt: string; onText: (text: string) => Promise<boolean | void>; onCancel?: () => void; context: string }): HTMLElement {
-  const box = h("textarea", { "aria-label": opts.prompt, placeholder: "Type here, or tap the mic." }) as HTMLTextAreaElement;
+export function sayMore(opts: { prompt: string; onText: (text: string) => Promise<boolean | void>; onCancel?: () => void; context: string; saveLabel?: string; placeholder?: string }): HTMLElement {
+  const box = h("textarea", { "aria-label": opts.prompt, placeholder: opts.placeholder ?? "Type here, or tap the mic." }) as HTMLTextAreaElement;
   const status = h("p", { class: "muted small", role: "status" });
   const save = h("button", { class: "btn primary", onclick: async () => {
     const text = box.value.trim();
@@ -33,7 +33,7 @@ export function sayMore(opts: { prompt: string; onText: (text: string) => Promis
     // If the save did not go through (offline, or a tap too soon), keep the text and let the user try again.
     const ok = await opts.onText(text);
     if (ok === false && save.isConnected) save.removeAttribute("disabled");
-  } }, "Save");
+  } }, opts.saveLabel ?? "Save");
 
   let rec: MediaRecorder | null = null;
   let started = 0;

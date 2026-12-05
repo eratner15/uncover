@@ -25,6 +25,8 @@ export interface Env {
   APP_PASSWORD?: string;
   GITHUB_TOKEN?: string;
   /** Web push (VAPID). Set both with `npm run vapid:secrets`. The private key is a Worker secret only. */
+  /** Private iCal feed URLs (Google, Outlook), one per line. Worker secret only. Read only, never stored. */
+  CALENDAR_ICS_URLS?: string;
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
   /** "mailto:..." or "https://...". Defaults to the app URL. */

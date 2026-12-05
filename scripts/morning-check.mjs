@@ -30,7 +30,8 @@ await page.getByText("Today's one thing").waitFor();
 const api = await page.evaluate(() => fetch("/api/morning").then((r) => r.json()));
 const btn = page.getByRole("button", { name: /^Launch your day/ });
 await page.waitForTimeout(500);
-check("Home shows Launch your day only before 2 PM", (await btn.isVisible()) === (!api.launched && api.hour >= 4 && api.hour < 14), `hour ${api.hour}`);
+const fuOpen = await page.getByRole("button", { name: "Continue First Uncover" }).isVisible();
+check("Home shows Launch your day only before 2 PM, after First Uncover", (await btn.isVisible()) === (!fuOpen && !api.launched && api.hour >= 4 && api.hour < 14), `hour ${api.hour}, first uncover open ${fuOpen}`);
 
 await page.goto(BASE + "/#morning");
 await page.getByRole("heading", { name: /Evan\./ }).waitFor();

@@ -116,6 +116,22 @@ function homeScreen(d: api.HomeData): HTMLElement {
       h("span", { style: "font-weight:600" }, "Pause and reset"),
       h("span", { class: "small muted" }, "3 minutes to break a spiral")));
 
+  // Morning launch (M2 item 1): shown until the day is launched, before 2 PM.
+  const morning = h("button", { class: "btn primary morning-btn", hidden: true, onclick: () => { location.hash = "#morning"; } },
+    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
+      h("span", { style: "font-weight:600" }, "Launch your day"),
+      h("span", { class: "small", style: "opacity:.8" }, "60 seconds: calendar, top three, first step")));
+  void fetch("/api/morning", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((m: { launched: boolean; hour: number } | null) => {
+    if (m && !m.launched && m.hour >= 4 && m.hour < 14) morning.hidden = false;
+  }).catch(() => undefined);
+
+  // Coach in a box (Evan, 2026-12-05): one tap to talk it through.
+  const coach = h("button", { class: "btn coach-btn", style: "justify-content:flex-start;gap:12px;text-align:left", onclick: () => { location.hash = "#coach"; } },
+    micIcon(20),
+    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
+      h("span", { style: "font-weight:600" }, "Talk to your coach"),
+      h("span", { class: "small muted" }, "Stuck, too many things, or need a plan")));
+
   const links = h("div", { class: "grid3 links" },
     h("button", { class: "btn", onclick: () => void frozen() }, "I'm frozen"),
     h("button", { class: "btn", onclick: () => location.assign("/breathe?back=/") }, "Breathe"),
@@ -136,7 +152,9 @@ function homeScreen(d: api.HomeData): HTMLElement {
     greeting,
     fixesSlot,
     ctx.firstUncoverOpen ? h("button", { class: "btn primary", onclick: ctx.resume }, "Continue First Uncover") : null,
+    ctx.firstUncoverOpen ? null : morning,
     stepCard,
+    coach,
     reset,
     focusSlot,
     tops,

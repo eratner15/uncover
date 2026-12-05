@@ -76,3 +76,8 @@ over-time guard). Screens: `docs/screens/focus-*.png`.
 - Feedback: "as we've gotten deeper to try to go through the businesses, the microphone isn't working."
 - Cause: the deep step sends the label `onboarding:deep:<question>` (3 parts). `/api/voice` allowed 2 parts and answered 400, and the phone said "I could not hear that". The beliefs step (2 parts) worked: 3 transcripts in run_log, none from deep.
 - Fix: the label rule allows up to 4 parts. A test now sends every label the screens use. Error copy now says what went wrong (no words heard, too long, session ended, or the status code).
+
+## Iteration 8 — Daily use: morning launch and coach (2026-12-05)
+- Evan: "we also want to develop this further for me on a daily basis" and "the adhd coach in a box with the api to guide me".
+- Change: Morning launch (60 s, calendars, top three, first step, start focus) and Coach in a box (Sonnet with his whole context, one action per reply, encrypted history).
+- Tests: test/ics.test.ts, test/morning.test.ts, test/coach.test.ts, scripts/morning-check.mjs, scripts/coach-check.mjs.

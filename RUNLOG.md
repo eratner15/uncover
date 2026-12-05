@@ -120,3 +120,9 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Deploy.** None: no Cloudflare credentials in this run (also why `npm run feedback` could not read the Feedback list).
 **Cost.** App API spend: $0.
 **Needs Evan.** No new items.
+
+## 2026-12-05 (build/loop, daytime cloud session, M2 Morning launch and Coach in a box)
+**Did.** Push keys (VAPID) set on preview with Evan's approval. M2 item 1 Morning launch (calendar reader by a subagent, 32 tests). Coach in a box from Evan's request: Sonnet `coach_chat` with the full context pack, quick starts, one app action per reply, encrypted history (migration 0012). Fixed wrong thread status names in my own SQL (statuses are active, stalled, parked, killed, done). Gates now include morning and coach checks; iPhone check waits out the 300 ms tap guard.
+**Tests.** 292/292 vitest. gates: all passed (13 of 13).
+**Deploy.** Preview at https://uncover.ratlinks.com (migration 0012 applied).
+**Needs Evan.** C (calendar links).
