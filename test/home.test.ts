@@ -3,7 +3,7 @@ import { handle } from "../src/index";
 import { handleHome } from "../src/home";
 import { suggestsCrisis } from "../src/crisis";
 import {
-  activeThreads, captureMessage, cleanStep, coolingUntil, deriveTopThree, fallbackStep, outcomeLine, parseTopThree,
+  activeThreads, captureMessage, cleanStep, coolingUntil, deriveTopThree, fallbackStep, focusState, outcomeLine, parseTopThree, partOfDay,
 } from "../src/shared/home";
 import { makeD1 } from "./d1";
 import type { Env } from "../src/env";
@@ -74,6 +74,18 @@ describe("home rules (pure)", () => {
     expect(cleanStep('1. "Find the draft."')).toBe("Find the draft.");
     expect(cleanStep("\n\n")).toBe("");
     expect(cleanStep("x ".repeat(200)).length).toBeLessThanOrEqual(200);
+  });
+
+  it("runs the 2-minute focus timer from a monotonic clock", () => {
+    expect(focusState(0)).toEqual({ remaining: 120, label: "2:00", progress: 0, over: false });
+    expect(focusState(500).label).toBe("2:00");
+    expect(focusState(61_000)).toMatchObject({ remaining: 59, label: "0:59", over: false });
+    expect(focusState(119_001).label).toBe("0:01");
+    expect(focusState(120_000)).toMatchObject({ remaining: 0, label: "0:00", progress: 1, over: true });
+    expect(focusState(500_000)).toMatchObject({ remaining: 0, progress: 1, over: true });
+    expect(partOfDay(9)).toBe("morning");
+    expect(partOfDay(13)).toBe("afternoon");
+    expect(partOfDay(21)).toBe("evening");
   });
 
   it("always has a fallback step", () => {
@@ -242,7 +254,7 @@ describe("I'm frozen", () => {
     const e = env();
     await seedActive(e);
     const r = await post(e, "/api/home/frozen", { thread_id: 5 });
-    expect(r.body).toMatchObject({ source: "fallback", step: "Set a 2-minute timer and do only the first small part of this: Ship the sample report" });
+    expect(r.body).toMatchObject({ source: "fallback", step: "Do only the first small part of this: Ship the sample report" });
   });
 
   it("takes Evan's own words, and follows the crisis protocol when they call for it", async () => {
@@ -278,6 +290,10 @@ describe("I'm frozen", () => {
     expect(t).toEqual({ last_activity_at: NOW.toISOString(), activity_source: "frozen" });
     expect((await get(e, "/api/home")).body.outcomes.line).toBe("This week: 1 first step taken.");
     expect((await post(e, "/api/home/frozen/done", { seconds: -1 })).status).toBe(400);
+    // Start on the next step line uses the same timer and logs as "focus".
+    await post(e, "/api/home/frozen/done", { thread_id: 3, seconds: 120, started: true, from: "next_step" });
+    expect(await e.DB.prepare(`SELECT flow FROM friction_metrics ORDER BY id DESC`).first()).toEqual({ flow: "focus" });
+    expect((await get(e, "/api/home")).body.outcomes.first_steps).toBe(2);
   });
 });
 

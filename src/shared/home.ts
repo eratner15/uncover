@@ -118,7 +118,21 @@ export function cleanStep(raw: string): string {
 
 /** A 2-minute first step without the coach (no API key, budget stop or an error). Never empty. */
 export function fallbackStep(t: { name: string; next_step: string | null } | null): string {
-  if (t?.next_step) return `Set a 2-minute timer and do only the first small part of this: ${t.next_step}`;
+  if (t?.next_step) return `Do only the first small part of this: ${t.next_step}`;
   if (t) return `Open your notes for ${t.name} and write one line: what is the very next thing to do?`;
   return "Write one line on paper: the very next thing to do. Nothing more.";
+}
+
+/** Focus timer state from a monotonic clock. Counts down to 0, then stays at 0 (Evan may keep going). */
+export function focusState(elapsedMs: number, totalSeconds = FOCUS_SECONDS): { remaining: number; label: string; progress: number; over: boolean } {
+  const elapsed = Math.max(0, elapsedMs) / 1000;
+  const remaining = Math.max(0, Math.ceil(totalSeconds - elapsed));
+  const m = Math.floor(remaining / 60);
+  const s = remaining % 60;
+  return { remaining, label: `${m}:${String(s).padStart(2, "0")}`, progress: Math.min(1, elapsed / totalSeconds), over: elapsed >= totalSeconds };
+}
+
+/** "Good morning" by local hour. */
+export function partOfDay(hour: number): "morning" | "afternoon" | "evening" {
+  return hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
 }

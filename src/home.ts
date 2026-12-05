@@ -71,7 +71,7 @@ async function outcomes(env: Env, now: Date): Promise<OutcomeCounts> {
     count(`SELECT COUNT(*) n FROM transitions WHERE actual_at IS NOT NULL AND delta_minutes <= 0 AND planned_at >= ?`),
     count(`SELECT COUNT(*) n FROM threads WHERE status IN ('done','killed') AND updated_at >= ?`),
     count(`SELECT COUNT(*) n FROM wins WHERE created_at >= ?`),
-    count(`SELECT COUNT(*) n FROM friction_metrics WHERE flow = 'frozen' AND skipped = 0 AND created_at >= ?`),
+    count(`SELECT COUNT(*) n FROM friction_metrics WHERE flow IN ('frozen','focus') AND skipped = 0 AND created_at >= ?`),
   ]);
   return { on_time_exits, threads_closed, wins, first_steps };
 }
@@ -127,9 +127,9 @@ async function capture(env: Env, now: Date, body: Record<string, unknown>): Prom
   }
   const active = activeThreads(await threads(env));
   const backTo = active[0]?.name ?? null;
-  // A repeat of the same text within 10 minutes (double tap, offline queue replay) is the same capture.
-  const recent = await env.DB.prepare(`SELECT id, cooling_until FROM idea_inbox WHERE idea = ? AND captured_at >= ? ORDER BY id DESC LIMIT 1`)
-    .bind(text, new Date(now.getTime() - 10 * 60_000).toISOString())
+  // The same text while it still cools (double tap, offline queue replay, the same idea again) is the same capture.
+  const recent = await env.DB.prepare(`SELECT id, cooling_until FROM idea_inbox WHERE idea = ? AND outcome IS NULL AND cooling_until > ? ORDER BY id DESC LIMIT 1`)
+    .bind(text, now.toISOString())
     .first<{ id: number; cooling_until: string }>();
   if (recent) return json({ id: recent.id, cooling_until: recent.cooling_until, back_to: backTo, message: captureMessage(backTo), duplicate: true });
   const until = coolingUntil(now);
@@ -217,6 +217,8 @@ async function frozenDone(env: Env, now: Date, body: Record<string, unknown>): P
   const seconds = body.seconds;
   if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0 || seconds > 3600) throw new Bad("seconds must be 0 to 3600");
   const started = body.started === true;
+  // "frozen": from I'm frozen. "focus": Start on the next step line. Same 2-minute timer.
+  const flow = body.from === "next_step" ? "focus" : "frozen";
   const step = typeof body.step === "string" ? body.step.trim().slice(0, 300) : "";
   let threadId: number | null = null;
   if (typeof body.thread_id === "number") {
@@ -227,16 +229,16 @@ async function frozenDone(env: Env, now: Date, body: Record<string, unknown>): P
   const at = now.toISOString();
   const date = await today(env, now);
   const stmts = [
-    env.DB.prepare(`INSERT INTO friction_metrics (flow, completion_seconds, skipped, date) VALUES ('frozen', ?, ?, ?)`).bind(Math.round(seconds), started ? 0 : 1, date),
+    env.DB.prepare(`INSERT INTO friction_metrics (flow, completion_seconds, skipped, date) VALUES (?, ?, ?, ?)`).bind(flow, Math.round(seconds), started ? 0 : 1, date),
   ];
   if (threadId !== null && started) {
     stmts.push(
-      env.DB.prepare(`INSERT INTO thread_events (thread_id, source, summary, occurred_at) VALUES (?, 'frozen', ?, ?)`).bind(threadId, step ? `Started a 2-minute first step: ${step}` : "Started a 2-minute first step.", at),
-      env.DB.prepare(`UPDATE threads SET last_activity_at = ?, activity_source = 'frozen', updated_at = ? WHERE id = ?`).bind(at, at, threadId),
+      env.DB.prepare(`INSERT INTO thread_events (thread_id, source, summary, occurred_at) VALUES (?, ?, ?, ?)`).bind(threadId, flow, step ? `Started a 2-minute first step: ${step}` : "Started a 2-minute first step.", at),
+      env.DB.prepare(`UPDATE threads SET last_activity_at = ?, activity_source = ?, updated_at = ? WHERE id = ?`).bind(at, flow, at, threadId),
     );
   }
   await env.DB.batch(stmts);
-  return json({ ok: true, message: started ? "You started. That is the hard part. Keep going or stop here." : "Stopped. That is fine. The step will wait." });
+  return json({ ok: true, message: started ? "You started. That is the hard part." : "Stopped. That is fine. The step will wait." });
 }
 
 /** Routes under /api/home. Returns null for paths it does not own. */
