@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Uncover app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B1220}
+a{color:#E2B25A}a:hover{color:#F0C978}
+button{font-family:inherit;cursor:pointer}
+@keyframes breathe{0%{transform:scale(.55)}50%{transform:scale(1)}100%{transform:scale(.55)}}
+.breath{animation-name:breathe;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(226,178,90,.55)}100%{box-shadow:0 0 0 26px rgba(226,178,90,0)}}
+.rec{animation:pulse 1.4s ease-out infinite}
+@keyframes twinkle{0%,100%{opacity:.7}50%{opacity:1}}
+.star{animation:twinkle 4s ease-in-out infinite}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.fade{animation:fadein .5s ease-out both}
+@media (prefers-reduced-motion: reduce){.breath,.rec,.star,.fade{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0E1626;color:#EDE3D1;font-family:Inter,system-ui,sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column">
+
+<sc-if value="{{isOnboarding}}" hint-placeholder-val="{{ true }}">
+<div style="padding:28px 24px 0;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#A9B1C2"><span>First Uncover · {{chapterLabel}}</span><button onClick="{{goHome}}" style="height:32px;border:0;background:transparent;color:#8A94A8;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:0">Skip to home</button></div>
+<div style="height:4px;background:#1E2A44;border-radius:4px;overflow:hidden"><div style="height:4px;background:#E2B25A;border-radius:4px;width:{{progressPct}}%"></div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isArrive}}" hint-placeholder-val="{{ true }}">
+<div class="fade" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;padding:24px">
+<div style="width:240px;height:240px;border-radius:50%;border:1px solid #2A3756;display:flex;align-items:center;justify-content:center">
+<div class="breath" style="width:220px;height:220px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#F0C978,#C98F3A 60%,#8A5E25);opacity:.85;animation-duration:11s"></div>
+</div>
+<div style="text-align:center;display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:30px;line-height:1.2">Breathe with the circle.</h1>
+<p style="margin:0;color:#A9B1C2;font-size:15px;line-height:1.5">In as it grows. Out as it shrinks.<br>This is built for you. We start with what we already know.</p>
+</div>
+<button onClick="{{goBeliefs}}" style="width:100%;height:56px;border:0;border-radius:16px;background:#E2B25A;color:#1A1408;font-size:17px;font-weight:600">I'm here</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isBeliefs}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="flex:1;display:flex;flex-direction:column;gap:20px;padding:28px 24px 28px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:26px">What we know</h2>
+<p style="margin:0;color:#A9B1C2;font-size:14px">Card {{beliefNum}} of {{beliefTotal}}. Tap fast. You can fix details by voice later.</p>
+</div>
+<div style="flex:1;background:#16213A;border:1px solid #24314F;border-radius:24px;padding:28px;display:flex;flex-direction:column;justify-content:center;gap:18px">
+<span style="align-self:flex-start;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px;background:{{beliefTagBg}};color:{{beliefTagColor}}">{{beliefTag}}</span>
+<p style="margin:0;font-family:Fraunces,serif;font-size:26px;line-height:1.3">{{beliefText}}</p>
+<p style="margin:0;color:#A9B1C2;font-size:13px">{{beliefSource}}</p>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+<button onClick="{{answerYes}}" style="height:56px;border-radius:16px;border:0;background:#8FB59A;color:#0E1626;font-size:16px;font-weight:600">Yes</button>
+<button onClick="{{answerNq}}" style="height:56px;border-radius:16px;border:1px solid #3A4868;background:transparent;color:#EDE3D1;font-size:16px;font-weight:500">Not quite</button>
+<button onClick="{{answerNo}}" style="height:56px;border-radius:16px;border:1px solid #3A4868;background:transparent;color:#EDE3D1;font-size:16px;font-weight:500">No</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isSweep}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="flex:1;display:flex;flex-direction:column;gap:14px;padding:22px 24px 20px">
+<div style="display:flex;justify-content:space-between;align-items:baseline">
+<h2 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:24px">Sweep every thread</h2>
+<span style="font-size:13px;color:#A9B1C2">{{threadNum}} of {{threadTotal}}</span>
+</div>
+<div style="height:3px;background:#1E2A44;border-radius:3px"><div style="height:3px;border-radius:3px;background:#8FB59A;width:{{sweepPct}}%"></div></div>
+<div class="fade" style="flex:1;background:#16213A;border:1px solid #24314F;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:12px">
+<span style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#A9B1C2">{{threadDomain}}</span>
+<p style="margin:0;font-family:Fraunces,serif;font-size:30px;line-height:1.1">{{threadName}}</p>
+<p style="margin:0;font-size:16px;line-height:1.45">{{threadWhat}}</p>
+<div style="margin-top:auto;display:flex;flex-direction:column;gap:6px;border-top:1px solid #24314F;padding-top:12px">
+<span style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#E2B25A">Last I heard</span>
+<span style="font-size:14px;line-height:1.45;color:#D5CCBC">{{threadLast}}</span>
+<span style="font-size:12px;color:#8A94A8">{{threadSeen}}</span>
+</div>
+</div>
+<p style="margin:0;font-size:14px;color:#A9B1C2;text-align:center">Quick pass. Where is this right now?</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<button onClick="{{rateAlive}}" style="height:52px;border-radius:16px;border:0;background:#8FB59A;color:#0E1626;font-size:16px;font-weight:600">Alive</button>
+<button onClick="{{rateStuck}}" style="height:52px;border-radius:16px;border:0;background:#E39B4F;color:#0E1626;font-size:16px;font-weight:600">Stuck</button>
+<button onClick="{{rateParked}}" style="height:52px;border-radius:16px;border:1px solid #3A4868;background:transparent;color:#EDE3D1;font-size:16px">Parked</button>
+<button onClick="{{rateDead}}" style="height:52px;border-radius:16px;border:1px solid #3A4868;background:transparent;color:#EDE3D1;font-size:16px">Dead</button>
+</div>
+<div style="display:flex;justify-content:space-between">
+<button onClick="{{rateUnsure}}" style="height:44px;border:0;background:transparent;color:#A9B1C2;font-size:15px;padding:0">Not sure</button>
+<button onClick="{{demoFill}}" style="height:44px;border:0;background:transparent;color:#6F7A90;font-size:13px;padding:0">Demo: fill the rest</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isCull}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="flex:1;display:flex;flex-direction:column;gap:16px;padding:24px 24px 24px">
+<h2 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:26px;line-height:1.2">{{cullTitle}}</h2>
+<p style="margin:0;color:#A9B1C2;font-size:14px;line-height:1.5">Closing a thread is a win. It frees attention. Tap a name to keep it alive.</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;flex:1;overflow:auto">
+<sc-for list="{{deadList}}" as="d" hint-placeholder-count="5">
+<button onClick="{{d.toggle}}" style="min-height:44px;padding:0 14px;border-radius:999px;border:1px solid {{d.border}};background:{{d.bg}};color:{{d.color}};font-size:14px;text-decoration:{{d.deco}}">{{d.name}}</button>
+</sc-for>
+</div>
+<div style="background:#16213A;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.5">{{cullSummary}}</div>
+<button onClick="{{confirmCull}}" style="height:56px;border:0;border-radius:16px;background:#E2B25A;color:#1A1408;font-size:17px;font-weight:600">{{cullBtn}}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isTourney}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="flex:1;display:flex;flex-direction:column;gap:14px;padding:22px 24px 20px">
+<div style="display:flex;justify-content:space-between;align-items:baseline">
+<h2 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:24px">Head to head</h2>
+<span style="font-size:13px;color:#A9B1C2">Match {{matchNum}} of {{matchTotal}}</span>
+</div>
+<p style="margin:0;font-size:17px">Which one deserves your next hour?</p>
+<button onClick="{{pickA}}" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;text-align:left;padding:20px;border-radius:22px;border:1px solid #3A4868;background:#16213A;color:#EDE3D1">
+<span style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:{{aColor}}">{{aDomain}} · {{aStatus}}</span>
+<span style="font-family:Fraunces,serif;font-size:26px;line-height:1.15">{{aName}}</span>
+<span style="font-size:14px;line-height:1.4;color:#C9C1B3">{{aWhat}}</span>
+<span style="font-size:12px;color:#E2B25A">{{aStreak}}</span>
+</button>
+<span style="align-self:center;font-family:Fraunces,serif;font-size:16px;color:#8A94A8">or</span>
+<button onClick="{{pickB}}" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;text-align:left;padding:20px;border-radius:22px;border:1px solid #3A4868;background:#16213A;color:#EDE3D1">
+<span style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:{{bColor}}">{{bDomain}} · {{bStatus}}</span>
+<span style="font-family:Fraunces,serif;font-size:26px;line-height:1.15">{{bName}}</span>
+<span style="font-size:14px;line-height:1.4;color:#C9C1B3">{{bWhat}}</span>
+</button>
+<div style="display:flex;justify-content:space-between">
+<button onClick="{{pickA}}" style="height:44px;border:0;background:transparent;color:#A9B1C2;font-size:14px;padding:0">Too close. Keep the top one.</button>
+<button onClick="{{demoRank}}" style="height:44px;border:0;background:transparent;color:#6F7A90;font-size:13px;padding:0">Demo: rank the rest</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isRanked}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="flex:1;display:flex;flex-direction:column;gap:14px;padding:24px 24px 24px">
+<h2 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:26px">Your ranking</h2>
+<p style="margin:0;color:#A9B1C2;font-size:14px;line-height:1.5">Now we go deep, one thread at a time, from the top. Stop when you want. Progress saves.</p>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;overflow:auto">
+<sc-for list="{{rankList}}" as="r" hint-placeholder-count="8">
+<div style="display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;border-radius:12px;background:{{r.bg}}">
+<span style="width:24px;font-family:Fraunces,serif;font-size:16px;color:#E2B25A">{{r.n}}</span>
+<span style="width:9px;height:9px;border-radius:50%;background:{{r.c}};flex:none"></span>
+<span style="font-size:15px">{{r.name}}</span>
+</div>
+</sc-for>
+</div>
+<button onClick="{{startDeep}}" style="height:56px;border:0;border-radius:16px;background:#E2B25A;color:#1A1408;font-size:17px;font-weight:600">Go deep on number 1</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isDeep}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="flex:1;display:flex;flex-direction:column;gap:14px;padding:22px 24px 20px">
+<div style="display:flex;align-items:center;gap:12px;background:#16213A;border:1px solid #24314F;border-radius:18px;padding:12px 16px">
+<span style="font-family:Fraunces,serif;font-size:18px;color:#E2B25A">#{{deepRank}}</span>
+<span style="font-family:Fraunces,serif;font-size:20px">{{deepName}}</span>
+<span style="margin-left:auto;font-size:13px;color:{{deepColor}}">{{deepStatus}}</span>
+</div>
+<div style="display:flex;gap:6px">
+<sc-for list="{{depthDots}}" as="dd" hint-placeholder-count="7">
+<span style="flex:1;height:4px;border-radius:4px;background:{{dd.c}}"></span>
+</sc-for>
+</div>
+<div class="fade" style="display:flex;flex-direction:column;gap:6px">
+<span style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#E2B25A">{{deepKicker}}</span>
+<p style="margin:0;font-family:Fraunces,serif;font-size:24px;line-height:1.25">{{deepQ}}</p>
+<p style="margin:0;font-size:14px;color:#A9B1C2;line-height:1.45">{{deepHint}}</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{deepOpts}}" as="o" hint-placeholder-count="4">
+<button onClick="{{o.pick}}" style="min-height:46px;border-radius:14px;border:1px solid #3A4868;background:#121C30;color:#EDE3D1;font-size:15px;text-align:left;padding:10px 16px;line-height:1.35">{{o.label}}</button>
+</sc-for>
+</div>
+<div style="margin-top:auto;display:flex;align-items:center;gap:10px">
+<button onClick="{{sayMore}}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:16px;border:1px solid #E2B25A;background:transparent;color:#E2B25A;font-size:15px;font-weight:600">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0M12 17v5"></path></svg>
+{{sayMoreLabel}}
+</button>
+<button onClick="{{pauseDeep}}" style="height:52px;padding:0 12px;border:0;background:transparent;color:#A9B1C2;font-size:14px">Pause</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isSeven}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:24px;text-align:center">
+<h2 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:30px;line-height:1.25">That is your top 7.</h2>
+<p style="margin:0;color:#A9B1C2;font-size:15px;line-height:1.5">These are your proposed active threads. Everything below them waits safely. You can go deeper on the rest now or another day.</p>
+<button onClick="{{goHome}}" style="height:56px;border:0;border-radius:16px;background:#E2B25A;color:#1A1408;font-size:17px;font-weight:600">Stop here. Show my home.</button>
+<button onClick="{{keepDeep}}" style="height:52px;border-radius:16px;border:1px solid #3A4868;background:transparent;color:#EDE3D1;font-size:15px">Keep going</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isReveal}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="flex:1;display:flex;flex-direction:column;gap:16px;padding:28px 24px 28px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:26px">Your constellation</h2>
+<p style="margin:0;color:#A9B1C2;font-size:14px">All your threads, in one view. Size shows energy. Color shows status.</p>
+</div>
+<div style="position:relative;width:342px;height:342px;border-radius:50%;background:radial-gradient(circle,#16213A 0%,#0E1626 70%);border:1px solid #1E2A44">
+<sc-for list="{{dots}}" as="dot" hint-placeholder-count="12">
+<div class="star" style="position:absolute;left:{{dot.x}}px;top:{{dot.y}}px;width:{{dot.s}}px;height:{{dot.s}}px;border-radius:50%;background:{{dot.c}};opacity:{{dot.o}};animation-delay:{{dot.d}}s"></div>
+</sc-for>
+<sc-for list="{{labels}}" as="lb" hint-placeholder-count="4">
+<span style="position:absolute;left:{{lb.x}}px;top:{{lb.y}}px;font-size:11px;color:#EDE3D1;white-space:nowrap">{{lb.name}}</span>
+</sc-for>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#A9B1C2">
+<span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#8FB59A"></span>Alive</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#E39B4F"></span>Stuck</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#7C8799"></span>Parked</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#C9765E"></span>Dead</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#3A4660"></span>Not swept yet</span>
+</div>
+<div style="background:#16213A;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.5">{{insight}}</div>
+<button onClick="{{revealNext}}" style="height:56px;border:0;border-radius:16px;background:#E2B25A;color:#1A1408;font-size:17px;font-weight:600">{{revealBtn}}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="flex:1;display:flex;flex-direction:column;gap:16px;padding:36px 24px 24px">
+<div style="display:flex;flex-direction:column;gap:4px">
+<p style="margin:0;color:#A9B1C2;font-size:14px">Saturday morning</p>
+<h1 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:28px;line-height:1.2">Good morning, Evan.</h1>
+<p style="margin:0;font-size:15px;color:#EDE3D1">Today's one thing: <span style="color:#E2B25A">ship the Portico sample report.</span></p>
+</div>
+<div style="background:#16213A;border:1px solid #24314F;border-radius:20px;padding:16px;display:flex;align-items:center;gap:14px">
+<div style="width:52px;height:52px;border-radius:50%;border:1px solid #2A3756;display:flex;align-items:center;justify-content:center;flex:none"><div class="breath" style="width:44px;height:44px;border-radius:50%;background:#E2B25A;opacity:.8;animation-duration:11s"></div></div>
+<div style="display:flex;flex-direction:column;gap:2px">
+<span style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#A9B1C2">Next transition</span>
+<span style="font-size:16px;font-weight:600">Leave by 10:41 for the 11:30</span>
+<span style="font-size:13px;color:#A9B1C2">Wrap-up alarm at 10:21. Keys, wallet, phone, bag.</span>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#A9B1C2">Top three</span>
+<sc-for list="{{top}}" as="t" hint-placeholder-count="3">
+<button onClick="{{t.toggle}}" style="display:flex;align-items:center;gap:12px;min-height:48px;padding:0 14px;border-radius:14px;border:1px solid #24314F;background:#121C30;color:#EDE3D1;font-size:15px;text-align:left">
+<span style="width:22px;height:22px;border-radius:50%;border:2px solid {{t.ring}};background:{{t.fill}};flex:none"></span>
+<span style="opacity:{{t.op}}">{{t.label}}</span>
+</button>
+</sc-for>
+</div>
+<button onClick="{{capture}}" style="display:flex;align-items:center;justify-content:center;gap:12px;height:64px;border:0;border-radius:20px;background:#E2B25A;color:#1A1408;font-size:17px;font-weight:600">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0M12 17v5"></path></svg>
+Tell me anything
+</button>
+<sc-if value="{{captured}}" hint-placeholder-val="{{ false }}">
+<p class="fade" style="margin:-6px 0 0;text-align:center;font-size:13px;color:#8FB59A">Captured. New idea parked in your inbox for 72 hours. Back to Portico.</p>
+</sc-if>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+<button onClick="{{goFrozen}}" style="height:52px;border-radius:14px;border:1px solid #3A4868;background:transparent;color:#EDE3D1;font-size:15px">I'm frozen</button>
+<button onClick="{{goBreatheHome}}" style="height:52px;border-radius:14px;border:1px solid #3A4868;background:transparent;color:#EDE3D1;font-size:15px">Breathe</button>
+<button onClick="{{goEvening}}" style="height:52px;border-radius:14px;border:1px solid #3A4868;background:transparent;color:#EDE3D1;font-size:15px">Evening</button>
+</div>
+<div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #1E2A44;padding-top:14px">
+<span style="font-size:13px;color:#A9B1C2">This week: 3 on-time exits. 1 thread closed.</span>
+<button onClick="{{goReveal}}" style="height:44px;border:0;background:transparent;color:#E2B25A;font-size:14px;font-weight:600">Your map</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isFrozen}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="flex:1;display:flex;flex-direction:column;gap:18px;padding:36px 24px 24px">
+<button onClick="{{goHome}}" style="align-self:flex-start;height:44px;border:0;background:transparent;color:#A9B1C2;font-size:15px;padding:0">Back</button>
+<h2 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:28px;line-height:1.2">That's OK. One question.</h2>
+<p style="margin:0;font-size:17px">Which thread feels heaviest right now?</p>
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{heavyOpts}}" as="h" hint-placeholder-count="3">
+<button onClick="{{h.pick}}" style="height:56px;border-radius:16px;border:1px solid {{h.border}};background:{{h.bg}};color:#EDE3D1;font-size:16px;text-align:left;padding:0 18px">{{h.label}}</button>
+</sc-for>
+</div>
+<sc-if value="{{hasHeavy}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="background:#16213A;border:1px solid #24314F;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:8px">
+<span style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#E2B25A">Your 2-minute first step</span>
+<p style="margin:0;font-family:Fraunces,serif;font-size:21px;line-height:1.3">{{heavyStep}}</p>
+<p style="margin:0;font-size:13px;color:#A9B1C2">Only this step. Stop after 2 minutes if you want.</p>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:auto">
+<button onClick="{{goBreatheFrozen}}" style="height:56px;border-radius:16px;border:1px solid #3A4868;background:transparent;color:#EDE3D1;font-size:15px">Breathe 90 s first</button>
+<button onClick="{{goTimer}}" style="height:56px;border:0;border-radius:16px;background:#E2B25A;color:#1A1408;font-size:16px;font-weight:600">Start 2 minutes</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isTimer}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px">
+<p style="margin:0;color:#A9B1C2;font-size:14px;text-align:center">Focus. I'm here with you.</p>
+<div style="width:220px;height:220px;border-radius:50%;border:2px solid #E2B25A;display:flex;align-items:center;justify-content:center">
+<span style="font-family:Fraunces,serif;font-size:56px">{{timerText}}</span>
+</div>
+<p style="margin:0;font-family:Fraunces,serif;font-size:20px;text-align:center;line-height:1.35">{{heavyStep}}</p>
+<button onClick="{{finishTimer}}" style="width:100%;height:56px;border:0;border-radius:16px;background:#8FB59A;color:#0E1626;font-size:17px;font-weight:600">I started. Done.</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isBreathe}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:24px;padding:36px 24px 24px">
+<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+<sc-for list="{{patterns}}" as="p" hint-placeholder-count="4">
+<button onClick="{{p.pick}}" style="height:44px;padding:0 14px;border-radius:999px;border:1px solid {{p.border}};background:{{p.bg}};color:{{p.color}};font-size:14px">{{p.label}}</button>
+</sc-for>
+</div>
+<div style="flex:1;display:flex;align-items:center;justify-content:center">
+<div style="width:280px;height:280px;border-radius:50%;border:1px solid #2A3756;display:flex;align-items:center;justify-content:center">
+<div class="breath" style="width:260px;height:260px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#B9D3C0,#6E9A7B 60%,#3E5E49);opacity:.85;animation-duration:{{breathDur}}s"></div>
+</div>
+</div>
+<p style="margin:0;text-align:center;font-size:16px;line-height:1.5;color:#EDE3D1">{{breathCue}}</p>
+<button onClick="{{endBreathe}}" style="width:100%;height:56px;border:0;border-radius:16px;background:#E2B25A;color:#1A1408;font-size:17px;font-weight:600">Done</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isEvening}}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="flex:1;display:flex;flex-direction:column;gap:20px;padding:36px 24px 24px">
+<button onClick="{{goHome}}" style="align-self:flex-start;height:44px;border:0;background:transparent;color:#A9B1C2;font-size:15px;padding:0">Back</button>
+
+<sc-if value="{{evPrompt}}" hint-placeholder-val="{{ true }}">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center">
+<p style="margin:0;color:#A9B1C2;font-size:14px">Evening review. 60 seconds.</p>
+<h2 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:32px;line-height:1.25">Rose, thorn, bud,<br>biggest win. Go.</h2>
+<button onClick="{{startRec}}" aria-label="Record voice note" style="width:120px;height:120px;border-radius:50%;border:0;background:#E2B25A;color:#1A1408;display:flex;align-items:center;justify-content:center">
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0M12 17v5"></path></svg>
+</button>
+<button onClick="{{skipEvening}}" style="height:44px;border:0;background:transparent;color:#A9B1C2;font-size:15px">Rough day, skip</button>
+</div>
+</sc-if>
+
+<sc-if value="{{evRec}}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center">
+<p style="margin:0;color:#E2B25A;font-size:14px">Listening. Tap to stop.</p>
+<button onClick="{{stopRec}}" class="rec" aria-label="Stop recording" style="width:120px;height:120px;border-radius:50%;border:0;background:#E2B25A;color:#1A1408;display:flex;align-items:center;justify-content:center">
+<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>
+</button>
+<p style="margin:0;color:#A9B1C2;font-size:15px;line-height:1.5;font-style:italic">"Rose was dinner with the kids, no phones. Thorn, I left late for the three o'clock..."</p>
+</div>
+</sc-if>
+
+<sc-if value="{{evParsed}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:26px">Here is your day.</h2>
+<div style="background:#16213A;border:1px solid #24314F;border-radius:20px;padding:6px 18px">
+<div style="display:flex;gap:14px;padding:12px 0;border-bottom:1px solid #24314F"><span style="width:72px;flex:none;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#E39B4F">Rose</span><span style="font-size:15px">Dinner with the kids, no phones.</span></div>
+<div style="display:flex;gap:14px;padding:12px 0;border-bottom:1px solid #24314F"><span style="width:72px;flex:none;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#C9765E">Thorn</span><span style="font-size:15px">Left late for the 3:00 meeting.</span></div>
+<div style="display:flex;gap:14px;padding:12px 0;border-bottom:1px solid #24314F"><span style="width:72px;flex:none;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8FB59A">Bud</span><span style="font-size:15px">Portico sample report is close.</span></div>
+<div style="display:flex;gap:14px;padding:12px 0"><span style="width:72px;flex:none;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#E2B25A">Win</span><span style="font-size:15px">Shipped the digest fix.</span></div>
+</div>
+<p style="margin:0;font-size:13px;color:#A9B1C2">Third late exit this week. I'll suggest one fix in Sunday's review.</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<button onClick="{{fixField}}" style="height:56px;border-radius:16px;border:1px solid #3A4868;background:transparent;color:#EDE3D1;font-size:15px">Fix one field</button>
+<button onClick="{{confirmEvening}}" style="height:56px;border:0;border-radius:16px;background:#E2B25A;color:#1A1408;font-size:16px;font-weight:600">Looks right</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{evDone}}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center">
+<h2 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:32px;line-height:1.25">Done.<br>Go live your night.</h2>
+<p style="margin:0;color:#A9B1C2;font-size:15px;line-height:1.5">{{doneLine}}</p>
+<button onClick="{{goBreatheEvening}}" style="width:100%;height:56px;border-radius:16px;border:1px solid #3A4868;background:transparent;color:#EDE3D1;font-size:16px">Wind down: 5-minute settle</button>
+<button onClick="{{goHome}}" style="height:44px;border:0;background:transparent;color:#A9B1C2;font-size:15px">Close</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { screen: 'arrive', bi: 0, ti: 0, rated: {}, rescued: {}, champ: null, queue: [], pos: 1, out: [], ranking: [], di: 0, dq: 0, answers: {}, spoke: false, top: [false, false, false], captured: false, heavy: null, ev: 'prompt', skipped: false, pattern: 'coherent', breathFrom: 'home', revealFromHome: false, sevenShown: false };
+  }
+  go(s, extra) { this.setState(Object.assign({ screen: s, captured: false }, extra || {})); }
+  threads() {
+    const T = (name, domain, seen, what, last, next) => ({ name, domain, seen: 'Last noted ' + seen, what, last, next });
+    return [
+      T('LCS research outputs', 'LCS', 'Nov 29', 'Pitches, notes, infographics and the research portal at research.levincap.com.', 'An active output stream.', 'pick the next note to publish'),
+      T('Levy', 'LCS', 'Oct 28', 'An AI buy-side sales trader for LCS. It has a voice layer and reads research notes from Outlook.', 'Voice layer and note ingestion were in progress.', 'run one live test with the trading desk'),
+      T('The Desk', 'LCS', 'Nov 2', 'The daily overnight briefing system for John.', 'Running as The Desk / Overnight Briefing.', 'check one week of briefings for quality'),
+      T('Stock & Theme Digest', 'LCS', 'Nov 23', 'A scheduled morning research digest that feeds the morning meetings.', 'Timing and content were being tuned.', 'review one week of digests'),
+      T('LCS operations automation', 'LCS', 'Oct 9', 'Automation for billing, client letters, earnings research and portfolio intelligence.', 'Several automations in progress.', 'pick the one automation to finish first'),
+      T('LCS / HCM combination', 'LCS', 'Aug 19', 'Deal structure for a combination of LCS and Hilton Capital Management.', 'Term sheet drafts were under review.', 'list the open term sheet points'),
+      T('MarineMax position', 'LCS', 'Aug 14', 'The LCS activist position in MarineMax (HZO): strategic review and takeout.', 'A Blackstone / Safe Harbor takeout was the live path.', 'write the current status in one paragraph'),
+      T('Portico', 'Cafecito AI', 'Nov 2', 'A white-label monthly research service for small RIAs. They put their name on research you produce.', 'You called it Cafecito’s strongest near-term path to recurring revenue.', 'ship one sample report to a target RIA'),
+      T('FraudShield', 'Cafecito AI', 'Oct 1', 'Detects fraud when a vendor asks to change its bank details for payment.', 'Big Cart was the first design-partner target.', 'book a call with the design partner'),
+      T('Idea Lab', 'Cafecito AI', 'Oct 27', 'Your founder ideation system, app plus skill, at ideate.cafecito-ai.com.', 'Deploying. First used with Alberto.', 'run one more founder session'),
+      T('Aria', 'Cafecito AI', 'Dec 3', 'A live AI leasing phone line. It uses Entrata for live pricing.', 'Live, and updated this week.', 'review last week’s calls'),
+      T('Cafecito client builds', 'Cafecito AI', 'Oct 31', 'Active client builds and their contacts.', 'Several builds open.', 'list each client’s next deliverable'),
+      T('Goler Media OS', 'Cafecito AI', 'Aug 19', 'An AI agency platform built for Dave Goler.', 'Built for a client.', 'confirm what Dave still needs'),
+      T('INTERCEPTOR', 'Cafecito AI', 'Aug 19', 'A Florida personal-injury lead generation pipeline.', 'A Cafecito build.', 'decide if it has a buyer'),
+      T('Eviction platform', 'Cafecito AI', 'Jul 15', 'Florida eviction case management: counties, pricing, design partners.', 'Gated on legal counsel.', 'decide if the counsel gate is worth clearing'),
+      T('Foundry AI Law', 'Cafecito AI', 'Aug 19', 'A legal platform with a Florida attorney partner.', 'Dormant. A quarterly review was due around October.', 'do the quarterly review'),
+      T('Zenith', 'Cafecito AI', 'Aug 5', 'A working capital finance firm. A prospective Cafecito client.', 'Proposal and advisory path in play.', 'check if the proposal got a reply'),
+      T('Ode pitch', 'Cafecito AI', 'Aug 19', 'A pitch for Ode with Anthropic to acquire Cafecito AI as its Miami office.', 'Talks with the CEO and his chief of staff.', 'draft a short update'),
+      T('Cintas / UniFirst assets', 'Cafecito AI', 'Oct 6', 'An idea to bid on Miami-area assets divested in the Cintas / UniFirst merger.', 'Tied to the earlier Cafecito pitch to Cintas.', 'check if the divestiture list is public'),
+      T('Physical AI for waste', 'Cafecito AI', 'Oct 27', 'Sensors plus measurement AI to cut waste, aimed at government-funded markets.', 'Idea stage.', 'name one first customer type'),
+      T('Miami SMB websites', 'Cafecito AI', 'Aug 19', 'Eyal’s business: websites for small Miami storefronts with no web presence.', 'Eyal leads it.', 'ask Eyal for his numbers'),
+      T('Mahj Society', 'Joy + Revenue', 'Oct 28', 'An American Mah Jongg apparel and accessory brand. A site plus an Etsy shop.', 'Fulfillment partners and price floors were set.', 'review last month’s Etsy sales'),
+      T('Hyperlocal hats', 'Joy + Revenue', 'Oct 28', 'Miami neighborhood hats. AI designs, Printful fulfillment, WhatsApp and Instagram ads.', 'Renamed from Subcity Series. Ads were next.', 'run one small WhatsApp ad test'),
+      T('Ratlinks', 'Joy + Revenue', 'Dec 1', 'Your Substack newsletter and its sister publication, Smile & Nod.', 'Active this week.', 'schedule the next issue'),
+      T('KDP ads', 'Joy + Revenue', 'Nov 24', 'Amazon ads for your Kindle Direct Publishing titles, like the GameMaster scorebooks.', 'Break-even economics under review.', 'check ad spend against break-even'),
+      T('Nostalogic', 'Joy + Revenue', 'Aug 19', 'Scores dormant TV and film properties on how likely a nostalgia revival is.', 'In August you moved it from dormant to “finalize.”', 'write the finalize checklist'),
+      T('Family TV block', 'Joy + Revenue', 'Sep 23', 'Revive the TGIF / SNICK-style family sitcom block as a product and brand.', 'Concept plus ratlinks.com/tv.', 'write the one-page concept'),
+      T('The Fork', 'Joy + Revenue', 'Oct 31', 'An interactive thought experiment on AI’s next 18 months.', 'Video and audio versions were planned.', 'record the audio version'),
+      T('BetWaggle', 'Joy + Revenue', 'Jul 15', 'A golf scoring product and pro-shop scorecards.', 'No recent activity noted.', 'decide: keep or park'),
+      T('Local retail concept', 'Joy + Revenue', 'Nov 12', 'Lease a small space in Aventura. Build a concept that scales to 5 locations.', 'You shared the concept with Jaime.', 'visit the space'),
+      T('Golf club tracker', 'Joy + Revenue', 'Oct 21', 'An Arccos-style tracker from white-label grip-end tags.', 'Exploring hardware.', 'order one sample tag'),
+      T('New venture search', 'Joy + Revenue', 'Nov 10', 'A search for a new, mostly agent-run business.', 'Target and time limits were set.', 'score the top 3 ideas'),
+      T('Physics course', 'Personal', 'Oct 28', 'Your physics self-study, plus a course site at physics.cafecito-ai.com.', 'The course site build was in progress.', 'finish the next lesson page'),
+      T('Erdős 359', 'Personal', 'Nov 30', 'An effort to prove part (i) of Erdős Problem 359 with iterated AI runs.', 'Runs in progress.', 'run the next iteration'),
+      T('Reachy robot', 'Personal', 'Nov 12', 'A Reachy Mini robot body for an AI brain you already built. A home sidekick.', 'The brain is mostly done. The body and use case are open.', 'pick the sidekick use case'),
+      T('Ryan’s arcade', 'Personal', 'Aug 19', 'A game arcade site you build for your son.', 'Built for Ryan.', 'ask Ryan which game is next'),
+      T('Anthropic Fellows', 'Personal', 'Sep 12', 'Your application to the Anthropic Fellows Program, Economics & Policy.', 'Application and writing sample.', 'check the application status')
+    ];
+  }
+  renderVals() {
+    const st = this.state;
+    const threads = this.threads();
+    const N = threads.length;
+    const colors = { alive: '#8FB59A', stuck: '#E39B4F', parked: '#7C8799', dead: '#C9765E', unsure: '#B9A8DA' };
+    const labelsS = { alive: 'Alive', stuck: 'Stuck', parked: 'Parked', dead: 'Dead', unsure: 'Not sure' };
+    const beliefs = [
+      { tag: 'We know', text: 'You lead LCS and run Cafecito AI. Your target split is 60 / 25 / 15.', src: 'You told me this.' },
+      { tag: 'We know', text: 'Leaving the house and travel days are your hardest transitions.', src: 'You told me this.' },
+      { tag: 'We know', text: 'Streaks kept you in apps after the benefit stopped.', src: 'You said: 650 days on Brilliant, 700 on Duolingo.' },
+      { tag: 'We know', text: 'Many Claude Code projects got lost or messy on your Mac. Restarts were slow.', src: 'You told me this. First Uncover will find them.' },
+      { tag: 'I think', text: 'You build a strong V1, then move to a new idea before you ship it.', src: 'My guess, from earlier reviews. Correct me.' },
+      { tag: 'I think', text: 'Your threads stall at the ship stage, not the build stage.', src: 'My guess. The deep dive tests it.' }
+    ];
+    const chapMap = { arrive: ['Arrive', 4], beliefs: ['What we know', 12], sweep: ['Sweep', 20 + Math.round(30 * st.ti / N)], cull: ['Let go', 52], reveal: ['Your map', 58], tourney: ['Rank', 60 + Math.round(15 * st.pos / Math.max(st.queue.length, 1))], ranked: ['Rank', 76], deep: ['Go deep', 78 + Math.round(20 * st.di / Math.max(st.ranking.length, 1))], seven: ['Go deep', 90] };
+    const onbScreens = Object.keys(chapMap);
+    const isOnb = onbScreens.indexOf(st.screen) >= 0 && !(st.screen === 'reveal' && st.revealFromHome);
+    const chap = chapMap[st.screen] || ['', 0];
+    const b = beliefs[Math.min(st.bi, beliefs.length - 1)];
+    const isGuess = b.tag === 'I think';
+    const nextBelief = () => { if (st.bi + 1 >= beliefs.length) this.go('sweep'); else this.setState({ bi: st.bi + 1 }); };
+    const th = threads[Math.min(st.ti, N - 1)];
+    const finishSweep = (r) => this.setState({ rated: r, screen: 'cull', rescued: {} });
+    const rate = (k) => () => { const r = Object.assign({}, st.rated); r[st.ti] = k; if (st.ti + 1 >= N) finishSweep(r); else this.setState({ rated: r, ti: st.ti + 1 }); };
+    const demoPattern = ['alive', 'stuck', 'parked', 'dead', 'stuck', 'alive', 'unsure', 'parked', 'alive', 'dead'];
+    const demoFill = () => { const r = Object.assign({}, st.rated); for (let i = 0; i < N; i++) if (!r[i]) r[i] = demoPattern[i % demoPattern.length]; finishSweep(r); };
+
+    const statusOf = (i) => (st.rated[i] === 'dead' && st.rescued[i]) ? 'stuck' : st.rated[i];
+    const deadIdx = Object.keys(st.rated).map(Number).filter((i) => st.rated[i] === 'dead');
+    const nRemove = deadIdx.filter((i) => !st.rescued[i]).length;
+    const deadList = deadIdx.map((i) => { const keep = !!st.rescued[i]; return { name: threads[i].name, border: keep ? '#8FB59A' : '#4A3A36', bg: keep ? '#1C2E25' : '#21191A', color: keep ? '#8FB59A' : '#C9765E', deco: keep ? 'none' : 'line-through', toggle: () => { const rs = Object.assign({}, st.rescued); rs[i] = !rs[i]; this.setState({ rescued: rs }); } }; });
+    const survivors = () => { const out = []; for (let i = 0; i < N; i++) { const s = statusOf(i); if (s === 'alive' || s === 'stuck' || s === 'unsure') out.push(i); } return out; };
+    const startTourney = () => { const q = survivors(); if (q.length < 2) { this.go('ranked', { ranking: q }); return; } this.go('tourney', { queue: q, champ: q[0], pos: 1, out: [], wins: {} }); };
+
+    const dots = []; const labels = [];
+    for (let i = 0; i < N; i++) {
+      const a = i * 2.39996; const rr = 28 + 138 * Math.sqrt((i + 0.5) / N);
+      const x = 171 + rr * Math.cos(a); const y = 171 + rr * Math.sin(a);
+      const removed = st.rated[i] === 'dead' && !st.rescued[i] && onbScreens.indexOf(st.screen) >= 0 && st.screen !== 'cull';
+      const k = statusOf(i);
+      const s = !k ? 7 : removed ? 5 : k === 'stuck' ? 17 : k === 'alive' ? 15 : 10;
+      dots.push({ x: Math.round(x - s / 2), y: Math.round(y - s / 2), s, c: k ? colors[k] : '#3A4660', o: removed ? 0.25 : 1, d: (i % 7) * 0.5 });
+      if (k === 'stuck' && labels.length < 7) labels.push({ name: threads[i].name, x: Math.round(Math.min(x + s / 2 + 4, 250)), y: Math.round(y - 7) });
+    }
+    const cnt = (k) => Object.keys(st.rated).filter((i) => statusOf(i) === k).length;
+    const rated = Object.keys(st.rated).length;
+    const insight = rated ? 'All ' + rated + ' threads swept: ' + cnt('alive') + ' alive, ' + cnt('stuck') + ' stuck, ' + cnt('parked') + ' parked, ' + cnt('unsure') + ' not sure. ' + nRemove + ' let go. Next: rank the live ones head to head.' : 'Sweep your threads to light up the map.';
+
+    const q = st.queue; const ch = st.champ; const chal = q[st.pos];
+    const wins = st.wins || {};
+    const tdone = (order) => this.go('ranked', { ranking: order });
+    const pick = (winner, loser) => () => {
+      const w = Object.assign({}, wins); w[winner] = (w[winner] || 0) + 1;
+      const out = st.out.concat([loser]);
+      if (st.pos + 1 >= q.length) tdone([winner].concat(out.slice().reverse()));
+      else this.setState({ champ: winner, pos: st.pos + 1, out, wins: w });
+    };
+    const demoRank = () => { const rest = q.slice(st.pos); const pri = (i) => (statusOf(i) === 'alive' ? 0 : statusOf(i) === 'stuck' ? 1 : 2); const all = [ch].concat(rest).concat(st.out.slice().reverse()); all.sort((x, y) => pri(x) - pri(y)); tdone(all); };
+    const card = (i, p) => { if (i == null) return {}; const t = threads[i]; const s = statusOf(i); const o = {}; o[p + 'Name'] = t.name; o[p + 'Domain'] = t.domain; o[p + 'What'] = t.what; o[p + 'Status'] = labelsS[s] || ''; o[p + 'Color'] = colors[s] || '#A9B1C2'; return o; };
+
+    const rankList = st.ranking.map((i, n) => ({ n: n + 1, name: threads[i].name, c: colors[statusOf(i)], bg: n < 7 ? '#16213A' : 'transparent' }));
+    const di = st.ranking[Math.min(st.di, Math.max(st.ranking.length - 1, 0))];
+    const dt = di != null ? threads[di] : threads[0];
+    const Q = [
+      { k: 'Decide', q: 'Do you want to take the next step?', hint: 'Honest answer. Not now is fine.', opts: ['Yes', 'Not now. Park it.', 'No. Let it go.'] },
+      { k: 'Next step', q: 'What is the next step?', hint: 'My guess is first. Tap it, or say your own.', opts: ['My guess: ' + dt.next + '.', 'Something else. I will say it.'] },
+      { k: 'Why', q: 'Why take it?', hint: 'Pick the real reason, not the right one.', opts: ['Revenue', 'It moves LCS forward', 'I learn from it', 'It is fun', 'I owe it to someone', 'It proves a bigger idea'] },
+      { k: 'Goal', q: 'What does done look like?', hint: 'One clear finish line.', opts: ['First paying customer', 'A V1 people actually use', 'A finished thing I am proud of', 'Close it out cleanly'] },
+      { k: 'Blockers', q: 'What is in the way?', hint: 'Pick the closest one. You can say more.', opts: ['The next step is unclear', 'I am waiting on someone', 'It got boring after it stopped being new', 'I fear it is not good enough', 'It is too big', 'No time this month'] },
+      { k: 'Where it lives', q: 'Where does the work live?', hint: 'So you can restart in one click. I will build a restart kit.', opts: ['A Claude Code folder on my Mac', 'A GitHub repo', 'A claude.ai chat or artifact', 'Not sure. Help me find it.'] },
+      { k: 'Anything else', q: 'Anything else I should know?', hint: 'Feelings, history, people involved. Say it, or skip.', opts: ['That is everything for now'] }
+    ];
+    const qi = Math.min(st.dq, Q.length - 1);
+    const nextDeepThread = () => {
+      const nd = st.di + 1;
+      if (nd >= st.ranking.length) { this.go('home', { ev: 'prompt' }); return; }
+      if (nd === 7 && !st.sevenShown) { this.go('seven', { di: nd, dq: 0, spoke: false, sevenShown: true }); return; }
+      this.setState({ di: nd, dq: 0, spoke: false });
+    };
+    const answer = (label) => () => {
+      const a = Object.assign({}, st.answers); const arr = (a[di] || []).slice(); arr[qi] = label; a[di] = arr;
+      if (qi === 0 && label !== 'Yes') { this.setState({ answers: a }); nextDeepThread(); return; }
+      if (qi + 1 >= Q.length) { this.setState({ answers: a }); nextDeepThread(); } else this.setState({ answers: a, dq: qi + 1, spoke: false });
+    };
+
+    const topLabels = ['Portico: write slide one title', 'Reply to Levy test results', 'Walk 20 minutes'];
+    const top = topLabels.map((label, i) => ({ label, ring: st.top[i] ? '#8FB59A' : '#3A4868', fill: st.top[i] ? '#8FB59A' : 'transparent', op: st.top[i] ? 0.55 : 1, toggle: () => { const t = st.top.slice(); t[i] = !t[i]; this.setState({ top: t }); } }));
+    const steps = { Portico: 'Open the Portico folder. Type the title of slide one.', Levy: 'Open the Levy repo. Read the last line of STATUS.md.', FraudShield: 'Write one sentence: who is the first buyer?' };
+    const heavyOpts = ['Portico', 'Levy', 'FraudShield'].map((label) => ({ label, border: st.heavy === label ? '#E2B25A' : '#3A4868', bg: st.heavy === label ? '#2A2418' : 'transparent', pick: () => this.setState({ heavy: label }) }));
+    const pats = { box: ['Box', 16, 'Box breath. In 4, hold 4, out 4, hold 4.'], c478: ['4-7-8', 19, 'In for 4. Hold for 7. Out slowly for 8.'], sigh: ['Sigh', 8, 'Two short breaths in through the nose. One long breath out.'], coherent: ['Coherent', 11, 'In for 5.5 seconds. Out for 5.5 seconds.'] };
+    const patterns = Object.keys(pats).map((k) => ({ label: pats[k][0], border: st.pattern === k ? '#E2B25A' : '#3A4868', bg: st.pattern === k ? '#E2B25A' : 'transparent', color: st.pattern === k ? '#1A1408' : '#EDE3D1', pick: () => this.setState({ pattern: k }) }));
+    const breathe = (from, p) => () => this.go('breathe', { breathFrom: from, pattern: p });
+
+    return Object.assign({
+      isOnboarding: isOnb, chapterLabel: chap[0], progressPct: chap[1],
+      isArrive: st.screen === 'arrive', isBeliefs: st.screen === 'beliefs', isSweep: st.screen === 'sweep', isCull: st.screen === 'cull', isReveal: st.screen === 'reveal',
+      isTourney: st.screen === 'tourney', isRanked: st.screen === 'ranked', isDeep: st.screen === 'deep', isSeven: st.screen === 'seven',
+      isHome: st.screen === 'home', isFrozen: st.screen === 'frozen', isTimer: st.screen === 'timer', isBreathe: st.screen === 'breathe', isEvening: st.screen === 'evening',
+      goBeliefs: () => this.go('beliefs'),
+      beliefNum: st.bi + 1, beliefTotal: beliefs.length, beliefTag: b.tag, beliefText: b.text, beliefSource: b.src,
+      beliefTagBg: isGuess ? '#2A2418' : '#1C2E25', beliefTagColor: isGuess ? '#E2B25A' : '#8FB59A',
+      answerYes: nextBelief, answerNq: nextBelief, answerNo: nextBelief,
+      threadNum: st.ti + 1, threadTotal: N, sweepPct: Math.round(100 * st.ti / N), threadName: th.name, threadDomain: th.domain, threadSeen: th.seen, threadWhat: th.what, threadLast: th.last,
+      rateAlive: rate('alive'), rateStuck: rate('stuck'), rateParked: rate('parked'), rateDead: rate('dead'), rateUnsure: rate('unsure'), demoFill,
+      cullTitle: deadIdx.length ? 'You marked ' + deadIdx.length + ' threads dead.' : 'No dead threads.',
+      cullSummary: nRemove ? nRemove + ' threads will close. Each one keeps its history, so nothing is lost.' : 'Nothing to close. Every thread stays.',
+      cullBtn: nRemove ? 'Let ' + nRemove + ' go and continue' : 'Continue', deadList,
+      confirmCull: () => this.go('reveal', { revealFromHome: false }),
+      dots, labels, insight,
+      revealBtn: st.revealFromHome ? 'Back home' : 'Rank what is left',
+      revealNext: st.revealFromHome ? () => this.go('home') : startTourney,
+      matchNum: st.pos, matchTotal: Math.max(q.length - 1, 1),
+      aStreak: wins[ch] ? 'Won ' + wins[ch] + ' in a row' : '',
+      pickA: pick(ch, chal), pickB: pick(chal, ch), demoRank,
+      rankList, startDeep: () => this.go('deep', { di: 0, dq: 0, spoke: false }),
+      deepRank: st.di + 1, deepName: dt.name, deepStatus: labelsS[statusOf(di)] || '', deepColor: colors[statusOf(di)] || '#A9B1C2',
+      depthDots: Q.map((_, i) => ({ c: i <= qi ? '#E2B25A' : '#24314F' })),
+      deepKicker: Q[qi].k + ' · ' + (qi + 1) + ' of ' + Q.length, deepQ: Q[qi].q, deepHint: Q[qi].hint,
+      deepOpts: Q[qi].opts.map((label) => ({ label, pick: answer(label) })),
+      sayMore: () => this.setState({ spoke: true }), sayMoreLabel: st.spoke ? 'Got it. 0:18 saved' : 'Say more',
+      pauseDeep: () => this.go('home'), keepDeep: () => this.go('deep'),
+      goHome: () => this.go('home', { ev: 'prompt', heavy: null }),
+      goReveal: () => this.go('reveal', { revealFromHome: true }),
+      top, captured: st.captured, capture: () => this.setState({ captured: true }),
+      goFrozen: () => this.go('frozen', { heavy: null }), goEvening: () => this.go('evening', { ev: 'prompt' }),
+      goBreatheHome: breathe('home', 'coherent'), goBreatheFrozen: breathe('frozen', 'sigh'), goBreatheEvening: breathe('home', 'c478'),
+      heavyOpts, hasHeavy: !!st.heavy, heavyStep: st.heavy ? steps[st.heavy] : '',
+      goTimer: () => this.go('timer'), timerText: '2:00', finishTimer: () => this.go('home'),
+      patterns, breathDur: pats[st.pattern][1], breathCue: pats[st.pattern][2],
+      endBreathe: () => this.go(st.breathFrom),
+      evPrompt: st.ev === 'prompt', evRec: st.ev === 'rec', evParsed: st.ev === 'parsed', evDone: st.ev === 'done',
+      startRec: () => this.setState({ ev: 'rec' }), stopRec: () => this.setState({ ev: 'parsed' }),
+      fixField: () => this.setState({ ev: 'rec' }),
+      confirmEvening: () => this.setState({ ev: 'done', skipped: false }),
+      skipEvening: () => this.setState({ ev: 'done', skipped: true }),
+      doneLine: st.skipped ? 'Rough day noted. No follow-up tonight. Tomorrow is a new day.' : 'Your win is on your Wins Wall. Tomorrow starts with: Portico slide one.'
+    }, card(ch, 'a'), card(chal, 'b'));
+  }
+}
+</script>
+</body>
+</html>
