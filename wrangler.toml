@@ -5,13 +5,17 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
-# The PWA is served from the same Worker, so Cloudflare Access protects pages and API together.
-# /api/* and /health always run the Worker code first.
+# Front end: web/public is served as static assets on the same origin (Access covers pages and API).
+# /api/* and /health always run the Worker code first. Unknown paths get the app shell (index.html).
 [assets]
-directory = "web/public"
+directory = "./web/public"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*", "/health"]
+
+# Bundle web/src/pages/*.ts into web/public/js before dev and deploy.
+[build]
+command = "npm run build:web"
 
 [vars]
 ENVIRONMENT = "local"

@@ -4,6 +4,7 @@ import { budgetCap, BUDGET_STOP_FRACTION } from "./llm";
 import { monthToDateCost } from "./runlog";
 import { syncRepos } from "./repos";
 import { matchUnmatchedRepos } from "./repoMatch";
+import { handleCalm } from "./calm";
 import type { Env } from "./env";
 import { act, BadRequest, getState } from "./onboarding";
 
@@ -22,7 +23,13 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   const access = await verifyAccess(request, env);
   if (!access.ok) return json({ error: "unauthorized", reason: access.reason }, 401);
 
+  if (url.pathname.startsWith("/api/calm/")) {
+    const calm = await handleCalm(request, env, url);
+    if (calm) return calm;
+  }
+
   if (request.method === "POST") return handlePost(request, env, url);
+
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
 
   switch (url.pathname) {
