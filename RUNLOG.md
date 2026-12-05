@@ -183,3 +183,11 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E13 live.
 **Cost.** App API spend: $0.
 **Needs Evan.** No new items. C (calendar links) still open.
+
+## 2026-12-05 (build/loop, hourly-loop 23:10 to 23:35 UTC)
+**Did.** No unclaimed M1 build work (all 10 ticked; M2 items 1 to 4 also done). Feedback list through the Cloudflare D1 connector (`app_feedback`): 0 rows. Improve loop on Restart kits: "Where was I?" listed about 30 threads by rank, so the one he touched last could sit at the bottom. 3 new guard checks in `scripts/restart-check.mjs` failed at baseline.
+**Experiments.** E14 kept: everything outside the focus 3 is newest first ("Everything else, latest first"), with "Today" / "N days ago" under Ready or Add. Reverted: none.
+**Metrics.** gates 16/16 pass. Vitest 327/327. Typecheck and check:gen clean. flow-check 82/82. Restart check 16/16. 0 console errors. Home 15 s, morning 4 s, evening 29 s timed runs (limit 60). app.js 118.6 KB minified (+0.22%).
+**Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E14 live.
+**Cost.** App API spend: $0.
+**Needs Evan.** No new items. C (calendar links) still open.

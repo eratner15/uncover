@@ -35,20 +35,20 @@ export async function handleRestart(request: Request, env: Env, url: URL, deps: 
   try {
     if (request.method === "GET" && id === null) {
       const { results } = await env.DB.prepare(
-        `SELECT t.id, t.name, t.domain, t.status, t.next_step, t.focus_slot, t.lives_in,
+        `SELECT t.id, t.name, t.domain, t.status, t.next_step, t.focus_slot, t.lives_in, t.last_activity_at,
                 k.folder, k.repo_url, k.chat_url, k.last_restart_at,
                 (SELECT html_url FROM repos r WHERE r.thread_id = t.id AND r.is_archived = 0 ORDER BY r.pushed_at DESC LIMIT 1) AS matched_repo
          FROM threads t LEFT JOIN restart_kits k ON k.thread_id = t.id
          WHERE t.${OPEN} AND t.domain != 'Self'
-         ORDER BY t.focus_slot IS NULL, t.focus_slot, t.rank_position IS NULL, t.rank_position, t.name`).all<{
-        id: number; name: string; domain: string; status: string; next_step: string | null; focus_slot: number | null; lives_in: string | null;
+         ORDER BY t.focus_slot IS NULL, t.focus_slot, t.last_activity_at IS NULL, t.last_activity_at DESC, t.rank_position IS NULL, t.rank_position, t.name`).all<{
+        id: number; name: string; domain: string; status: string; next_step: string | null; focus_slot: number | null; lives_in: string | null; last_activity_at: string | null;
         folder: string | null; repo_url: string | null; chat_url: string | null; last_restart_at: string | null; matched_repo: string | null }>();
       return json({
         threads: results.map((t) => ({
           id: t.id, name: t.name, domain: t.domain, status: t.status, next_step: t.next_step, focus_slot: t.focus_slot,
           ready: !!(t.folder || t.repo_url || t.matched_repo),
           where: t.folder ? "folder" : t.repo_url || t.matched_repo ? "repo" : t.chat_url ? "chat" : null,
-          last_restart_at: t.last_restart_at,
+          last_restart_at: t.last_restart_at, last_activity_at: t.last_activity_at,
         })),
       });
     }

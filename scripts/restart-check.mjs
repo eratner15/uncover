@@ -73,6 +73,27 @@ await page.getByRole("button", { name: "Start a focus session on this" }).click(
 await page.waitForFunction(() => location.hash.startsWith("#focus/start/"));
 check("start focus opens the focus start for this thread", (await page.evaluate(() => location.hash)) === `#focus/start/${first.id}`);
 
+// E14: "Where was I?" lists everything outside the focus 3 by last activity, newest first.
+const others = list.threads.filter((t) => !t.focus_slot);
+const last = others[others.length - 1];
+await page.evaluate((id) => fetch(`/api/restart/${id}/restarted`, { method: "POST" }), last.id);
+const relist = await page.evaluate(() => fetch("/api/restart").then((r) => r.json()));
+const reothers = relist.threads.filter((t) => !t.focus_slot);
+check("latest activity comes first outside the focus 3", reothers[0]?.id === last.id, `${reothers[0]?.name} vs ${last.name}`);
+const stamps = reothers.map((t) => t.last_activity_at ?? "");
+check("everything else is newest first", stamps.every((s, i) => i === 0 || s <= stamps[i - 1]), stamps.slice(0, 5).join(","));
+await page.goto(BASE + "/");
+await page.getByText("Today's one thing").waitFor();
+await page.getByRole("button", { name: "Restart a project" }).click();
+await page.getByRole("heading", { name: "Where was I?" }).waitFor();
+await settle();
+const kicker = await page.locator("p.kicker", { hasText: /Everything else|Your threads/ }).innerText();
+const firstRow = await page.locator("p.kicker", { hasText: /Everything else|Your threads/ }).locator("xpath=following-sibling::*[1]").innerText();
+check("first row under the kicker is the latest", firstRow.includes(last.name), firstRow);
+check("row says when it was last touched", /today/i.test(firstRow), firstRow);
+check("no sideways scroll on the reordered list", !(await overflow()));
+console.log(`kicker: ${kicker}`);
+
 check("no page errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `restart-check: ${failed} failed` : "restart-check: all passed");

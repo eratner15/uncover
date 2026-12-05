@@ -313,3 +313,33 @@ on-time exits, threads closed, 2-minute first steps and wins, but not full focus
   Vitest 327/327, gates 16/16 pass (home 13 s, morning 5 s, evening 29 s), 0 console errors.
   app.js 118,368 B (unchanged: server-only change).
 - **Verdict.** KEEP.
+
+## Baseline 2026-12-05 23:15 UTC (hourly-loop)
+
+| Metric | Value |
+|---|---|
+| Vitest | 327/327 pass |
+| Typecheck (Worker + web), check:gen | clean |
+| `npm run gates` | 16/16 pass (flow-edges 82/82, iphone and every walk-through: 0 console errors) |
+| Home / morning / evening timed runs | 13 s / 5 s / 29 s (limit 60) |
+| First Uncover walk-through | 71 s gate run (sweep code unchanged since E3) |
+| JS bundle (minified) | app.js 118,336 B |
+| Feedback list | Cloudflare D1 connector, `app_feedback`: 0 rows |
+
+Gap found (Restart kits, "Where was I?"): after the focus 3, all other open threads (about 30 after First
+Uncover) were listed by tournament rank. The thread he touched last could be at the bottom, and no row said when
+it was last touched, so "Where was I?" did not answer its own question.
+
+## E14. "Where was I?" lists everything else by last activity, newest first (2026-12-05, hourly-loop)
+- **Hypothesis.** He opens Restart to get back to what he was doing. The latest touched thread on top (and a
+  short "Today", "Yesterday", "5 days ago" under Ready or Add) makes the pick one tap without a scroll or a hunt.
+- **Change.** `src/restart.ts` GET `/api/restart` orders focus slots first, then `last_activity_at` DESC (then
+  rank, then name) and returns `last_activity_at`. `web/src/restart.ts`: kicker "Everything else, latest first";
+  the age sits in the right column under Ready or Add, so rows do not get taller. 5 guard checks in
+  `scripts/restart-check.mjs` (restart the last thread, it moves to the top, order is newest first, the row says
+  "Today", no sideways scroll).
+- **Metric.** The new restart checks. Guards: gates, flow-check, console errors, timed runs, bundle.
+- **Before.** 3 FAIL ("Miami SMB websites" on top, not the thread just restarted; no age on the row).
+  **After.** 16/16 PASS. gates 16/16 pass (home 15 s, morning 4 s, evening 29 s), flow-check 82/82, Vitest
+  327/327, 0 console errors. Row height unchanged at 390 px. app.js 118,336 to 118,597 B (+0.22%).
+- **Verdict.** KEEP.

@@ -10,7 +10,7 @@ import { suggestsCrisis } from "../../src/shared/crisis";
 export interface RestartHost { show: (el: HTMLElement) => void; feedback: () => HTMLElement }
 
 type Kit = { folder: string | null; repo_url: string | null; chat_url: string | null; run_cmd: string | null; status_note: string | null };
-type Row = { id: number; name: string; domain: string; status: string; next_step: string | null; focus_slot: number | null; ready: boolean; where: string | null; last_restart_at: string | null };
+type Row = { id: number; name: string; domain: string; status: string; next_step: string | null; focus_slot: number | null; ready: boolean; where: string | null; last_restart_at: string | null; last_activity_at: string | null };
 type Detail = {
   thread: { id: number; slug: string; name: string; domain: string; status: string; next_step: string | null; lives_in: string | null; stall_reason: string | null; last_activity_at: string | null };
   kit: Kit; saved: boolean; suggested_repo: boolean; last_restart_at: string | null;
@@ -33,6 +33,7 @@ const ago = (iso: string | null) => {
   const d = Math.floor((Date.now() - Date.parse(iso)) / 86400000);
   return d <= 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`;
 };
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function frame(host: RestartHost, back: string | null, ...children: Array<HTMLElement | null>): HTMLElement {
   return h("div", { class: "app-col" },
@@ -57,7 +58,9 @@ async function list(host: RestartHost): Promise<void> {
     h("span", { style: "display:flex;flex-direction:column;gap:2px;min-width:0" },
       h("span", { style: "font-weight:600;overflow-wrap:anywhere" }, t.focus_slot ? `${t.focus_slot}. ${t.name}` : t.name),
       h("span", { class: "small muted", style: "overflow-wrap:anywhere" }, t.next_step ? `Next: ${t.next_step}` : "No next step yet")),
-    h("span", { class: "small", style: `flex:none;color:${t.ready ? "var(--amber)" : "var(--muted)"}` }, t.ready ? "Ready" : "Add"));
+    h("span", { style: "flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px" },
+      h("span", { class: "small", style: `color:${t.ready ? "var(--amber)" : "var(--muted)"}` }, t.ready ? "Ready" : "Add"),
+      t.last_activity_at ? h("span", { class: "small muted", style: "font-size:12px" }, cap(ago(t.last_activity_at))) : null));
   const focus = threads.filter((t) => t.focus_slot);
   const rest = threads.filter((t) => !t.focus_slot);
   host.show(frame(host, null,
@@ -65,7 +68,7 @@ async function list(host: RestartHost): Promise<void> {
     h("p", { class: "muted" }, "Pick a project. You get the next step and one command to start again."),
     focus.length ? h("p", { class: "kicker amber" }, "Your focus") : null,
     ...focus.map(row),
-    rest.length ? h("p", { class: "kicker" }, focus.length ? "Everything else" : "Your threads") : null,
+    rest.length ? h("p", { class: "kicker" }, focus.length ? "Everything else, latest first" : "Your threads, latest first") : null,
     ...rest.map(row)));
 }
 
