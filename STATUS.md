@@ -1,10 +1,27 @@
 # STATUS
 
-Last updated: 2026-12-06 03:35 UTC (hourly-loop: E18 kept, new axe-core accessibility gate, 0 violations)
+Last updated: 2026-12-06 06:25 UTC (nightly: M2 closed, M3 started)
+
+In progress: M3 item 1 Stall detection v1 (nightly 2026-12-06)
 
 **Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
-## Current milestone: M2 "Daily life" (M1 done 2026-12-05)
+## Current milestone: M3 "Threads and context" (M2 done 2026-12-06: checklist ticked, `npm run gates` 20/20 pass)
+BUILD_LOOP.md section 2: GitHub, STATUS.md, mail metadata, Notion ingest, stall detection, weekly review with Decision Stack triage, playbook, coach notebook, friction review. MASTER_PROMPT.md sections 10.6, 11 and Phases 7 and 8. Weekly review v1 is already done (M2 item 3).
+
+### M3 checklist
+- [ ] 1. Stall detection v1. Daily job and on read: an active thread with no activity for 14 days becomes `stalled` (detector-marked, with a "Stalled" thread event); a detector-marked stall that moves again goes back to `active`. Stall stage (start, middle, finish, ship, sell) as an "I think" guess from his goal answer and work evidence; never overwrites his own blocker answer. Stall Heatmap on Uncover (stage x domain). Unit tests (section 15).
+- [ ] 2. GitHub activity and STATUS.md (section 11.1). For repos matched to a thread: new commits on the default branch become a thread event and count as activity; the repo's STATUS.md first lines fill the restart kit status. Read only. Runs after the daily repo sync. Needs GITHUB_TOKEN to run live (Needs Evan 3); code and tests with a mocked GitHub.
+- [ ] 3. Paste import (section 11.5, "Claude chats: no API"). On a restart kit: paste a STATUS.md or a chat summary. Haiku (or a plain parser without a key) pulls status, next step and blockers; Evan confirms; it saves to the kit, the thread and a thread event. Crisis check first.
+- [ ] 4. Friction review in the weekly review (sections 1.8 and 10.6.4). Flows with a skip rate above 40% for 2 weeks are listed with keep, change or cut. The verdict is stored.
+- [ ] 5. Playbook v1. A kept experiment becomes a playbook rule (Evan confirms the words). Playbook screen in Uncover: rules by category, evidence count, graduate (section 1A.6) or drop. The coach already reads the top rules.
+- [ ] 6. Decision Stack in triage (section 4). In weekly review triage, "Hard call?" opens the 5 layers (STAKES, SIGNAL, VALUES, OPTIONS, COMMIT), one per screen, ends in finish, shrink, park or kill. Decision log.
+- [ ] 7. Connector health on the settings screen (section 11). GitHub, calendars, mail, Notion: status, last success, what it reads and never reads.
+- [ ] 8. Second stall in a row (section 10.6.3: "No thread stays stalled for two reviews in a row"). Triage marks a thread that was already stalled at the last closed review; "later" is not offered.
+- [ ] 9. Mail metadata (section 11.3). Blocked: needs a decision on how to connect Gmail and Outlook (Needs Evan D).
+- [ ] 10. Notion ingest (section 11.4). Blocked: needs a Notion integration token (Needs Evan E).
+
+## Previous milestone: M2 "Daily life" (M1 done 2026-12-05)
 Evan's decisions (2026-12-05): build all four, in this order: 1. Morning launch, 2. Transition coach, 3. Weekly review, 4. Restart kits. Calendar: read both Google and Outlook (read only). Keep uncover.ratlinks.com (preview Worker) as the daily app; no production and no merge to main yet. Push keys (VAPID) set on preview with his approval.
 Calendar decision (technical): read each calendar's private iCal (ICS) feed URL, stored only as the Worker secret `CALENDAR_ICS_URLS` (one URL per line). No OAuth app. Events are fetched per request and never stored in D1 (MASTER_PROMPT rule: calendar metadata for workload context only).
 
