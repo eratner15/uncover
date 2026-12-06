@@ -223,3 +223,5 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E18 live.
 **Cost.** App API spend: $0.
 **Needs Evan.** No new items. C (calendar links) still open. Note: this is the last hourly-loop run before the 04:00 UTC end time.
+
+- 2026-12-06 04:10 UTC hourly loop: past end time, idle
