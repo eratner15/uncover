@@ -207,3 +207,11 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E16 live.
 **Cost.** App API spend: $0.
 **Needs Evan.** No new items. C (calendar links) still open.
+
+## 2026-12-06 (build/loop, hourly-loop 02:10 to 02:35 UTC)
+**Did.** No unclaimed M1 build work (all 10 ticked; M2 items 1 to 4 also done). Feedback list through the Cloudflare D1 connector (`app_feedback`): 0 rows. New measurement: color contrast audit (`scripts/contrast-audit.mjs`, axe-core plus a blend check for text over gradients, 13 routes in dark and light, now a gate step). Dark theme was clean; the light theme had 55 failures.
+**Experiments.** E17 kept: light theme amber #8A5C12 and dark ink on a lighter gold button; settings light accent #8A5C12. Low-contrast text 55 to 0. Reverted: none.
+**Metrics.** gates 18/18 pass. Vitest 327/327. Typecheck and check:gen clean. flow-check 82/82. 0 console errors. 0 small tap targets. Home 13 s, morning 3 s, evening 29 s timed runs (limit 60). app.js 118.7 KB minified (unchanged).
+**Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E17 live.
+**Cost.** App API spend: $0.
+**Needs Evan.** No new items. C (calendar links) still open.

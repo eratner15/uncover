@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 2026-12-06 01:50 UTC (hourly-loop: E16 kept, every tap target 44 x 44 px or more)
+Last updated: 2026-12-06 02:35 UTC (hourly-loop: E17 kept, every text passes WCAG AA contrast in dark and light)
 
 **Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
@@ -35,6 +35,7 @@ Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-i
 - [x] 10. Quality gates (tests, typecheck, Playwright 390 x 844 dark and light to docs/screens/, 60 s timed runs). `npm run gates` (`scripts/gates.sh`) runs typecheck, tests, check:gen and every browser walk-through on fresh local databases (First Uncover, Home, Focus, Reset, flow edges, iPhone, Evening, Map). Home and Evening must finish in 60 s or less (13 s and 27 s on 2026-12-05). `OUT=docs/screens npm run gates` refreshes the committed screenshots. Run it before every deploy.
 
 ### Technical decisions (2026-12-05)
+- Color contrast (hourly-loop, docs/experiments.md E17): all text passes WCAG 2.1 AA (4.5:1, 3:1 for large text) at 390 px in dark and light. Light theme: `--amber` #8A5C12, gold buttons use dark ink #1A1408 on a lighter gold (#D9AA55 to #B9832A); settings light `--accent` #8A5C12. `npm run gates` step `contrast` (`scripts/contrast-audit.mjs`, axe-core `color-contrast` plus its own blend check for text over gradients and translucent layers, 13 routes x 2 themes) fails on any low contrast. Dark theme was already clean.
 - Tap targets (hourly-loop, docs/experiments.md E16): every visible control is at least 44 x 44 CSS px at 390 px. `.btn.text` has `min-width:44px`; focus card buttons are 44 px tall. `npm run gates` step `taps` (`scripts/tap-audit.mjs`, 13 routes) fails on any smaller control. Browser checks set `reducedMotion: "reduce"` so theme switches do not catch a mid-transition color.
 - Card buttons (hourly-loop, docs/experiments.md E15): `.btn` is not a flex box, so inline `justify-content` or `gap` on a `.btn` does nothing. A button whose content is a row (icon or time beside text, text block inside) takes `card-btn` (flex row, centered, 12 x 16 px padding). Used on the Home switch, coach and review cards and the `#transition` list rows. Geometry checks in `scripts/transition-check.mjs`.
 - Restart list order (hourly-loop, docs/experiments.md E14): "Where was I?" shows the focus 3 by slot, then everything else by `last_activity_at` newest first, with "Today" / "Yesterday" / "N days ago" under Ready or Add. Guard checks in `scripts/restart-check.mjs`.

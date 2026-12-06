@@ -408,3 +408,38 @@ Measurement fault found: `scripts/morning-check.mjs` did not set reduced motion,
 - **Before.** 21 small targets. **After.** 0. gates 17/17 pass (home 13 s, morning 4 s, evening 27 s), Vitest
   327/327, 0 console errors. app.js 118,676 to 118,714 B (+0.03%). Home focus card checked by screenshot.
 - **Verdict.** KEEP.
+
+## Baseline 2026-12-06 02:15 UTC (hourly-loop)
+
+| Metric | Value |
+|---|---|
+| Vitest | 327/327 pass |
+| Typecheck (Worker + web), check:gen | clean |
+| `npm run gates` | 17/17 pass (flow-edges 82/82, iphone and every walk-through: 0 console errors) |
+| Home / morning / evening timed runs | 14 s / 3 s / 29 s (limit 60) |
+| First Uncover walk-through | 72 s gate run (sweep code unchanged since E3) |
+| JS bundle (minified) | app.js 118,714 B |
+| Tap targets under 44 x 44 px | 0 |
+| Low-contrast text, WCAG AA (new `scripts/contrast-audit.mjs`, 13 routes x dark and light) | 55 (dark 0, light 55) |
+| Feedback list | Cloudflare D1 connector, `app_feedback`: 0 rows |
+
+Gap found (new contrast audit). axe-core alone passed every app screen but left 8 to 127 text nodes per screen
+"unchecked" (text over the gold gradient, the grain and translucent cards). The audit adds its own check for those:
+blend the solid ancestor backgrounds, and for a gradient fill test every color stop. Dark theme: 0 failures. Light
+theme: 55. Amber text (#B07B22: "Your focus", the focus numbers, "Start", today's one thing, the date, "Ready" on
+Restart, "Tap to talk") was 3.27:1 on the page and 3.39:1 on cards; white text on the light gold buttons ("Continue
+First Uncover", "Launch the day", "Send", "Next", "Read it") was 2.43:1 at the top of the gradient; settings "Home" and
+"Use this phone's time zone" were 3.5:1 and 3.82:1.
+
+## E17. Light theme passes WCAG AA contrast (2026-12-06, hourly-loop)
+- **Hypothesis.** A darker light-theme amber and dark ink on a slightly lighter gold (the same idea as the dark theme,
+  which uses dark ink on gold) clear 4.5:1 everywhere, with no change to the dark theme or layout.
+- **Change.** `web/public/app.css` light theme: `--amber` #B07B22 to #8A5C12 (5.15:1 on the page, 5.71:1 on cards),
+  `--amber-ink` #FFFDF8 to #1A1408, `--gold` #CF9C45/#B9832A/#9E6C1C to #D9AA55/#C99540/#B9832A (worst stop 5.53:1).
+  `web/public/settings.html` light `--accent` #A8741F to #8A5C12. New gate `scripts/contrast-audit.mjs` (step
+  `contrast` in `scripts/gates.sh`), new dev dependency `axe-core`.
+- **Metric.** Low-contrast text nodes. Guards: gates, console errors, timed runs, bundle, tap audit.
+- **Before.** 55. **After.** 0. gates 18/18 pass (home 13 s, morning 3 s, evening 29 s), Vitest 327/327, 0 console
+  errors, 0 small tap targets. app.js 118,714 B (unchanged, CSS only). Light Home checked by screenshot: the gold
+  button reads as before with dark text; amber text is a deeper bronze.
+- **Verdict.** KEEP.
