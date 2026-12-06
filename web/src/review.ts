@@ -7,6 +7,7 @@ import { h } from "./dom";
 import { careCard, type Care } from "./care";
 import { suggestsCrisis } from "../../src/shared/crisis";
 import { frictionLine, type FlowFriction } from "../../src/shared/review";
+import { CATEGORIES, guessCategory, ruleFromExperiment } from "../../src/shared/playbook";
 
 export interface ReviewHost { show: (el: HTMLElement) => void; feedback: () => HTMLElement }
 
@@ -193,16 +194,27 @@ function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
     draw(initial);
     return h("div", { style: "display:flex;flex-direction:column;gap:8px" }, h("p", { class: "kicker" }, label), row);
   };
+  // Keep -> offer the experiment as a playbook rule, in his words.
+  let ruleText = "";
+  try { ruleText = last ? ruleFromExperiment(last.hypothesis) : ""; } catch { ruleText = ""; }
+  let ruleCat: string = guessCategory(ruleText);
+  const ruleInput = h("input", { type: "text", maxlength: "200", "aria-label": "Rule for your playbook", style: "min-height:52px;border-radius:14px;border:1px solid var(--btn-line);background:var(--card-2);color:var(--ink);font:inherit;font-size:16px;padding:0 14px" }) as HTMLInputElement;
+  ruleInput.value = ruleText;
+  const ruleBox = h("div", { hidden: true, style: "display:flex;flex-direction:column;gap:8px" },
+    h("p", { class: "kicker" }, "Add it to your playbook"), ruleInput);
   const flagged = (s.friction ?? []).filter((f) => f.flagged);
   const friction: Record<string, string> = {};
   const finish = h("button", { class: "btn primary" }, "Close the week");
   finish.addEventListener("click", async () => {
     finish.setAttribute("disabled", "");
     try {
-      const r = await api<{ cut?: string[] }>("/api/review/done", { accept_experiment: accept, last_experiment_id: last?.id, last_verdict: verdict ?? undefined, friction });
+      const rule = verdict === "keep" ? ruleInput.value.trim() : "";
+      if (rule && suggestsCrisis(rule)) { host.show(frame(host, 3, careCard())); return; }
+      const r = await api<{ cut?: string[]; playbook_rule_id?: number | null }>("/api/review/done", { accept_experiment: accept, last_experiment_id: last?.id, last_verdict: verdict ?? undefined, friction, playbook_rule: rule ? { rule, category: ruleCat } : undefined });
       host.show(frame(host, 3,
         h("p", { class: "serif", style: "font-size:22px" }, "Week closed."),
         h("p", {}, accept && read.experiment ? `Your experiment starts now: ${read.experiment.text.replace(/^I think /, "")}` : "No experiment this week. That is fine."),
+        r.playbook_rule_id ? h("p", { class: "small" }, "Added to your playbook. The coach uses it from now on.") : null,
         r.cut?.length ? h("p", { class: "small" }, `Cut: ${flagged.filter((f) => r.cut!.includes(f.flow)).map((f) => f.label).join(", ")}. Less app is progress.${r.cut.includes("evening_review") ? " The evening ping is off. Settings can turn it back on." : ""}`) : null,
         h("button", { class: "btn primary", onclick: leave }, "Back to Home")));
     } catch (e) { msg.textContent = (e as Error).message; finish.removeAttribute("disabled"); }
@@ -210,7 +222,9 @@ function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
   host.show(frame(host, 3,
     last ? h("div", { class: "card", style: "display:flex;flex-direction:column;gap:8px;padding:14px" },
       h("p", { class: "small muted" }, `Last experiment: ${last.hypothesis}`),
-      pills("Keep, change or drop it?", [["keep", "Keep"], ["change", "Change"], ["drop", "Drop"], ["inconclusive", "Not sure"]], (v) => { verdict = v; }, null)) : null,
+      pills("Keep, change or drop it?", [["keep", "Keep"], ["change", "Change"], ["drop", "Drop"], ["inconclusive", "Not sure"]], (v) => { verdict = v; ruleBox.hidden = v !== "keep" || !ruleText; }, null),
+      ruleBox,
+      ruleText ? (() => { const p = pills("Category", CATEGORIES.map((c) => [c, c] as [string, string]), (v) => { ruleCat = v; }, ruleCat); ruleBox.append(p); return null; })() : null) : null,
     ...flagged.map((f) => h("div", { class: "card", style: "display:flex;flex-direction:column;gap:8px;padding:14px" },
       h("p", { class: "small" }, `${f.label} was skipped ${Math.round(f.this_week.rate * 100)}% of the time this week and ${Math.round(f.last_week.rate * 100)}% last week.`),
       pills(`Keep, change or cut ${f.label}?`, [["keep", "Keep"], ["change", "Change it"], ["cut", "Cut it"]], (v) => { friction[f.flow] = v; }, null),

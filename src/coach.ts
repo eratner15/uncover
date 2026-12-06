@@ -40,7 +40,7 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
     q<T>(`SELECT id, name, domain, status, focus_slot, rank_position, next_step, stall_reason, why_it_matters, definition_of_done FROM threads
           WHERE domain != 'Self' AND status NOT IN ('done','killed') ORDER BY focus_slot IS NULL, focus_slot, rank_position IS NULL, rank_position, id LIMIT 40`),
     q<{ statement: string; confidence: string; status: string; evidence: string }>(`SELECT statement, confidence, status, evidence FROM beliefs WHERE status != 'rejected' ORDER BY (status IN ('confirmed','corrected')) DESC, value_score DESC LIMIT 30`),
-    q<{ category: string; rule: string }>(`SELECT category, rule FROM playbook ORDER BY graduated DESC, evidence_count DESC LIMIT 8`),
+    q<{ category: string; rule: string; graduated: number }>(`SELECT category, rule, graduated FROM playbook WHERE dropped_at IS NULL ORDER BY graduated, evidence_count DESC LIMIT 8`),
     q<{ date: string; energy: number | null; sleep_hours: number | null; top_three: string | null }>(`SELECT date, energy, sleep_hours, top_three FROM checkins WHERE type = 'morning' ORDER BY date DESC LIMIT 7`),
     q<{ date: string; rose: string | null; thorn: string | null; bud: string | null; biggest_win: string | null; tomorrow_first_step: string | null }>(`SELECT date, rose, thorn, bud, biggest_win, tomorrow_first_step FROM evening_reviews WHERE skipped = 0 ORDER BY date DESC LIMIT 7`),
     q<{ week: string; notes: string }>(`SELECT week, notes FROM coach_notebook ORDER BY id DESC LIMIT 1`),
@@ -66,7 +66,7 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
     stalled_threads: threads.filter((t) => t.status === "stalled").slice(0, 10).map(line).join("\n"),
     confirmed_beliefs_top: beliefs.filter((b) => b.status === "confirmed" || b.status === "corrected").slice(0, 15).map((b) => `- ${b.statement}${correction(b.evidence)}`).join("\n"),
     open_inferences: beliefs.filter((b) => b.status === "unconfirmed" && b.confidence === "inferred").slice(0, 5).map((b) => `- I think: ${b.statement}`).join("\n"),
-    top_playbook_rules: playbook.map((p) => `- ${p.category}: ${p.rule}`).join("\n"),
+    top_playbook_rules: playbook.map((p) => `- ${p.category}: ${p.rule}${p.graduated ? " (graduated: automatic now, do not prompt for it)" : ""}`).join("\n"),
     last_7_checkins_and_evening_reviews: [
       ...checkins.map((c) => `- ${c.date} morning: energy ${c.energy ?? "?"}/5, sleep ${c.sleep_hours ?? "?"} h, top three ${c.top_three ?? "[]"}`),
       ...evenings.map((e) => `- ${e.date} evening: win "${e.biggest_win ?? ""}", thorn "${e.thorn ?? ""}", tomorrow first "${e.tomorrow_first_step ?? ""}"`),

@@ -9,6 +9,8 @@ import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { decryptField, importKey } from "./crypto";
 import { localNow, validTimeZone } from "./push/schedule";
 import { coachContext } from "./coach";
+import { addRule } from "./playbook";
+import { RuleError } from "./shared/playbook";
 import { FRICTION_TAGS } from "./shared/transition";
 import { allocation, allocationLine, DECISIONS, FRICTION_VERDICTS, frictionReview, reviewWeek, lastSevenDays, needsTriage, parseReviewRead, REVIEW_JOB, type FrictionRow, type ReviewRead } from "./shared/review";
 
@@ -206,7 +208,14 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
         stmts.push(env.DB.prepare(`UPDATE experiments SET verdict = ?, updated_at = ? WHERE id = ? AND verdict IS NULL`).bind(verdict, now.toISOString(), body.last_experiment_id));
       }
       await env.DB.batch(stmts);
-      return json({ ok: true, experiment_id: expId, cut });
+      // A kept experiment becomes a playbook rule in his words (section 10.6.5).
+      let ruleId: number | null = null;
+      const pr = body.playbook_rule as Record<string, unknown> | undefined;
+      if (verdict === "keep" && Number.isInteger(body.last_experiment_id) && pr && typeof pr === "object") {
+        try { ruleId = await addRule(env, { rule: pr.rule, category: pr.category, experiment_id: body.last_experiment_id }, now); }
+        catch (e) { if (!(e instanceof RuleError)) throw e; if (e.message === "crisis") await logCrisis(env); }
+      }
+      return json({ ok: true, experiment_id: expId, cut, playbook_rule_id: ruleId });
     }
     return json({ error: "not_found" }, 404);
   } catch (e) {

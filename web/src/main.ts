@@ -15,6 +15,7 @@ import { renderRestart } from "./restart";
 import { renderBuild } from "./build";
 import { renderUncover } from "./uncover-home";
 import { renderStalls } from "./stalls";
+import { renderPlaybook } from "./playbook";
 import { careCard, type Care } from "./care";
 import { suggestsCrisis } from "../../src/shared/crisis";
 
@@ -195,6 +196,7 @@ window.addEventListener("hashchange", () => {
   if (renderRestart(restartHost)) return;
   if (renderBuild(buildHost)) return;
   if (renderStalls(buildHost)) return;
+  if (renderPlaybook(buildHost)) return;
   if (renderUncover(uncoverHost)) return;
   if (renderReset(resetHost)) return;
   stopReset();
@@ -218,6 +220,7 @@ async function boot(): Promise<void> {
     if (renderRestart(restartHost)) return;
     if (renderBuild(buildHost)) return;
     if (renderStalls(buildHost)) return;
+    if (renderPlaybook(buildHost)) return;
     if (renderUncover(uncoverHost)) return;
     if (renderReset(resetHost)) return;
     if (await renderTransition(transitionHost)) return;
