@@ -139,7 +139,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
       const verb = next.online ? "Join" : "Leave";
       const leaveLine = Date.parse(next.leave_by) <= now ? `${verb} now for the ${fmt(next.start)}` : `${verb} by ${fmt(next.leave_by)} for the ${fmt(next.start)}`;
       const wrapLine = Date.parse(next.wrap_at) <= now ? "Wrap up now." : `Wrap-up alarm at ${fmt(next.wrap_at)}.`;
-      switchSlot.replaceChildren(h("button", { class: "btn switch-btn", style: "justify-content:flex-start;text-align:left", onclick: () => { location.hash = `#transition/${next.key}`; } },
+      switchSlot.replaceChildren(h("button", { class: "btn card-btn switch-btn", style: "justify-content:flex-start;text-align:left", onclick: () => { location.hash = `#transition/${next.key}`; } },
         h("span", { style: "display:flex;flex-direction:column;gap:2px;min-width:0" },
           h("span", { class: "kicker amber" }, "Next switch"),
           h("span", { style: "font-weight:600;overflow-wrap:anywhere" }, next.title),
@@ -153,7 +153,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
   }).catch(() => undefined);
 
   // Weekly review (M2 item 3): Friday to Monday, until this week is closed.
-  const review = h("button", { class: "btn review-btn", hidden: true, style: "justify-content:flex-start;text-align:left", onclick: () => { location.hash = "#review"; } },
+  const review = h("button", { class: "btn card-btn review-btn", hidden: true, style: "justify-content:flex-start;text-align:left", onclick: () => { location.hash = "#review"; } },
     h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
       h("span", { style: "font-weight:600" }, "Weekly review"),
       h("span", { class: "small muted" }, "5 minutes: your week, decisions, one experiment")));
@@ -162,7 +162,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
   }).catch(() => undefined);
 
   // Coach in a box (Evan, 2026-12-05): one tap to talk it through.
-  const coach = h("button", { class: "btn coach-btn", style: "justify-content:flex-start;gap:12px;text-align:left", onclick: () => { location.hash = "#coach"; } },
+  const coach = h("button", { class: "btn card-btn coach-btn", style: "justify-content:flex-start;gap:12px;text-align:left", onclick: () => { location.hash = "#coach"; } },
     micIcon(20),
     h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
       h("span", { style: "font-weight:600" }, "Talk to your coach"),

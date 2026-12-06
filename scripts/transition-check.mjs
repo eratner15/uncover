@@ -42,6 +42,32 @@ const card = (await page.locator(".switch-btn").innerText()).replace(/\s+/g, " "
 check("Home switch card says leave-by clock time", /Leave by \d{1,2}:\d\d [AP]M for the \d{1,2}:\d\d/.test(card), card);
 check("Home switch card says the wrap-up alarm time", /Wrap-up alarm at \d{1,2}:\d\d [AP]M\./.test(card), card);
 check("Home switch card has no countdown", !/ in \d+ min/.test(card), card);
+// E15: Home cards keep the text off the border, and the coach mic sits beside its text, not above it.
+const geo = (sels) => page.evaluate((sels) => sels.map((sel) => {
+  const b = document.querySelector(sel);
+  if (!b || b.hidden) return { sel, skip: true };
+  const r = b.getBoundingClientRect();
+  const kids = [...b.querySelectorAll("*")].map((e) => e.getBoundingClientRect()).filter((k) => k.height > 0);
+  const top = Math.min(...kids.map((k) => k.top)) - r.top;
+  const bottom = r.bottom - Math.max(...kids.map((k) => k.bottom));
+  const svg = b.querySelector("svg")?.getBoundingClientRect();
+  const text = b.querySelector(":scope > span")?.getBoundingClientRect();
+  const beside = !svg || !text || (svg.right <= text.left && svg.top + svg.height / 2 > text.top && svg.top + svg.height / 2 < text.bottom);
+  const aside = b.querySelector(":scope > span:last-child")?.getBoundingClientRect();
+  const sideBySide = !aside || !text || aside === text || aside.left >= text.right || aside.top < text.bottom;
+  return { sel, top: Math.round(top), bottom: Math.round(bottom), beside: beside && sideBySide };
+}), sels);
+const geoChecks = (where, list) => { for (const g of list) {
+  if (g.skip) continue;
+  check(`${where} ${g.sel} text at least 12 px from the border`, g.top >= 12 && g.bottom >= 12, JSON.stringify(g));
+  check(`${where} ${g.sel} icon or time beside the text`, g.beside, JSON.stringify(g));
+} };
+geoChecks("Home", await geo([".switch-btn", ".coach-btn", ".review-btn"]));
+await page.goto(BASE + "/#transition");
+await page.locator(".switch-row").first().waitFor();
+geoChecks("Switch list", await geo([".switch-row"]));
+await page.goto(BASE + "/");
+await page.locator(".switch-btn").waitFor();
 await page.locator(".switch-btn").click();
 await page.getByText("Wrap up", { exact: true }).waitFor();
 await settle();

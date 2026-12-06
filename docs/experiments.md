@@ -343,3 +343,33 @@ it was last touched, so "Where was I?" did not answer its own question.
   **After.** 16/16 PASS. gates 16/16 pass (home 15 s, morning 4 s, evening 29 s), flow-check 82/82, Vitest
   327/327, 0 console errors. Row height unchanged at 390 px. app.js 118,336 to 118,597 B (+0.22%).
 - **Verdict.** KEEP.
+
+## Baseline 2026-12-06 00:15 UTC (hourly-loop)
+
+| Metric | Value |
+|---|---|
+| Vitest | 327/327 pass |
+| Typecheck (Worker + web), check:gen | clean |
+| `npm run gates` | 16/16 pass (flow-edges, iphone and every walk-through: 0 console errors) |
+| Home / morning / evening timed runs | 13 s / 4 s / 25 s (limit 60) |
+| First Uncover walk-through | 70 s gate run (sweep code unchanged since E3) |
+| JS bundle (minified) | app.js 118,597 B |
+| Feedback list | Cloudflare D1 connector, `app_feedback`: 0 rows |
+
+Gap found (Home screenshots at 390 px): `.btn` is not a flex box, so the inline `justify-content` on the Home
+"Talk to your coach", "Next switch" and "Weekly review" cards did nothing. The coach mic sat above its title, and
+the text of all three touched the card border (1 px). The switch list rows on `#transition` had the same fault:
+the "in 44 min" time dropped under the title instead of sitting on the right.
+
+## E15. Card buttons lay out as a row with padding (2026-12-06, hourly-loop)
+- **Hypothesis.** One `.btn.card-btn` rule (flex row, centered, 12 px x 16 px padding) puts the coach mic beside
+  its text and the switch time beside its title, and keeps text off the border, like the Reset card next to it.
+- **Change.** `web/public/app.css` adds `.btn.card-btn`; `web/src/home/index.ts` puts it on the switch, coach and
+  review cards; `web/src/transition.ts` puts it (and `switch-row`) on the switch list rows. Guard checks in
+  `scripts/transition-check.mjs` measure the gap from the content to the border and that the icon or time is
+  beside the text.
+- **Metric.** The new geometry checks. Guards: gates, console errors, timed runs, bundle.
+- **Before.** 5 FAIL (switch card 1 px, coach card 1 px and mic above the title, switch row 3 px and time below).
+  **After.** All PASS. gates 16/16 pass (home 13 s, morning 4 s, evening 26 s), Vitest 327/327, 0 console errors.
+  app.js 118,597 to 118,644 B (+0.04%).
+- **Verdict.** KEEP.

@@ -113,7 +113,7 @@ function list(host: TransitionHost, s: State): void {
       } }, "Add")));
     label.focus();
   };
-  const rows = visible.map((i) => h("button", { class: "btn", style: "justify-content:space-between;text-align:left;gap:12px;min-height:64px", onclick: () => { location.hash = `#transition/${i.key}`; } },
+  const rows = visible.map((i) => h("button", { class: "btn card-btn switch-row", style: "justify-content:space-between;text-align:left;gap:12px;min-height:64px", onclick: () => { location.hash = `#transition/${i.key}`; } },
     h("span", { style: "display:flex;flex-direction:column;gap:2px;min-width:0" },
       h("span", { style: "font-weight:600;overflow-wrap:anywhere" }, i.title),
       h("span", { class: "small muted" }, `${fmt(i.start, s.timezone)} · ${i.online ? "join" : "leave"} by ${fmt(i.leave_by, s.timezone)}`)),

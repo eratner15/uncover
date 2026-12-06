@@ -82,6 +82,8 @@ em.gold{font-style:italic;color:var(--amber)}
 .btn.status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
 .btn.status.plain::before{display:none}
 .btn.status.plain{color:var(--ink);background:color-mix(in oklab,var(--card) 55%,transparent);border-color:var(--btn-line)}
+/* Card buttons (E15): a row of content (icon beside text), kept off the border. */
+.btn.card-btn{display:flex;align-items:center;padding:12px 16px}
 .btn.good{--c:var(--alive)}.btn.warn{--c:var(--stuck)}.btn.park{--c:var(--parked)}.btn.dead{--c:var(--dead)}
 
 /* Progress */
