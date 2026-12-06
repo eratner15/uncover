@@ -12,7 +12,7 @@ import { LAYERS, OPTION_COST, PARK_DAYS, suggestDecision, type StackAnswers } fr
 
 export interface ReviewHost { show: (el: HTMLElement) => void; feedback: () => HTMLElement }
 
-type Thread = { id: number; name: string; domain: string; status: string; next_step: string | null; stall_reason: string | null; last_activity_at: string | null; why_it_matters?: string | null };
+type Thread = { id: number; name: string; domain: string; status: string; next_step: string | null; stall_reason: string | null; last_activity_at: string | null; why_it_matters?: string | null; second?: boolean };
 type Read = { observations: string[]; experiment: { text: string; measure: string } | null; notebook: string };
 type Exp = { id: number; hypothesis: string; metric: string | null; start_at: string | null; end_at: string | null; verdict: string | null } | null;
 export type ReviewState = {
@@ -144,6 +144,7 @@ function stepTriage(host: ReviewHost, s: ReviewState, i: number): void {
   }, h("span", { style: "font-weight:600" }, label), h("span", { class: "small muted" }, hint)));
   host.show(frame(host, 1,
     h("p", { class: "kicker" }, `Thread ${i + 1} of ${s.triage.length}`),
+    t.second ? h("p", { class: "small", style: "color:var(--amber)" }, "Second review in a row with no call. This time it gets one. Not now parks it.") : null,
     h("div", { class: "card", style: "display:flex;flex-direction:column;gap:4px;padding:14px" },
       h("p", { class: "serif", style: "font-size:21px;overflow-wrap:anywhere" }, t.name),
       h("p", { class: "small muted" }, `${t.domain} · ${days == null ? "no activity logged" : `no activity for ${days} days`}`),
@@ -152,7 +153,10 @@ function stepTriage(host: ReviewHost, s: ReviewState, i: number): void {
     h("div", { style: "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" }, ...buttons),
     stepBox, save, msg,
     h("button", { class: "btn", onclick: () => stackStep(host, s, i, 0, {}) }, "Hard call? Use the Decision Stack"),
-    h("button", { class: "btn text small", style: "align-self:center", onclick: () => stepTriage(host, s, i + 1) }, "Skip this one")));
+    // Skip stays one tap (section 1.7), but a second stall in a row cannot stay open (10.6.3): the skip parks it.
+    t.second
+      ? h("button", { class: "btn text small", style: "align-self:center", onclick: () => void send("park") }, "Not now. Park it.")
+      : h("button", { class: "btn text small", style: "align-self:center", onclick: () => stepTriage(host, s, i + 1) }, "Skip this one")));
 }
 
 const DECISION_LABEL: Record<string, string> = { finish: "Finish", shrink: "Shrink", park: "Park", kill: "Kill" };

@@ -119,11 +119,15 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
   const now = (deps.now ?? (() => new Date()))();
   if (request.method === "GET" && url.pathname === "/api/review") {
     const stats = await weekStats(env, now);
-    const [r, triage, lastExp] = await Promise.all([
+    const [r, list, lastExp, prev] = await Promise.all([
       row(env, stats.week),
       triageList(env, now),
       env.DB.prepare(`SELECT id, hypothesis, metric, start_at, end_at, verdict FROM experiments ORDER BY id DESC LIMIT 1`).first(),
+      env.DB.prepare(`SELECT left_open FROM weekly_reviews WHERE week < ? AND completed_at IS NOT NULL ORDER BY week DESC LIMIT 1`).bind(stats.week).first<{ left_open: string | null }>(),
     ]);
+    // Section 10.6.3: a thread left undecided at the last closed review must get a call this time. It comes first.
+    const second = new Set<number>(prev?.left_open ? (JSON.parse(prev.left_open) as number[]) : []);
+    const triage = list.map((t) => ({ ...t, second: second.has(t.id) })).sort((a, b) => Number(b.second) - Number(a.second));
     return json({ ...stats, triage, read: r?.read ? JSON.parse(r.read) : null, read_source: r?.read_source ?? null, done: !!r?.completed_at, last_experiment: lastExp ?? null });
   }
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -198,7 +202,8 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
       }
       const verdict = typeof body.last_verdict === "string" && ["keep", "change", "drop", "inconclusive"].includes(body.last_verdict) ? body.last_verdict : null;
       const stmts = [
-        env.DB.prepare(`UPDATE weekly_reviews SET completed_at = ?, experiment_id = ?, stats = ?, updated_at = ? WHERE week = ?`).bind(now.toISOString(), expId, JSON.stringify(stats), now.toISOString(), stats.week),
+        env.DB.prepare(`UPDATE weekly_reviews SET completed_at = ?, experiment_id = ?, stats = ?, left_open = ?, updated_at = ? WHERE week = ?`)
+          .bind(now.toISOString(), expId, JSON.stringify(stats), JSON.stringify((await triageList(env, now)).map((t) => t.id)), now.toISOString(), stats.week),
         env.DB.prepare(`INSERT INTO time_allocation (week, lcs_pct, cafecito_pct, joy_pct) VALUES (?, ?, ?, ?) ON CONFLICT(week) DO UPDATE SET lcs_pct = excluded.lcs_pct, cafecito_pct = excluded.cafecito_pct, joy_pct = excluded.joy_pct, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`)
           .bind(stats.week, ...stats.allocation.rows.map((x) => (stats.allocation.total ? x.pct : null))),
       ];
