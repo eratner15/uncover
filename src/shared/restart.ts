@@ -5,8 +5,8 @@ export const MAX_FIELD = 300;
 /** Bad kit input: the API answers 400 with this message. */
 export class KitInputError extends Error {}
 
-export interface Kit { folder: string | null; repo_url: string | null; chat_url: string | null; run_cmd: string | null; status_note: string | null }
-export const EMPTY_KIT: Kit = { folder: null, repo_url: null, chat_url: null, run_cmd: null, status_note: null };
+export interface Kit { folder: string | null; repo_url: string | null; chat_url: string | null; run_cmd: string | null; status_note: string | null; notion_url?: string | null }
+export const EMPTY_KIT: Kit = { folder: null, repo_url: null, chat_url: null, run_cmd: null, status_note: null, notion_url: null };
 
 /** A folder path safe to put inside double quotes in a shell command. Null when empty; throws on bad input. */
 export function cleanFolder(v: unknown): string | null {
@@ -30,6 +30,25 @@ export function cleanUrl(v: unknown, what: string): string | null {
   try { u = new URL(s); } catch { throw new KitInputError(`${what} must start with https://`); }
   if (u.protocol !== "https:") throw new KitInputError(`${what} must start with https://`);
   return u.toString();
+}
+
+/** A Notion page link (notion.so or notion.site), or null. Throws on any other host. */
+export function cleanNotionUrl(v: unknown): string | null {
+  const u = cleanUrl(v, "Notion link");
+  if (!u) return null;
+  if (!notionPageId(u)) throw new KitInputError("Notion link must be a notion.so or notion.site page link");
+  return u;
+}
+
+/** The 32-hex page id at the end of a Notion page link, with dashes, or null. */
+export function notionPageId(url: string): string | null {
+  let u: URL;
+  try { u = new URL(url); } catch { return null; }
+  if (!/(^|\.)notion\.(so|site)$/.test(u.hostname)) return null;
+  const m = /([0-9a-f]{32})\/?$/i.exec(u.pathname.replace(/-/g, ""));
+  if (!m) return null;
+  const h = m[1]!.toLowerCase();
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 /** One line of plain text, or null. */

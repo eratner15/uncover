@@ -18,6 +18,7 @@ import { handlePlaybook } from "./playbook";
 import { handleBuild } from "./build";
 import { detectStalls, handleStalls } from "./stall";
 import { syncRepoActivity } from "./repoActivity";
+import { syncNotion } from "./notion";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { handleHome } from "./home";
 import { handleMap } from "./map";
@@ -162,7 +163,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       const { results } = await env.DB.prepare(`SELECT connector, status, consecutive_failures, last_success_at FROM connector_health ORDER BY id`).all<HealthRow>();
       const byKey = new Map(results.map((r) => [r.connector, r]));
       const feeds = (env.CALENDAR_ICS_URLS ?? "").split(/\s+/).filter((u) => /^(https|webcal):\/\//i.test(u)).map((u, i) => feedName(u.replace(/^webcal:/i, "https:"), i));
-      const configured: Record<string, boolean> = { google_calendar: feeds.includes("Google"), outlook_calendar: feeds.includes("Outlook"), github: !!env.GITHUB_TOKEN };
+      const configured: Record<string, boolean> = { google_calendar: feeds.includes("Google"), outlook_calendar: feeds.includes("Outlook"), github: !!env.GITHUB_TOKEN, notion: !!env.NOTION_TOKEN };
       const now = new Date();
       return json({
         connectors: CONNECTORS.map((c) => {
@@ -228,11 +229,12 @@ async function handlePost(request: Request, env: Env, url: URL): Promise<Respons
   return json({ error: "not_found" }, 404);
 }
 
-/** Daily: refresh repo metadata, let Haiku propose threads for new repos, read new commits and STATUS.md, then mark stalls. Each step logs to run_log. */
+/** Daily: refresh repo metadata, let Haiku propose threads for new repos, read new commits, STATUS.md and Notion edits, then mark stalls. Each step logs to run_log. */
 export async function dailyRepoJob(env: Env): Promise<void> {
   await syncRepos(env).catch(() => undefined);
   await matchUnmatchedRepos(env).catch(() => undefined);
   await syncRepoActivity(env).catch(() => undefined);
+  await syncNotion(env).catch(() => undefined);
   await detectStalls(env);
 }
 

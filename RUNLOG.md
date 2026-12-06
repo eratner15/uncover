@@ -234,3 +234,20 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 
 - 2026-12-06 05:10 UTC hourly loop: past end time, idle
 - 2026-12-06 06:10 UTC hourly loop: past end time, idle
+
+## 2026-12-06 (build/loop, nightly scheduled session, 06:15 to 07:15 UTC)
+**Did.** Feedback (`app_feedback` through the Cloudflare D1 connector): 0 open notes. Confirmed M2 done (checklist ticked, `npm run gates` 20/20) and opened M3 "Threads and context" with a 10-item checklist in STATUS.md. Built and ticked 9 of 10:
+1. Stall detection and the Stall Heatmap (`#stalls`).
+2. GitHub commits and STATUS.md into thread events and restart kits (LCS: counts only).
+3. Paste import on restart kits (STATUS.md or chat summary; text never stored).
+4. Friction review in the weekly review (skip rate above 40% for 2 weeks: keep, change or cut).
+5. Playbook v1 (`#playbook`; kept experiments become rules; graduate and drop).
+6. Decision Stack in triage (stakes, signal, values, options, commit; decision log).
+7. Connector health on Settings.
+8. Second stall in a row gets a call (the skip parks it).
+10. Notion ingest v1 (linked pages, edit time and title only).
+Item 9 (mail metadata) waits on Evan (Needs Evan D).
+**Tests.** Vitest 396/396 (+61, 10 new test files). Typecheck and check:gen clean. `npm run gates` 23/23 pass (new steps: stalls, paste, playbook). 0 low contrast, 0 small tap targets, 0 axe violations on 19 routes (added #stalls, #playbook). Migrations 0017 to 0023 apply on local D1.
+**Deploy.** None: no Cloudflare credentials in this run. Command for Evan at the top of Needs Evan.
+**Cost.** App API spend: $0 (no model calls; local dev has no key). Build session: one Opus session, about 1 hour.
+**Needs Evan.** Deploy the preview (command in STATUS.md). D: mail metadata (is LCS mail in scope; Gmail OAuth or skip). E: Notion integration token. Still open: 3 (GITHUB_TOKEN), C (calendar links), 0 (APP_PASSWORD).

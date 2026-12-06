@@ -9,7 +9,7 @@ import { suggestsCrisis } from "../../src/shared/crisis";
 
 export interface RestartHost { show: (el: HTMLElement) => void; feedback: () => HTMLElement }
 
-type Kit = { folder: string | null; repo_url: string | null; chat_url: string | null; run_cmd: string | null; status_note: string | null };
+type Kit = { folder: string | null; repo_url: string | null; chat_url: string | null; run_cmd: string | null; status_note: string | null; notion_url?: string | null };
 type Row = { id: number; name: string; domain: string; status: string; next_step: string | null; focus_slot: number | null; ready: boolean; where: string | null; last_restart_at: string | null; last_activity_at: string | null };
 type Detail = {
   thread: { id: number; slug: string; name: string; domain: string; status: string; next_step: string | null; lives_in: string | null; stall_reason: string | null; last_activity_at: string | null };
@@ -112,7 +112,8 @@ async function kitView(host: RestartHost, id: number): Promise<void> {
   });
   const links = h("div", { class: "row", style: "gap:8px;flex-wrap:wrap" },
     d.kit.repo_url ? h("a", { class: "btn small", href: d.kit.repo_url, target: "_blank", rel: "noopener noreferrer", style: "display:inline-flex;align-items:center;min-height:44px" }, d.suggested_repo ? "Open repo (matched)" : "Open repo") : null,
-    d.kit.chat_url ? h("a", { class: "btn small", href: d.kit.chat_url, target: "_blank", rel: "noopener noreferrer", style: "display:inline-flex;align-items:center;min-height:44px" }, "Open chat") : null);
+    d.kit.chat_url ? h("a", { class: "btn small", href: d.kit.chat_url, target: "_blank", rel: "noopener noreferrer", style: "display:inline-flex;align-items:center;min-height:44px" }, "Open chat") : null,
+    d.kit.notion_url ? h("a", { class: "btn small", href: d.kit.notion_url, target: "_blank", rel: "noopener noreferrer", style: "display:inline-flex;align-items:center;min-height:44px" }, "Open Notion page") : null);
   const lastEvent = d.events[0];
   host.show(frame(host, "#restart",
     h("p", { class: "kicker" }, `${t.domain} · last activity ${ago(t.last_activity_at)}`),
@@ -204,6 +205,7 @@ async function editView(host: RestartHost, id: number): Promise<void> {
     input("chat_url", "claude.ai chat or artifact link", "https://claude.ai/chat/...", "url"),
     input("run_cmd", "How to run it", "npm run dev"),
     input("status_note", "Last status, one line", "Voice layer works. Note import half done."),
+    input("notion_url", "Notion page link", "https://www.notion.so/...", "url"),
   ];
   // Put the field his First Uncover answer points to first.
   if (d.ask_first) fields.sort((a, b) => Number(b.key === d.ask_first) - Number(a.key === d.ask_first));

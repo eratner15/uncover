@@ -1,12 +1,12 @@
 // Restart kits API (M2 item 4, MASTER_PROMPT.md section 7.4).
 //   GET  /api/restart                 open threads, focus first, with kit state
 //   GET  /api/restart/:id             one kit: where it lives, resume command, next step, last status
-//   POST /api/restart/:id             save the kit { folder, repo_url, chat_url, run_cmd, status_note }
+//   POST /api/restart/:id             save the kit { folder, repo_url, chat_url, run_cmd, status_note, notion_url }
 //   POST /api/restart/:id/restarted   he copied the command: log it as activity on the thread
 // Paths and links only. The app never runs the command; Evan pastes it on his computer.
 import type { Env } from "./env";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
-import { KitInputError, cleanFolder, cleanText, cleanUrl, EMPTY_KIT, livesInFocus, resumeCommand, tidyFlags, type Kit } from "./shared/restart";
+import { KitInputError, cleanFolder, cleanNotionUrl, cleanText, cleanUrl, EMPTY_KIT, livesInFocus, resumeCommand, tidyFlags, type Kit } from "./shared/restart";
 
 export class RestartError extends Error {}
 const json = (data: unknown, status = 200): Response =>
@@ -17,7 +17,7 @@ type KitRow = Kit & { last_restart_at: string | null; status_source: string | nu
 const OPEN = `status NOT IN ('killed','done')`;
 
 async function kitFor(env: Env, id: number): Promise<{ kit: Kit; last_restart_at: string | null; saved: boolean; suggested: boolean; status_source?: string | null; status_at?: string | null }> {
-  const row = await env.DB.prepare(`SELECT folder, repo_url, chat_url, run_cmd, status_note, status_source, status_at, last_restart_at FROM restart_kits WHERE thread_id = ?`).bind(id).first<KitRow>();
+  const row = await env.DB.prepare(`SELECT folder, repo_url, chat_url, run_cmd, status_note, notion_url, status_source, status_at, last_restart_at FROM restart_kits WHERE thread_id = ?`).bind(id).first<KitRow>();
   if (row) {
     const { last_restart_at, status_source, status_at, ...kit } = row;
     return { kit, last_restart_at, saved: true, suggested: false, status_source, status_at };
@@ -89,16 +89,19 @@ export async function handleRestart(request: Request, env: Env, url: URL, deps: 
       chat_url: cleanUrl(body.chat_url, "chat link"),
       run_cmd: cleanText(body.run_cmd),
       status_note: cleanText(body.status_note, 400),
+      notion_url: cleanNotionUrl(body.notion_url),
     };
     if (suggestsCrisis(`${kit.run_cmd ?? ""} ${kit.status_note ?? ""}`)) { await logCrisis(env); return json({ crisis: CRISIS_MESSAGE }); }
     await env.DB.prepare(
-      `INSERT INTO restart_kits (thread_id, folder, repo_url, chat_url, run_cmd, status_note, status_source, status_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO restart_kits (thread_id, folder, repo_url, chat_url, run_cmd, status_note, status_source, status_at, notion_url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(thread_id) DO UPDATE SET folder = excluded.folder, repo_url = excluded.repo_url, chat_url = excluded.chat_url,
          run_cmd = excluded.run_cmd,
+         notion_edited_at = CASE WHEN excluded.notion_url IS restart_kits.notion_url THEN restart_kits.notion_edited_at ELSE NULL END,
+         notion_url = excluded.notion_url,
          status_source = CASE WHEN excluded.status_note IS restart_kits.status_note THEN restart_kits.status_source WHEN excluded.status_note IS NULL THEN NULL ELSE 'evan' END,
          status_at = CASE WHEN excluded.status_note IS restart_kits.status_note THEN restart_kits.status_at ELSE excluded.updated_at END,
          status_note = excluded.status_note, updated_at = excluded.updated_at`)
-      .bind(id, kit.folder, kit.repo_url, kit.chat_url, kit.run_cmd, kit.status_note, kit.status_note ? "evan" : null, kit.status_note ? stamp : null, stamp).run();
+      .bind(id, kit.folder, kit.repo_url, kit.chat_url, kit.run_cmd, kit.status_note, kit.status_note ? "evan" : null, kit.status_note ? stamp : null, kit.notion_url ?? null, stamp).run();
     return json({ ok: true, kit, resume: resumeCommand(kit, t.slug), tidy: tidyFlags(kit, t.slug) });
   } catch (e) {
     if (e instanceof RestartError || e instanceof KitInputError) return json({ error: "bad_request", reason: e.message }, 400);

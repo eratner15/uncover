@@ -24,6 +24,8 @@ export interface Env {
   /** App password (Evan sets it in the Cloudflare dashboard). Without it nobody can sign in, except local dev. */
   APP_PASSWORD?: string;
   GITHUB_TOKEN?: string;
+  /** Notion internal integration token (read content only). Pages must be shared with the integration. */
+  NOTION_TOKEN?: string;
   /** Web push (VAPID). Set both with `npm run vapid:secrets`. The private key is a Worker secret only. */
   /** Private iCal feed URLs (Google, Outlook), one per line. Worker secret only. Read only, never stored. */
   CALENDAR_ICS_URLS?: string;

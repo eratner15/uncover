@@ -8,7 +8,7 @@ export const CONNECTORS: ConnectorInfo[] = [
   { key: "github", label: "GitHub", reads: "Your repo list, new commits on the main branch, and each STATUS.md.", never: "Source code and secrets. LCS repos: commit counts only.", how: "Add a read-only token as the GITHUB_TOKEN secret." },
   { key: "gmail", label: "Gmail", reads: "Not built yet. Plan: sender, subject and date only, to find flights and threads that wait on you.", never: "Mail bodies. LCS client mail.", how: "Not built yet.", built: false },
   { key: "outlook_mail", label: "Outlook mail", reads: "Not built yet. Plan: sender, subject and date only.", never: "Mail bodies. LCS client mail.", how: "Not built yet.", built: false },
-  { key: "notion", label: "Notion", reads: "Not built yet. Plan: pages you link to a thread.", never: "Pages you do not link.", how: "Not built yet.", built: false },
+  { key: "notion", label: "Notion", reads: "The title and last edit time of the pages you link on a restart kit, to see when a thread moves.", never: "Page content. Pages you do not link. LCS pages: edit time only.", how: "Make a Notion integration with Read content, share your thread pages with it, add its token as the NOTION_TOKEN secret, then add each page link to the thread's restart kit." },
 ];
 
 export type HealthStatus = "not_connected" | "ok" | "failing";

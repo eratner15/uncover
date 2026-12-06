@@ -8,7 +8,7 @@ import { DOMAINS } from "./shared/map";
 import { decideStall, heatLine, heatmap, idleDays, inferStage, REVIVE_TEXT, stallEventText, STAGES, type StallThread } from "./shared/stall";
 
 /** Thread event sources that are real work (not answers about the work). */
-export const WORK_SOURCES = ["github", "focus", "frozen", "restart_kit", "transition", "paste"] as const;
+export const WORK_SOURCES = ["github", "notion", "focus", "frozen", "restart_kit", "transition", "paste"] as const;
 
 type Row = StallThread & { id: number; stall_reason: string | null; definition_of_done: string | null; stall_stage: string | null; stall_stage_source: string | null };
 
