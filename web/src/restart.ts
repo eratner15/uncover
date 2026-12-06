@@ -13,7 +13,7 @@ type Kit = { folder: string | null; repo_url: string | null; chat_url: string | 
 type Row = { id: number; name: string; domain: string; status: string; next_step: string | null; focus_slot: number | null; ready: boolean; where: string | null; last_restart_at: string | null; last_activity_at: string | null };
 type Detail = {
   thread: { id: number; slug: string; name: string; domain: string; status: string; next_step: string | null; lives_in: string | null; stall_reason: string | null; last_activity_at: string | null };
-  kit: Kit; saved: boolean; suggested_repo: boolean; last_restart_at: string | null;
+  kit: Kit; saved: boolean; suggested_repo: boolean; last_restart_at: string | null; status_source?: string | null; status_at?: string | null;
   resume: { cmd: string; kind: "folder" | "clone" } | null; tidy: string[]; ask_first: keyof Kit | null;
   events: Array<{ summary: string; occurred_at: string }>;
 };
@@ -129,7 +129,7 @@ async function kitView(host: RestartHost, id: number): Promise<void> {
           d.kit.chat_url ? null : h("button", { class: "btn", onclick: go(`#restart/${id}/edit`) }, "Add where it lives")),
     links.childElementCount ? links : null,
     d.kit.run_cmd ? h("p", { class: "small" }, h("span", { class: "muted" }, "How to run it: "), d.kit.run_cmd) : null,
-    d.kit.status_note ? h("p", { class: "small" }, h("span", { class: "muted" }, "Last status: "), d.kit.status_note)
+    d.kit.status_note ? h("p", { class: "small" }, h("span", { class: "muted" }, d.status_source === "github" ? `Last status (STATUS.md on GitHub, ${ago(d.status_at ?? null)}): ` : d.status_source === "paste" ? `Last status (pasted, ${ago(d.status_at ?? null)}): ` : "Last status: "), d.kit.status_note)
       : lastEvent ? h("p", { class: "small" }, h("span", { class: "muted" }, `Last note (${ago(lastEvent.occurred_at)}): `), lastEvent.summary) : null,
     t.stall_reason ? h("p", { class: "small" }, h("span", { class: "muted" }, "What got in the way: "), t.stall_reason) : null,
     h("button", { class: "btn", onclick: go(`#focus/start/${id}`) }, "Start a focus session on this"),

@@ -14,6 +14,7 @@ import { handleReview } from "./review";
 import { handleRestart } from "./restart";
 import { handleBuild } from "./build";
 import { detectStalls, handleStalls } from "./stall";
+import { syncRepoActivity } from "./repoActivity";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { handleHome } from "./home";
 import { handleMap } from "./map";
@@ -208,10 +209,11 @@ async function handlePost(request: Request, env: Env, url: URL): Promise<Respons
   return json({ error: "not_found" }, 404);
 }
 
-/** Daily: refresh repo metadata, let Haiku propose threads for new repos, then mark stalls. Each step logs to run_log. */
+/** Daily: refresh repo metadata, let Haiku propose threads for new repos, read new commits and STATUS.md, then mark stalls. Each step logs to run_log. */
 export async function dailyRepoJob(env: Env): Promise<void> {
   await syncRepos(env).catch(() => undefined);
   await matchUnmatchedRepos(env).catch(() => undefined);
+  await syncRepoActivity(env).catch(() => undefined);
   await detectStalls(env);
 }
 

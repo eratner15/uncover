@@ -13,14 +13,14 @@ const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 type ThreadRow = { id: number; slug: string; name: string; domain: string; status: string; next_step: string | null; lives_in: string | null; stall_reason: string | null; last_activity_at: string | null; focus_slot: number | null };
-type KitRow = Kit & { last_restart_at: string | null };
+type KitRow = Kit & { last_restart_at: string | null; status_source: string | null; status_at: string | null };
 const OPEN = `status NOT IN ('killed','done')`;
 
-async function kitFor(env: Env, id: number): Promise<{ kit: Kit; last_restart_at: string | null; saved: boolean; suggested: boolean }> {
-  const row = await env.DB.prepare(`SELECT folder, repo_url, chat_url, run_cmd, status_note, last_restart_at FROM restart_kits WHERE thread_id = ?`).bind(id).first<KitRow>();
+async function kitFor(env: Env, id: number): Promise<{ kit: Kit; last_restart_at: string | null; saved: boolean; suggested: boolean; status_source?: string | null; status_at?: string | null }> {
+  const row = await env.DB.prepare(`SELECT folder, repo_url, chat_url, run_cmd, status_note, status_source, status_at, last_restart_at FROM restart_kits WHERE thread_id = ?`).bind(id).first<KitRow>();
   if (row) {
-    const { last_restart_at, ...kit } = row;
-    return { kit, last_restart_at, saved: true, suggested: false };
+    const { last_restart_at, status_source, status_at, ...kit } = row;
+    return { kit, last_restart_at, saved: true, suggested: false, status_source, status_at };
   }
   // No kit yet: suggest the repo the matcher (or Evan) tied to this thread, newest push first.
   const repo = await env.DB.prepare(`SELECT html_url FROM repos WHERE thread_id = ? AND is_archived = 0 AND html_url IS NOT NULL ORDER BY pushed_at DESC LIMIT 1`).bind(id).first<{ html_url: string }>().catch(() => null);
@@ -62,7 +62,7 @@ export async function handleRestart(request: Request, env: Env, url: URL, deps: 
         .all<{ summary: string; occurred_at: string }>().then((r) => r.results).catch(() => []);
       return json({
         thread: { id: t.id, slug: t.slug, name: t.name, domain: t.domain, status: t.status, next_step: t.next_step, lives_in: t.lives_in, stall_reason: t.stall_reason, last_activity_at: t.last_activity_at, focus_slot: t.focus_slot },
-        kit: k.kit, saved: k.saved, suggested_repo: k.suggested, last_restart_at: k.last_restart_at,
+        kit: k.kit, saved: k.saved, suggested_repo: k.suggested, last_restart_at: k.last_restart_at, status_source: k.status_source ?? null, status_at: k.status_at ?? null,
         resume: resumeCommand(k.kit, t.slug),
         tidy: tidyFlags(k.kit, t.slug),
         ask_first: livesInFocus(t.lives_in),
@@ -92,10 +92,13 @@ export async function handleRestart(request: Request, env: Env, url: URL, deps: 
     };
     if (suggestsCrisis(`${kit.run_cmd ?? ""} ${kit.status_note ?? ""}`)) { await logCrisis(env); return json({ crisis: CRISIS_MESSAGE }); }
     await env.DB.prepare(
-      `INSERT INTO restart_kits (thread_id, folder, repo_url, chat_url, run_cmd, status_note, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO restart_kits (thread_id, folder, repo_url, chat_url, run_cmd, status_note, status_source, status_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(thread_id) DO UPDATE SET folder = excluded.folder, repo_url = excluded.repo_url, chat_url = excluded.chat_url,
-         run_cmd = excluded.run_cmd, status_note = excluded.status_note, updated_at = excluded.updated_at`)
-      .bind(id, kit.folder, kit.repo_url, kit.chat_url, kit.run_cmd, kit.status_note, stamp).run();
+         run_cmd = excluded.run_cmd,
+         status_source = CASE WHEN excluded.status_note IS restart_kits.status_note THEN restart_kits.status_source WHEN excluded.status_note IS NULL THEN NULL ELSE 'evan' END,
+         status_at = CASE WHEN excluded.status_note IS restart_kits.status_note THEN restart_kits.status_at ELSE excluded.updated_at END,
+         status_note = excluded.status_note, updated_at = excluded.updated_at`)
+      .bind(id, kit.folder, kit.repo_url, kit.chat_url, kit.run_cmd, kit.status_note, kit.status_note ? "evan" : null, kit.status_note ? stamp : null, stamp).run();
     return json({ ok: true, kit, resume: resumeCommand(kit, t.slug), tidy: tidyFlags(kit, t.slug) });
   } catch (e) {
     if (e instanceof RestartError || e instanceof KitInputError) return json({ error: "bad_request", reason: e.message }, 400);

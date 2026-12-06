@@ -80,7 +80,7 @@ export async function upsertRepos(db: D1Database, repos: GhRepo[], nowIso: strin
   return batch.length;
 }
 
-async function markConnector(db: D1Database, ok: boolean, nowIso: string, error?: string): Promise<void> {
+export async function markConnector(db: D1Database, ok: boolean, nowIso: string, error?: string): Promise<void> {
   if (ok) {
     await db
       .prepare(`UPDATE connector_health SET status='ok', consecutive_failures=0, last_success_at=?, last_error=NULL, updated_at=? WHERE connector='github'`)
