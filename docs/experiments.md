@@ -373,3 +373,38 @@ the "in 44 min" time dropped under the title instead of sitting on the right.
   **After.** All PASS. gates 16/16 pass (home 13 s, morning 4 s, evening 26 s), Vitest 327/327, 0 console errors.
   app.js 118,597 to 118,644 B (+0.04%).
 - **Verdict.** KEEP.
+
+## Baseline 2026-12-06 01:15 UTC (hourly-loop)
+
+| Metric | Value |
+|---|---|
+| Vitest | 327/327 pass |
+| Typecheck (Worker + web), check:gen | clean |
+| `npm run gates` | 16/16 pass (flow-edges, iphone and every walk-through: 0 console errors) |
+| Home / morning / evening timed runs | 13 s / 4 s / 26 s (limit 60) |
+| First Uncover walk-through | 71 s gate run (sweep code unchanged since E3) |
+| JS bundle (minified) | app.js 118,676 B |
+| Tap targets under 44 x 44 px (new `scripts/tap-audit.mjs`, 13 routes) | 21 (13 distinct) |
+| Feedback list | Cloudflare D1 connector, `app_feedback`: 0 rows |
+
+Gap found (new tap target audit at 390 x 844, Apple minimum 44 x 44): the focus card "Start" buttons (62 x 40, on
+Home, three per screen) and "Change" (56 x 32) are the most tapped controls on Home and were under the minimum. The
+"Close" text buttons in every hash screen header were 41 px wide, the evening and Wins Wall "Home" link 42 px, and
+the settings ping switch 64 x 36.
+
+Measurement fault found: `scripts/morning-check.mjs` did not set reduced motion, so its light screenshots caught the
+0.2 s background transition and showed the energy, sleep and mood taps gray. Not an app bug. Fixed (reducedMotion
+"reduce", like every other check); morning timed run unchanged (3 s).
+
+## E16. Every tap target is at least 44 x 44 px (2026-12-06, hourly-loop)
+- **Hypothesis.** One rule for text buttons (`min-width:44px`) plus 44 px on the focus card buttons and a 72 x 44
+  switch hit box brings every control to the minimum, with no layout shift (the "Change" button takes negative
+  margins so the card header keeps its height).
+- **Change.** `web/public/app.css` `.btn.text` gets `min-width:44px`, `a.btn.text` centers its text;
+  `web/src/focus.ts` focus card "Start" 40 to 44 px, "Change" 32 to 44 px; `web/public/settings.html` switch input
+  `inset:-4px`. New gate `scripts/tap-audit.mjs` (step `taps` in `scripts/gates.sh`) fails on any visible control
+  under 44 x 44.
+- **Metric.** Small tap targets. Guards: gates, console errors, timed runs, bundle.
+- **Before.** 21 small targets. **After.** 0. gates 17/17 pass (home 13 s, morning 4 s, evening 27 s), Vitest
+  327/327, 0 console errors. app.js 118,676 to 118,714 B (+0.03%). Home focus card checked by screenshot.
+- **Verdict.** KEEP.

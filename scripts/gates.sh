@@ -40,6 +40,7 @@ fresh; step flow-edges 0 node scripts/flow-check.mjs
 fresh; step iphone 0 node scripts/iphone-check.mjs
 fresh; step evening 60 node scripts/evening-screens.mjs
 fresh; step map 0 node scripts/map-screens.mjs
+step taps 0 node scripts/tap-audit.mjs
 
 echo "screens: $OUT"
 if [ ${#fails[@]} -eq 0 ]; then echo "gates: all passed"; else echo "gates: FAILED: ${fails[*]}"; exit 1; fi

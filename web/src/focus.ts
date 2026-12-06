@@ -93,14 +93,14 @@ export function focusCard(f: FocusState, host: FocusHost): HTMLElement {
   return h("div", { class: "card", style: "gap:12px" },
     h("div", { class: "between" },
       h("span", { class: "kicker amber" }, "Your focus"),
-      h("button", { class: "btn text small", style: "min-height:32px", onclick: go("#focus/pick") }, f.focus.length ? "Change" : "Pick 3")),
+      h("button", { class: "btn text small", style: "min-height:44px;margin:-6px -8px -6px 0;padding:0 8px", onclick: go("#focus/pick") }, f.focus.length ? "Change" : "Pick 3")),
     f.focus.length
       ? f.focus.map((t) => h("div", { class: "row", style: "gap:12px;align-items:flex-start" },
           h("span", { class: "serif", style: "font-size:17px;color:var(--amber);width:16px;flex:none" }, t.slot),
           h("div", { style: "flex:1;min-width:0;display:flex;flex-direction:column;gap:2px" },
             h("span", { style: "font-size:16px;font-weight:500" }, t.name),
             h("span", { class: "muted small" }, t.next_step ?? "No next step yet.")),
-          h("button", { class: "btn", style: "min-height:40px;padding:0 14px;font-size:14px;flex:none", "aria-label": `Start ${t.name}`, onclick: go(`#focus/start/${t.id}`) }, "Start")))
+          h("button", { class: "btn", style: "min-height:44px;padding:0 14px;font-size:14px;flex:none", "aria-label": `Start ${t.name}`, onclick: go(`#focus/start/${t.id}`) }, "Start")))
       : h("p", { class: "muted", style: "font-size:14px;line-height:1.5" }, "Pick up to 3 threads. The rest wait on your Map, safe."),
     h("p", { class: "small", style: `color:${many ? "var(--stuck)" : "var(--muted)"}` },
       touchedLine(f), many ? " That is a lot of switching." : ""),

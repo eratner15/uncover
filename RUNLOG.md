@@ -199,3 +199,11 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E15 live.
 **Cost.** App API spend: $0.
 **Needs Evan.** No new items. C (calendar links) still open.
+
+## 2026-12-06 (build/loop, hourly-loop 01:10 to 01:50 UTC)
+**Did.** No unclaimed M1 build work (all 10 ticked; M2 items 1 to 4 also done). Feedback list through the Cloudflare D1 connector (`app_feedback`): 0 rows. New measurement: tap target audit at 390 x 844 (`scripts/tap-audit.mjs`, 13 routes, now a gate step). Fixed a measurement fault: the morning check did not set reduced motion, so its light screenshots showed gray taps mid-transition (not an app bug).
+**Experiments.** E16 kept: every control at least 44 x 44 px (focus card Start and Change on Home, Close and Home text buttons, settings switch). Small targets 21 to 0. Reverted: none.
+**Metrics.** gates 17/17 pass. Vitest 327/327. Typecheck and check:gen clean. flow-check pass. 0 console errors. Home 13 s, morning 4 s, evening 27 s timed runs (limit 60). app.js 118.7 KB minified (+0.03%).
+**Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E16 live.
+**Cost.** App API spend: $0.
+**Needs Evan.** No new items. C (calendar links) still open.

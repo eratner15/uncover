@@ -10,7 +10,7 @@ const SCALE = Number(process.env.SCALE ?? 1);
 mkdirSync(OUT, { recursive: true });
 const t0 = Date.now();
 const b = await chromium.launch();
-const page = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SCALE });
+const page = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SCALE, reducedMotion: "reduce" });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => m.type() === "error" && !/status of 503/.test(m.text()) && errors.push(m.text()));

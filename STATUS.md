@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 2026-12-06 00:40 UTC (hourly-loop: E15 kept, card buttons lay out as a row)
+Last updated: 2026-12-06 01:50 UTC (hourly-loop: E16 kept, every tap target 44 x 44 px or more)
 
 **Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
@@ -35,6 +35,7 @@ Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-i
 - [x] 10. Quality gates (tests, typecheck, Playwright 390 x 844 dark and light to docs/screens/, 60 s timed runs). `npm run gates` (`scripts/gates.sh`) runs typecheck, tests, check:gen and every browser walk-through on fresh local databases (First Uncover, Home, Focus, Reset, flow edges, iPhone, Evening, Map). Home and Evening must finish in 60 s or less (13 s and 27 s on 2026-12-05). `OUT=docs/screens npm run gates` refreshes the committed screenshots. Run it before every deploy.
 
 ### Technical decisions (2026-12-05)
+- Tap targets (hourly-loop, docs/experiments.md E16): every visible control is at least 44 x 44 CSS px at 390 px. `.btn.text` has `min-width:44px`; focus card buttons are 44 px tall. `npm run gates` step `taps` (`scripts/tap-audit.mjs`, 13 routes) fails on any smaller control. Browser checks set `reducedMotion: "reduce"` so theme switches do not catch a mid-transition color.
 - Card buttons (hourly-loop, docs/experiments.md E15): `.btn` is not a flex box, so inline `justify-content` or `gap` on a `.btn` does nothing. A button whose content is a row (icon or time beside text, text block inside) takes `card-btn` (flex row, centered, 12 x 16 px padding). Used on the Home switch, coach and review cards and the `#transition` list rows. Geometry checks in `scripts/transition-check.mjs`.
 - Restart list order (hourly-loop, docs/experiments.md E14): "Where was I?" shows the focus 3 by slot, then everything else by `last_activity_at` newest first, with "Today" / "Yesterday" / "N days ago" under Ready or Add. Guard checks in `scripts/restart-check.mjs`.
 - Weekly review copy (hourly-loop, docs/experiments.md E10 and E11): the switch delta is said in words ("29 min early", "late", "on time"), never a signed number; no mood shows "Not yet / no morning mood logged"; counts of 1 take the singular. Guard checks in `scripts/review-check.mjs`. The review check needs a fresh run of the earlier walk-throughs (it fails on a closed week), so measure it through `npm run gates`. Bundle measure: `npx esbuild web/src/pages/app.ts --bundle --minify --format=esm | wc -c` (118 KB now).

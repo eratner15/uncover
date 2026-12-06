@@ -40,7 +40,7 @@
   label { font-weight: 500; }
   input[type="time"] { min-height: 48px; min-width: 132px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--ground); color: var(--text); font: 500 18px Inter, system-ui, sans-serif; }
   .switch { position: relative; width: 64px; height: 36px; flex: none; }
-  .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .switch input { position: absolute; inset: -4px; /* 72 x 44 tap box (E16) */ width: calc(100% + 8px); height: calc(100% + 8px); margin: 0; opacity: 0; cursor: pointer; }
   .switch span { position: absolute; inset: 0; border-radius: 18px; background: var(--line); transition: background .2s; pointer-events: none; }
   .switch span::after { content: ""; position: absolute; top: 4px; left: 4px; width: 28px; height: 28px; border-radius: 50%; background: var(--text); transition: transform .2s; }
   .switch input:checked + span { background: var(--accent); }
