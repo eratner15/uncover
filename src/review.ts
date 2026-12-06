@@ -12,6 +12,7 @@ import { coachContext } from "./coach";
 import { addRule } from "./playbook";
 import { RuleError } from "./shared/playbook";
 import { FRICTION_TAGS } from "./shared/transition";
+import { decisionSummary, PARK_DAYS, suggestDecision, validAnswers } from "./shared/decision";
 import { allocation, allocationLine, DECISIONS, FRICTION_VERDICTS, frictionReview, reviewWeek, lastSevenDays, needsTriage, parseReviewRead, REVIEW_JOB, type FrictionRow, type ReviewRead } from "./shared/review";
 
 export class ReviewError extends Error {}
@@ -23,7 +24,7 @@ async function tz(env: Env): Promise<string> {
   return row?.value && validTimeZone(row.value) ? row.value : "America/New_York";
 }
 
-type Thread = { id: number; name: string; domain: string; status: string; next_step: string | null; stall_reason: string | null; last_activity_at: string | null };
+type Thread = { id: number; name: string; domain: string; status: string; next_step: string | null; stall_reason: string | null; last_activity_at: string | null; why_it_matters: string | null };
 
 export async function weekStats(env: Env, now: Date) {
   const zone = await tz(env);
@@ -85,7 +86,7 @@ export async function weekStats(env: Env, now: Date) {
 }
 
 async function triageList(env: Env, now: Date) {
-  const { results } = await env.DB.prepare(`SELECT id, name, domain, status, next_step, stall_reason, last_activity_at FROM threads ORDER BY rank_position IS NULL, rank_position, id`).all<Thread>();
+  const { results } = await env.DB.prepare(`SELECT id, name, domain, status, next_step, stall_reason, last_activity_at, why_it_matters FROM threads ORDER BY rank_position IS NULL, rank_position, id`).all<Thread>();
   return results.filter((t) => needsTriage(t, now));
 }
 
@@ -129,26 +130,36 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
   const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   if (typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_request" }, 400);
   try {
-    if (url.pathname === "/api/review/triage") {
+    if (url.pathname === "/api/review/triage" || url.pathname === "/api/review/stack") {
       const id = body.thread_id;
       const decision = body.decision as (typeof DECISIONS)[number];
       if (!Number.isInteger(id)) throw new ReviewError("thread_id is required");
       if (!DECISIONS.includes(decision)) throw new ReviewError("decision must be finish, shrink, park or kill");
       const step = typeof body.step === "string" ? body.step.replace(/\s+/g, " ").trim().slice(0, 300) : "";
+      const stack = url.pathname === "/api/review/stack" ? validAnswers(body) : null;
+      if (url.pathname === "/api/review/stack" && !stack) throw new ReviewError("answer stakes, signal and values");
       if (step && suggestsCrisis(step)) { await logCrisis(env); return json({ crisis: CRISIS_MESSAGE }); }
       if ((decision === "finish" || decision === "shrink") && !step) throw new ReviewError("write the next step");
       const t = await env.DB.prepare(`SELECT id FROM threads WHERE id = ?`).bind(id).first();
       if (!t) throw new ReviewError("unknown thread");
       const stamp = now.toISOString();
       const status = decision === "park" ? "parked" : decision === "kill" ? "killed" : "active";
+      const isStep = decision === "finish" || decision === "shrink";
+      const due = decision === "park" ? new Date(now.getTime() + PARK_DAYS * 86400000).toISOString() : null;
+      const lesson = decision === "kill" && step ? step : null;
       const stmts = [
-        env.DB.prepare(`UPDATE threads SET status = ?, next_step = COALESCE(?, next_step), last_activity_at = ?, activity_source = 'weekly_review', ${decision === "kill" ? "focus_slot = NULL, " : decision === "park" ? "focus_slot = NULL, " : ""}updated_at = ? WHERE id = ?`)
-          .bind(status, step || null, stamp, stamp, id),
-        env.DB.prepare(`INSERT INTO thread_events (thread_id, source, summary, occurred_at) VALUES (?, 'weekly_review', ?, ?)`).bind(id, `Decision: ${decision}${step ? `. Next step: ${step}` : ""}`, stamp),
+        env.DB.prepare(`UPDATE threads SET status = ?, next_step = COALESCE(?, next_step), lesson = COALESCE(?, lesson), decision_due_at = ?, last_activity_at = ?, activity_source = 'weekly_review', ${decision === "kill" || decision === "park" ? "focus_slot = NULL, " : ""}updated_at = ? WHERE id = ?`)
+          .bind(status, isStep ? step : null, lesson, due, stamp, stamp, id),
+        env.DB.prepare(`INSERT INTO thread_events (thread_id, source, summary, occurred_at) VALUES (?, 'weekly_review', ?, ?)`)
+          .bind(id, stack ? decisionSummary(stack, decision, step || null) : `Decision: ${decision}${step ? `. Next step: ${step}` : ""}`, stamp),
       ];
       const stats = await weekStats(env, now);
       await ensureRow(env, stats.week, stats);
       stmts.push(env.DB.prepare(`UPDATE weekly_reviews SET triaged = triaged + 1 WHERE week = ?`).bind(stats.week));
+      if (stack) {
+        stmts.push(env.DB.prepare(`INSERT INTO decisions (thread_id, week, stakes, signal, value, suggested, decision, commitment) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+          .bind(id, stats.week, stack.stakes, stack.signal, stack.values, suggestDecision(stack).decision, decision, step || null));
+      }
       await env.DB.batch(stmts);
       return json({ ok: true, remaining: (await triageList(env, now)).length });
     }

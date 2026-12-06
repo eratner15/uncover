@@ -65,7 +65,29 @@ if (before.triage.length) {
   await settle();
   const after = await page.evaluate(() => fetch("/api/review").then((r) => r.json()));
   check("park removed one thread from the list", after.triage.length === before.triage.length - 1, `${before.triage.length} -> ${after.triage.length}`);
-  for (let i = 1; i < before.triage.length; i++) {
+  let skipFrom = 1;
+  if (before.triage.length > 1) {
+    // Decision Stack on the second thread: stakes, signal, values, options, commit (M3 item 6).
+    await page.getByRole("button", { name: "Hard call? Use the Decision Stack" }).click();
+    await page.getByText("Decision Stack · 1 of 5 · Stakes").waitFor();
+    await page.getByRole("button", { name: "A lot. Hard to undo." }).click();
+    await page.getByText("Decision Stack · 2 of 5 · Signal").waitFor();
+    await page.getByRole("button", { name: "Only my hunch so far." }).click();
+    await page.getByText("Decision Stack · 3 of 5 · Values").waitFor();
+    await page.getByRole("button", { name: "It proves a bigger idea" }).click();
+    await page.getByText("Decision Stack · 4 of 5 · Options").waitFor();
+    check("stack suggests park for a high-stakes hunch", /I think: Park\./.test(await page.locator("body").innerText()));
+    check("no sideways scroll in the stack", !(await overflow()));
+    await shot("stack-options");
+    await page.locator('[data-stack-decision="park"]').click();
+    await page.getByText(/Park it\. It comes back in 30 days\./).waitFor();
+    await page.getByRole("button", { name: "Park it" }).click();
+    await settle();
+    const after2 = await page.evaluate(() => fetch("/api/review").then((r) => r.json()));
+    check("stack park removed a second thread", after2.triage.length === before.triage.length - 2, `${before.triage.length} -> ${after2.triage.length}`);
+    skipFrom = 2;
+  }
+  for (let i = skipFrom; i < before.triage.length; i++) {
     await page.getByRole("button", { name: "Skip this one" }).click();
     await settle();
   }

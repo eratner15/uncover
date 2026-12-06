@@ -8,10 +8,11 @@ import { careCard, type Care } from "./care";
 import { suggestsCrisis } from "../../src/shared/crisis";
 import { frictionLine, type FlowFriction } from "../../src/shared/review";
 import { CATEGORIES, guessCategory, ruleFromExperiment } from "../../src/shared/playbook";
+import { LAYERS, OPTION_COST, PARK_DAYS, suggestDecision, type StackAnswers } from "../../src/shared/decision";
 
 export interface ReviewHost { show: (el: HTMLElement) => void; feedback: () => HTMLElement }
 
-type Thread = { id: number; name: string; domain: string; status: string; next_step: string | null; stall_reason: string | null; last_activity_at: string | null };
+type Thread = { id: number; name: string; domain: string; status: string; next_step: string | null; stall_reason: string | null; last_activity_at: string | null; why_it_matters?: string | null };
 type Read = { observations: string[]; experiment: { text: string; measure: string } | null; notebook: string };
 type Exp = { id: number; hypothesis: string; metric: string | null; start_at: string | null; end_at: string | null; verdict: string | null } | null;
 export type ReviewState = {
@@ -150,7 +151,67 @@ function stepTriage(host: ReviewHost, s: ReviewState, i: number): void {
       t.stall_reason ? h("p", { class: "small" }, `Why it stalled: ${t.stall_reason}`) : null),
     h("div", { style: "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" }, ...buttons),
     stepBox, save, msg,
+    h("button", { class: "btn", onclick: () => stackStep(host, s, i, 0, {}) }, "Hard call? Use the Decision Stack"),
     h("button", { class: "btn text small", style: "align-self:center", onclick: () => stepTriage(host, s, i + 1) }, "Skip this one")));
+}
+
+const DECISION_LABEL: Record<string, string> = { finish: "Finish", shrink: "Shrink", park: "Park", kill: "Kill" };
+
+/** Decision Stack (M3 item 6): STAKES, SIGNAL, VALUES, OPTIONS, COMMIT, one per screen. Ends in a triage decision. */
+function stackStep(host: ReviewHost, s: ReviewState, i: number, layer: number, a: Partial<StackAnswers>, chosen?: string): void {
+  const t = s.triage[i]!;
+  const names = ["Stakes", "Signal", "Values", "Options", "Commit"];
+  const head = (n: number) => h("div", { style: "display:flex;flex-direction:column;gap:4px" },
+    h("p", { class: "kicker amber" }, `Decision Stack · ${n + 1} of 5 · ${names[n]}`),
+    h("p", { class: "small muted", style: "overflow-wrap:anywhere" }, t.name));
+  const back = h("button", { class: "btn text small", style: "align-self:center", onclick: () => (layer === 0 ? stepTriage(host, s, i) : stackStep(host, s, i, layer - 1, a)) }, layer === 0 ? "Back to the 4 choices" : "Back");
+  if (layer < 3) {
+    const L = LAYERS[layer]!;
+    host.show(frame(host, 1, head(layer),
+      h("p", { class: "serif", style: "font-size:22px;line-height:1.25" }, L.q),
+      L.key === "values" && t.why_it_matters ? h("p", { class: "small muted" }, `You said before: ${t.why_it_matters}`) : null,
+      L.key === "signal" ? h("p", { class: "small muted" }, t.last_activity_at ? `Last activity ${Math.floor((Date.now() - Date.parse(t.last_activity_at)) / 86400000)} days ago.` : "No activity logged.") : null,
+      ...L.opts.map(([v, label]) => h("button", { class: "btn opt", "aria-pressed": String(a[L.key] === v), onclick: () => stackStep(host, s, i, layer + 1, { ...a, [L.key]: v }) }, label)),
+      back));
+    return;
+  }
+  const answers = a as StackAnswers;
+  if (layer === 3) {
+    const sug = suggestDecision(answers);
+    host.show(frame(host, 1, head(3),
+      h("div", { class: "card", style: "display:flex;flex-direction:column;gap:6px;padding:14px;border-color:var(--amber)" },
+        h("p", {}, `I think: ${DECISION_LABEL[sug.decision]}. ${sug.why[0]!.toUpperCase()}${sug.why.slice(1)}.`),
+        h("p", { class: "small muted" }, "You decide.")),
+      ...(["finish", "shrink", "park", "kill"] as const).map((d) => h("button", {
+        class: "btn card-btn", "data-stack-decision": d, style: `flex-direction:column;align-items:flex-start;gap:3px;text-align:left${d === sug.decision ? ";border-color:var(--amber)" : ""}`,
+        onclick: () => stackStep(host, s, i, 4, a, d),
+      }, h("span", { style: "font-weight:600" }, DECISION_LABEL[d]!), h("span", { class: "small muted" }, OPTION_COST[d])) ),
+      back));
+    return;
+  }
+  const d = chosen!;
+  const needsStep = d === "finish" || d === "shrink";
+  const msg = h("p", { class: "small", role: "status" });
+  const input = h("input", { type: "text", maxlength: "300", "aria-label": d === "kill" ? "Lesson" : "Next step", value: needsStep ? t.next_step ?? "" : "",
+    placeholder: d === "kill" ? "What I learned is ... (optional)" : d === "shrink" ? "The smaller next step is ..." : "The last step is ...",
+    style: "min-height:52px;border-radius:14px;border:1px solid var(--btn-line);background:var(--card-2);color:var(--ink);font:inherit;font-size:16px;padding:0 14px" }) as HTMLInputElement;
+  const commit = h("button", { class: "btn primary" }, d === "kill" ? "Let it go" : d === "park" ? "Park it" : "Commit");
+  commit.addEventListener("click", async () => {
+    const step = input.value.trim();
+    if (step && suggestsCrisis(step)) { host.show(frame(host, 1, careCard())); return; }
+    if (needsStep && !step) { msg.textContent = "Write the next step first."; input.focus(); return; }
+    commit.setAttribute("disabled", "");
+    try {
+      const r = await api<{ ok?: true; crisis?: Care }>("/api/review/stack", { thread_id: t.id, decision: d, step: step || undefined, ...answers });
+      if (r.crisis) { host.show(frame(host, 1, careCard(r.crisis))); return; }
+      stepTriage(host, s, i + 1);
+    } catch (e) { msg.textContent = (e as Error).message; commit.removeAttribute("disabled"); }
+  });
+  host.show(frame(host, 1, head(4),
+    h("p", { class: "serif", style: "font-size:22px;line-height:1.25" },
+      d === "park" ? `Park it. It comes back in ${PARK_DAYS} days.` : d === "kill" ? "Let it go. Closing is a win." : needsStep ? "Say the next step in one line." : ""),
+    d === "park" ? null : input,
+    commit, msg, back));
 }
 
 function readView(host: ReviewHost, s: ReviewState, read: Read, notice: string | null): void {
