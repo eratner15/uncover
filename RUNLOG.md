@@ -231,3 +231,5 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Tests.** 335/335 vitest. gates: all passed (19 of 19).
 **Deploy.** Preview at https://uncover.ratlinks.com (migration 0016).
 **Needs Evan.** C (calendar links) still open.
+
+- 2026-12-06 05:10 UTC hourly loop: past end time, idle
