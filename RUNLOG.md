@@ -233,3 +233,4 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Needs Evan.** C (calendar links) still open.
 
 - 2026-12-06 05:10 UTC hourly loop: past end time, idle
+- 2026-12-06 06:10 UTC hourly loop: past end time, idle
