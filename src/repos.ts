@@ -80,11 +80,11 @@ export async function upsertRepos(db: D1Database, repos: GhRepo[], nowIso: strin
   return batch.length;
 }
 
-export async function markConnector(db: D1Database, ok: boolean, nowIso: string, error?: string): Promise<void> {
+export async function markConnector(db: D1Database, ok: boolean, nowIso: string, error?: string, connector = "github"): Promise<void> {
   if (ok) {
     await db
-      .prepare(`UPDATE connector_health SET status='ok', consecutive_failures=0, last_success_at=?, last_error=NULL, updated_at=? WHERE connector='github'`)
-      .bind(nowIso, nowIso)
+      .prepare(`UPDATE connector_health SET status='ok', consecutive_failures=0, last_success_at=?, last_error=NULL, updated_at=? WHERE connector=?`)
+      .bind(nowIso, nowIso, connector)
       .run();
   } else {
     // Section 11: if a connector fails twice, log it and continue. Status flips to failing at 2.
@@ -92,9 +92,9 @@ export async function markConnector(db: D1Database, ok: boolean, nowIso: string,
       .prepare(
         `UPDATE connector_health SET consecutive_failures = consecutive_failures + 1,
            status = CASE WHEN consecutive_failures + 1 >= 2 THEN 'failing' ELSE status END,
-           last_error = ?, updated_at = ? WHERE connector='github'`,
+           last_error = ?, updated_at = ? WHERE connector=?`,
       )
-      .bind(error ?? "unknown", nowIso)
+      .bind(error ?? "unknown", nowIso, connector)
       .run();
   }
 }

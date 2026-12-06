@@ -13,6 +13,8 @@ import {
   type PushState,
 } from "../pwa";
 
+import { h } from "../dom";
+
 start();
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -101,3 +103,19 @@ getEveningSettings()
     $("ev-note").textContent = "Could not load. Check your connection.";
   });
 showPush();
+
+// Connections (M3 item 7): connector health, what each source reads and never reads.
+type Conn = { key: string; label: string; reads: string; never: string; how: string; state: "ok" | "failing" | "waiting" | "off"; line: string };
+const STATE_WORD: Record<Conn["state"], string> = { ok: "Working", failing: "Not working", waiting: "Set up", off: "Off" };
+fetch("/api/connectors", { credentials: "same-origin" })
+  .then((r) => (r.ok ? (r.json() as Promise<{ connectors: Conn[] }>) : Promise.reject(new Error(String(r.status)))))
+  .then(({ connectors }) => {
+    $("cn-list").replaceChildren(...connectors.map((c) => h("div", { class: "cn", "data-connector": c.key },
+      h("h3", {}, h("span", {}, c.label), h("span", { class: `state ${c.state}` }, STATE_WORD[c.state])),
+      h("p", { class: "muted" }, c.line),
+      h("details", {}, h("summary", {}, "What it reads"),
+        h("p", {}, c.reads),
+        h("p", { class: "muted" }, `Never: ${c.never}`),
+        c.state === "off" && c.line !== "Not built yet." ? h("p", { class: "muted" }, `To connect: ${c.how}`) : null))));
+  })
+  .catch(() => { $("cn-list").replaceChildren(h("p", { class: "muted" }, "Could not load. Check your connection.")); });

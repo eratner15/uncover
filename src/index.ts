@@ -7,7 +7,8 @@ import { matchUnmatchedRepos } from "./repoMatch";
 import { handleCalm } from "./calm";
 import { handleEvening } from "./evening/routes";
 import { handleSayMoreVoice } from "./voice";
-import { handleMorning } from "./morning";
+import { feedName, handleMorning } from "./morning";
+import { CONNECTORS, healthLine, type HealthRow } from "./shared/connectors";
 import { handleCoach } from "./coach";
 import { handleTransitions, runTransitionPushes } from "./transition";
 import { handleReview } from "./review";
@@ -157,8 +158,18 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     case "/api/onboarding":
       return json(await getState(env));
     case "/api/connectors": {
-      const { results } = await env.DB.prepare(`SELECT connector, status, consecutive_failures, last_success_at FROM connector_health ORDER BY id`).all();
-      return json({ connectors: results });
+      // Connector health (section 11). Never returns a URL, token or raw error.
+      const { results } = await env.DB.prepare(`SELECT connector, status, consecutive_failures, last_success_at FROM connector_health ORDER BY id`).all<HealthRow>();
+      const byKey = new Map(results.map((r) => [r.connector, r]));
+      const feeds = (env.CALENDAR_ICS_URLS ?? "").split(/\s+/).filter((u) => /^(https|webcal):\/\//i.test(u)).map((u, i) => feedName(u.replace(/^webcal:/i, "https:"), i));
+      const configured: Record<string, boolean> = { google_calendar: feeds.includes("Google"), outlook_calendar: feeds.includes("Outlook"), github: !!env.GITHUB_TOKEN };
+      const now = new Date();
+      return json({
+        connectors: CONNECTORS.map((c) => {
+          const row = byKey.get(c.key);
+          return { ...c, status: row?.status ?? "not_connected", consecutive_failures: row?.consecutive_failures ?? 0, last_success_at: row?.last_success_at ?? null, configured: !!configured[c.key], ...healthLine(row, !!configured[c.key], now, c.built !== false) };
+        }),
+      });
     }
     default:
       return json({ error: "not_found" }, 404);

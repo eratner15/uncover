@@ -54,6 +54,14 @@
   .status { font-weight: 600; }
   .note { color: var(--muted); font-size: 15px; margin: 8px 0 0; }
   .note:empty { display: none; }
+  .cn { border-top: 1px solid var(--line); padding: 12px 0; }
+  .cn:first-child { border-top: 0; }
+  .cn h3 { margin: 0; font-size: 16px; font-weight: 600; display: flex; justify-content: space-between; gap: 12px; }
+  .cn .state { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .cn .state.ok { color: var(--text); }
+  .cn .state.failing { color: var(--accent); }
+  .cn p { margin: 4px 0 0; }
+  .cn details summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); cursor: pointer; font-size: 15px; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -89,6 +97,12 @@
     <button type="button" class="ghost" id="np-test" hidden>Send a test</button>
     <button type="button" class="link" id="np-off" hidden>Turn off on this phone</button>
     <p class="note" id="np-note" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="cn-h">
+    <h2 id="cn-h">Connections</h2>
+    <p class="muted">What Uncover reads, and what it never reads. Read only. Nothing is ever sent from here.</p>
+    <div id="cn-list"><p class="muted">Checking...</p></div>
   </section>
 </main>
 

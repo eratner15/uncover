@@ -9,6 +9,7 @@ import { encryptField, importKey } from "./crypto";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { localNow, validTimeZone } from "./push/schedule";
 import { eventsForDay, zonedToUtc, type DayEvent } from "./shared/ics";
+import { markConnector } from "./repos";
 import { dayLine, firstPhysicalStep, freeBlocks, meetingMinutes, prefillTopThree, sleepHours, sleepKey, WORKDAY } from "./shared/morning";
 
 export class MorningError extends Error {}
@@ -46,6 +47,26 @@ const defaultFetch: Fetcher = async (url) => {
   return res.text();
 };
 
+/**
+ * Connector health for the calendar feeds (section 11). At most one write per feed per 15 minutes on success,
+ * so the 5-minute transition cron does not write on every run. A failure always counts.
+ */
+export async function recordCalendarHealth(env: Env, sources: Array<{ name: string; ok: boolean }>, now = new Date()): Promise<void> {
+  const key = (name: string) => (name === "Google" ? "google_calendar" : name === "Outlook" ? "outlook_calendar" : null);
+  const stamp = now.toISOString();
+  const fresh = new Date(now.getTime() - 15 * 60000).toISOString();
+  for (const s of sources) {
+    const c = key(s.name);
+    if (!c) continue;
+    if (s.ok) {
+      await env.DB.prepare(`UPDATE connector_health SET status = 'ok', consecutive_failures = 0, last_success_at = ?, last_error = NULL, updated_at = ?
+                            WHERE connector = ? AND (status != 'ok' OR last_success_at IS NULL OR last_success_at < ?)`).bind(stamp, stamp, c, fresh).run();
+    } else {
+      await markConnector(env.DB, false, stamp, "feed read failed", c);
+    }
+  }
+}
+
 export async function calendarDay(env: Env, day: string, tz: string, get: Fetcher = defaultFetch) {
   const urls = (env.CALENDAR_ICS_URLS ?? "").split(/\s+/).map((u) => u.trim().replace(/^webcal:/i, "https:")).filter((u) => /^https:\/\//.test(u));
   const sources: Array<{ name: string; ok: boolean }> = [];
@@ -60,6 +81,7 @@ export async function calendarDay(env: Env, day: string, tz: string, get: Fetche
     }
   }));
   events.sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title));
+  await recordCalendarHealth(env, sources).catch(() => undefined);
   return { connected: urls.length > 0, sources, events };
 }
 
