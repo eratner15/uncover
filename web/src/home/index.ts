@@ -172,9 +172,14 @@ function homeScreen(d: api.HomeData): HTMLElement {
     h("button", { class: "btn", onclick: () => void frozen() }, "I'm frozen"),
     h("button", { class: "btn", onclick: () => location.assign("/breathe?back=/") }, "Breathe"),
     h("button", { class: "btn", onclick: () => location.assign("/evening") }, "Evening"));
-  const planSwitch = h("div", { class: "row", style: "justify-content:center;gap:18px;flex-wrap:wrap" },
-    h("button", { class: "btn text small", onclick: () => { location.hash = "#transition"; } }, "Plan my next switch"),
-    h("button", { class: "btn text small", onclick: () => { location.hash = "#restart"; } }, "Restart a project"));
+  const planSwitch = h("button", { class: "btn text small", style: "align-self:center", onclick: () => { location.hash = "#transition"; } }, "Plan my next switch");
+
+  // Two spaces, one app (Evan, 2026-12-06): this Home is the daily coach; Uncover is the build path.
+  const uncover = h("button", { class: "btn uncover-door", style: "display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:12px 16px", onclick: () => { location.hash = "#uncover"; } },
+    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
+      h("span", { style: "font-weight:600" }, "Uncover: build path"),
+      h("span", { class: "small muted" }, "What to build next, merges, restart a project")),
+    h("span", { "aria-hidden": "true", style: "color:var(--amber);font-size:20px" }, "\u2192"));
 
   const foot = h("div", { class: "foot" },
     h("span", { class: "small muted" }, d.outcomes.line ?? ""),
@@ -202,6 +207,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
     captureSlot,
     links,
     planSwitch,
+    uncover,
     foot);
 }
 

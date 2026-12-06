@@ -93,3 +93,7 @@ over-time guard). Screens: `docs/screens/focus-*.png`.
 ## Iteration 11 — Restart kits (2026-12-05)
 - Change: "Restart a project" on Home. Each thread gets the next step and one command to copy, so a lost project starts again in one tap.
 - Tests: test/restart.test.ts, scripts/restart-check.mjs.
+
+## Iteration 12 — Uncover build path (2026-12-06)
+- Change: Coach and Uncover are two spaces in one app. Uncover finds threads to merge and gives 3 paths with master prompts for Claude Code.
+- Tests: test/build.test.ts, scripts/build-check.mjs, audits cover #uncover, #merge, #paths.

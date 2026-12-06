@@ -26,7 +26,7 @@ async function api<T>(path: string, body?: unknown): Promise<T> {
   return b;
 }
 
-const leave = () => { location.hash = ""; };
+const leave = () => { location.hash = "#uncover"; };
 const go = (hash: string) => () => { location.hash = hash; };
 const ago = (iso: string | null) => {
   if (!iso) return "never";
@@ -70,6 +70,19 @@ async function list(host: RestartHost): Promise<void> {
     ...focus.map(row),
     rest.length ? h("p", { class: "kicker" }, focus.length ? "Everything else, latest first" : "Your threads, latest first") : null,
     ...rest.map(row)));
+}
+
+/** A master prompt for this one project (Uncover build path): context, goal, next step, kit, ADHD guard rails. */
+function promptButton(id: number): HTMLElement {
+  const note = h("p", { class: "small", role: "status", "aria-live": "polite" });
+  const b = h("button", { class: "btn" }, "Copy a master prompt for this project");
+  b.addEventListener("click", async () => {
+    try {
+      const r = await api<{ prompt: string }>(`/api/paths/thread/${id}`);
+      note.textContent = (await copyText(r.prompt)) ? "Copied. Paste it into a new Claude Code session." : "Could not copy. Try again.";
+    } catch (e) { note.textContent = (e as Error).message; }
+  });
+  return h("div", { style: "display:flex;flex-direction:column;gap:6px" }, b, note);
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -120,6 +133,7 @@ async function kitView(host: RestartHost, id: number): Promise<void> {
       : lastEvent ? h("p", { class: "small" }, h("span", { class: "muted" }, `Last note (${ago(lastEvent.occurred_at)}): `), lastEvent.summary) : null,
     t.stall_reason ? h("p", { class: "small" }, h("span", { class: "muted" }, "What got in the way: "), t.stall_reason) : null,
     h("button", { class: "btn", onclick: go(`#focus/start/${id}`) }, "Start a focus session on this"),
+    promptButton(id),
     d.tidy.length ? h("div", { style: "display:flex;flex-direction:column;gap:4px" }, h("p", { class: "kicker" }, "Tidy up (optional)"), ...d.tidy.map((x) => h("p", { class: "small muted" }, x))) : null,
     h("button", { class: "btn text small", style: "align-self:center", onclick: go(`#restart/${id}/edit`) }, d.saved ? "Edit the kit" : "Fill in the kit")));
 }

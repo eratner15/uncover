@@ -12,6 +12,7 @@ import { handleCoach } from "./coach";
 import { handleTransitions, runTransitionPushes } from "./transition";
 import { handleReview } from "./review";
 import { handleRestart } from "./restart";
+import { handleBuild } from "./build";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { handleHome } from "./home";
 import { handleMap } from "./map";
@@ -70,6 +71,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   const restart = await handleRestart(request, env, url);
   if (restart) return restart;
+
+  const build = await handleBuild(request, env, url);
+  if (build) return build;
 
   const transitions = await handleTransitions(request, env, url);
   if (transitions) return transitions;

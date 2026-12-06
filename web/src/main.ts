@@ -12,6 +12,8 @@ import { renderCoach } from "./coach";
 import { renderTransition, stopTransition } from "./transition";
 import { renderReview } from "./review";
 import { renderRestart } from "./restart";
+import { renderBuild } from "./build";
+import { renderUncover } from "./uncover-home";
 import { careCard, type Care } from "./care";
 import { suggestsCrisis } from "../../src/shared/crisis";
 
@@ -180,6 +182,8 @@ const resetHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbac
 const transitionHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "transition", context: {} })) };
 const coachHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "coach", context: {} })) };
 const reviewHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "review", context: {} })) };
+const buildHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: location.hash.slice(1) || "build", context: {} })) };
+const uncoverHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "uncover", context: {} })), firstUncoverOpen: () => !!state?.firstUncoverOpen, resume: () => void ctx.act({ action: "resume" }) };
 const restartHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "restart", context: {} })) };
 const morningHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "morning", context: {} })) };
 
@@ -188,6 +192,8 @@ window.addEventListener("hashchange", () => {
   if (renderMorning(morningHost)) return;
   if (renderReview(reviewHost)) return;
   if (renderRestart(restartHost)) return;
+  if (renderBuild(buildHost)) return;
+  if (renderUncover(uncoverHost)) return;
   if (renderReset(resetHost)) return;
   stopReset();
   if (/^#transition/.test(location.hash)) { void renderTransition(transitionHost); return; }
@@ -208,6 +214,8 @@ async function boot(): Promise<void> {
     if (renderMorning(morningHost)) return;
     if (renderReview(reviewHost)) return;
     if (renderRestart(restartHost)) return;
+    if (renderBuild(buildHost)) return;
+    if (renderUncover(uncoverHost)) return;
     if (renderReset(resetHost)) return;
     if (await renderTransition(transitionHost)) return;
     if (await renderFocus(focusHost)) return;

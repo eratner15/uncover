@@ -225,3 +225,9 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Needs Evan.** No new items. C (calendar links) still open. Note: this is the last hourly-loop run before the 04:00 UTC end time.
 
 - 2026-12-06 04:10 UTC hourly loop: past end time, idle
+
+## 2026-12-06 (build/loop, daytime cloud session, Uncover build path)
+**Did.** Evan's decision: two spaces in one app (Coach and Uncover). New Uncover home, Merge threads (plain finder plus an Opus deeper read, rename, pick the lead, undo), and Paths (3 next-step paths, each with a master prompt built from his own thread data). Restart kits get a per-project master prompt. Restart moved from the Coach Home into Uncover. Installed the new axe-core dev dependency from the hourly-loop's audits and added the new screens to them.
+**Tests.** 335/335 vitest. gates: all passed (19 of 19).
+**Deploy.** Preview at https://uncover.ratlinks.com (migration 0016).
+**Needs Evan.** C (calendar links) still open.

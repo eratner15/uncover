@@ -24,6 +24,8 @@ export type Job =
   | "hypothesis_engine"
   | "weekly_review"
   | "playbook"
+  | "merge_suggest"
+  | "paths"
   // Opus, max
   | "map_synthesis"
   | "monthly_retro";
@@ -47,6 +49,8 @@ export const ROUTES: Record<Job, Route> = {
   hypothesis_engine: { model: "claude-opus-5-5", effort: "high", maxTokens: 8192 },
   weekly_review: { model: "claude-opus-5-5", effort: "high", maxTokens: 16384 },
   playbook: { model: "claude-opus-5-5", effort: "high", maxTokens: 8192 },
+  merge_suggest: { model: "claude-opus-5-5", effort: "high", maxTokens: 8192 },
+  paths: { model: "claude-opus-5-5", effort: "high", maxTokens: 8192 },
   map_synthesis: { model: "claude-opus-5-5", effort: "max", maxTokens: 32000 },
   monthly_retro: { model: "claude-opus-5-5", effort: "max", maxTokens: 32000 },
 };
@@ -59,6 +63,8 @@ export const COACHING_JOBS: ReadonlySet<Job> = new Set<Job>([
   "coach_chat",
   "onboarding_interviewer",
   "weekly_review",
+  "merge_suggest",
+  "paths",
   "map_synthesis",
   "monthly_retro",
 ]);
