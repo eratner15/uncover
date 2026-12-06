@@ -1,0 +1,241 @@
+// Weekly review API (M2 item 3, MASTER_PROMPT.md section 10.6). A 5-minute guided flow:
+//   GET  /api/review          the week in numbers, time split, threads that need a decision, saved read
+//   POST /api/review/triage   { thread_id, decision: finish|shrink|park|kill, step? }
+//   POST /api/review/read     the coach's read (Opus, job weekly_review); plain read without a key
+//   POST /api/review/done     { accept_experiment } close the week, start the experiment
+import type { Env } from "./env";
+import { BudgetExceededError, callClaude, ConfigError } from "./llm";
+import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
+import { decryptField, importKey } from "./crypto";
+import { localNow, validTimeZone } from "./push/schedule";
+import { coachContext } from "./coach";
+import { addRule } from "./playbook";
+import { RuleError } from "./shared/playbook";
+import { FRICTION_TAGS } from "./shared/transition";
+import { decisionSummary, PARK_DAYS, suggestDecision, validAnswers } from "./shared/decision";
+import { allocation, allocationLine, DECISIONS, FRICTION_VERDICTS, frictionReview, reviewWeek, lastSevenDays, needsTriage, parseReviewRead, REVIEW_JOB, type FrictionRow, type ReviewRead } from "./shared/review";
+
+export class ReviewError extends Error {}
+const json = (data: unknown, status = 200): Response =>
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+
+async function tz(env: Env): Promise<string> {
+  const row = await env.DB.prepare(`SELECT value FROM app_settings WHERE key = 'timezone'`).first<{ value: string }>().catch(() => null);
+  return row?.value && validTimeZone(row.value) ? row.value : "America/New_York";
+}
+
+type Thread = { id: number; name: string; domain: string; status: string; next_step: string | null; stall_reason: string | null; last_activity_at: string | null; why_it_matters: string | null };
+
+export async function weekStats(env: Env, now: Date) {
+  const zone = await tz(env);
+  const today = localNow(now, zone).date;
+  const days = lastSevenDays(today);
+  const since = new Date(now.getTime() - 7 * 86400000).toISOString();
+  const q = <R>(sql: string, ...b: unknown[]) => env.DB.prepare(sql).bind(...b).all<R>().then((r) => r.results).catch(() => [] as R[]);
+  const since14 = new Date(now.getTime() - 15 * 86400000).toISOString().slice(0, 10);
+  const [mornings, evenings, wins, sessions, transitions, resets, calm, friction] = await Promise.all([
+    q<{ date: string; mood_enc: string | null; energy: number | null; completion_seconds: number | null }>(`SELECT date, mood_enc, energy, completion_seconds FROM checkins WHERE type = 'morning' AND date >= ?`, days[0]),
+    q<{ date: string; skipped: number }>(`SELECT date, skipped FROM evening_reviews WHERE date >= ?`, days[0]),
+    q<{ text: string; domain: string | null }>(`SELECT text, domain FROM wins WHERE date >= ? ORDER BY id DESC LIMIT 20`, days[0]),
+    q<{ domain: string; started_at: string; ended_at: string | null; planned_minutes: number; outcome: string | null }>(
+      `SELECT t.domain, s.started_at, s.ended_at, s.planned_minutes, s.outcome FROM focus_sessions s JOIN threads t ON t.id = s.thread_id WHERE s.started_at >= ?`, since),
+    q<{ delta_minutes: number | null; friction_tags: string }>(`SELECT delta_minutes, friction_tags FROM transitions WHERE planned_at >= ?`, since),
+    q<{ n: number }>(`SELECT COUNT(*) AS n FROM reset_sessions WHERE created_at >= ?`, since),
+    q<{ n: number }>(`SELECT COUNT(*) AS n FROM calm_sessions WHERE created_at >= ?`, since),
+    q<FrictionRow>(`SELECT flow, skipped, date, completion_seconds FROM friction_metrics WHERE date >= ?`, since14),
+  ]);
+  const minutes: Record<string, number> = {};
+  const outcomes = { done: 0, moved: 0, stuck: 0, switched: 0 };
+  let focusMinutes = 0;
+  for (const s of sessions) {
+    if (!s.ended_at) continue;
+    const m = Math.max(0, Math.min(180, Math.round((Date.parse(s.ended_at) - Date.parse(s.started_at)) / 60000)));
+    minutes[s.domain] = (minutes[s.domain] ?? 0) + m;
+    focusMinutes += m;
+    if (s.outcome && s.outcome in outcomes) outcomes[s.outcome as keyof typeof outcomes]++;
+  }
+  const tagCounts: Record<string, number> = {};
+  for (const t of transitions) for (const k of JSON.parse(t.friction_tags || "[]") as string[]) tagCounts[k] = (tagCounts[k] ?? 0) + 1;
+  const deltas = transitions.map((t) => t.delta_minutes).filter((d): d is number => d != null);
+  let moodAvg: number | null = null;
+  if (env.ENCRYPTION_KEY) {
+    const key = await importKey(env.ENCRYPTION_KEY);
+    const vals: number[] = [];
+    for (const m of mornings) if (m.mood_enc) vals.push(Number(await decryptField(key, m.mood_enc).catch(() => "NaN")));
+    const ok = vals.filter((v) => v >= 1 && v <= 5);
+    if (ok.length) moodAvg = Math.round((ok.reduce((a, b) => a + b, 0) / ok.length) * 10) / 10;
+  }
+  const alloc = allocation(minutes);
+  return {
+    week: reviewWeek(today), days, timezone: zone, weekday: new Date(`${today}T12:00:00Z`).getUTCDay(),
+    mornings: mornings.filter((m) => m.completion_seconds != null).length,
+    evenings: evenings.filter((e) => !e.skipped).length,
+    wins: wins.map((w) => w.text),
+    focus: { sessions: sessions.length, minutes: focusMinutes, ...outcomes },
+    transitions: {
+      count: transitions.length,
+      avg_delta: deltas.length ? Math.round(deltas.reduce((a, b) => a + b, 0) / deltas.length) : null,
+      tags: FRICTION_TAGS.filter((t) => tagCounts[t.key]).map((t) => ({ key: t.key, label: t.label, count: tagCounts[t.key]! })).sort((a, b) => b.count - a.count),
+    },
+    resets: resets[0]?.n ?? 0,
+    calm: calm[0]?.n ?? 0,
+    mood_avg: moodAvg,
+    allocation: { ...alloc, line: allocationLine(alloc) },
+    friction: frictionReview(friction, today),
+  };
+}
+
+async function triageList(env: Env, now: Date) {
+  const { results } = await env.DB.prepare(`SELECT id, name, domain, status, next_step, stall_reason, last_activity_at, why_it_matters FROM threads ORDER BY rank_position IS NULL, rank_position, id`).all<Thread>();
+  return results.filter((t) => needsTriage(t, now));
+}
+
+const row = (env: Env, week: string) =>
+  env.DB.prepare(`SELECT id, read, read_source, triaged, experiment_id, completed_at FROM weekly_reviews WHERE week = ?`).bind(week)
+    .first<{ id: number; read: string | null; read_source: string | null; triaged: number; experiment_id: number | null; completed_at: string | null }>();
+
+async function ensureRow(env: Env, week: string, stats: unknown): Promise<void> {
+  await env.DB.prepare(`INSERT INTO weekly_reviews (week, stats) VALUES (?, ?) ON CONFLICT(week) DO UPDATE SET stats = excluded.stats, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`)
+    .bind(week, JSON.stringify(stats)).run();
+}
+
+/** A plain read from the numbers, for when the model is off. Still "I think", still one experiment. */
+export function plainRead(s: Awaited<ReturnType<typeof weekStats>>): ReviewRead {
+  const obs: string[] = [];
+  obs.push(s.focus.sessions ? `I think focus sessions helped: ${s.focus.sessions} this week, ${s.focus.done} done and ${s.focus.stuck} stuck.` : "I think the week had no focus sessions. One a day is a good start.");
+  const tag = s.transitions.tags[0];
+  obs.push(tag && tag.key !== "none" ? `I think "${tag.label}" slowed your switches most (${tag.count} ${tag.count === 1 ? "time" : "times"}).`
+    : s.transitions.count ? `I think your switches went well: ${s.transitions.count} logged, nothing slowed you often.`
+    : "I think one logged switch a day shows where time goes. None were logged this week.");
+  obs.push(`I think the split is worth a look. ${s.allocation.line}`);
+  const exp = tag?.key === "one_more" || tag?.key === "hard_stop" || tag?.key === "lost_time"
+    ? { text: "I think a hard stop helps: when the Wrap up ping comes, write the next step and stand up.", measure: "Switches where you left on time" }
+    : { text: "I think one focus session before noon each day helps the rest of the day.", measure: "Days with a focus session before noon" };
+  return { observations: obs, experiment: exp, notebook: "" };
+}
+
+export async function handleReview(request: Request, env: Env, url: URL, deps: { now?: () => Date; fetchImpl?: typeof fetch; calendarFetch?: Parameters<typeof coachContext>[2] } = {}): Promise<Response | null> {
+  if (!url.pathname.startsWith("/api/review")) return null;
+  const now = (deps.now ?? (() => new Date()))();
+  if (request.method === "GET" && url.pathname === "/api/review") {
+    const stats = await weekStats(env, now);
+    const [r, list, lastExp, prev] = await Promise.all([
+      row(env, stats.week),
+      triageList(env, now),
+      env.DB.prepare(`SELECT id, hypothesis, metric, start_at, end_at, verdict FROM experiments ORDER BY id DESC LIMIT 1`).first(),
+      env.DB.prepare(`SELECT left_open FROM weekly_reviews WHERE week < ? AND completed_at IS NOT NULL ORDER BY week DESC LIMIT 1`).bind(stats.week).first<{ left_open: string | null }>(),
+    ]);
+    // Section 10.6.3: a thread left undecided at the last closed review must get a call this time. It comes first.
+    const second = new Set<number>(prev?.left_open ? (JSON.parse(prev.left_open) as number[]) : []);
+    const triage = list.map((t) => ({ ...t, second: second.has(t.id) })).sort((a, b) => Number(b.second) - Number(a.second));
+    return json({ ...stats, triage, read: r?.read ? JSON.parse(r.read) : null, read_source: r?.read_source ?? null, done: !!r?.completed_at, last_experiment: lastExp ?? null });
+  }
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+  if (typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_request" }, 400);
+  try {
+    if (url.pathname === "/api/review/triage" || url.pathname === "/api/review/stack") {
+      const id = body.thread_id;
+      const decision = body.decision as (typeof DECISIONS)[number];
+      if (!Number.isInteger(id)) throw new ReviewError("thread_id is required");
+      if (!DECISIONS.includes(decision)) throw new ReviewError("decision must be finish, shrink, park or kill");
+      const step = typeof body.step === "string" ? body.step.replace(/\s+/g, " ").trim().slice(0, 300) : "";
+      const stack = url.pathname === "/api/review/stack" ? validAnswers(body) : null;
+      if (url.pathname === "/api/review/stack" && !stack) throw new ReviewError("answer stakes, signal and values");
+      if (step && suggestsCrisis(step)) { await logCrisis(env); return json({ crisis: CRISIS_MESSAGE }); }
+      if ((decision === "finish" || decision === "shrink") && !step) throw new ReviewError("write the next step");
+      const t = await env.DB.prepare(`SELECT id FROM threads WHERE id = ?`).bind(id).first();
+      if (!t) throw new ReviewError("unknown thread");
+      const stamp = now.toISOString();
+      const status = decision === "park" ? "parked" : decision === "kill" ? "killed" : "active";
+      const isStep = decision === "finish" || decision === "shrink";
+      const due = decision === "park" ? new Date(now.getTime() + PARK_DAYS * 86400000).toISOString() : null;
+      const lesson = decision === "kill" && step ? step : null;
+      const stmts = [
+        env.DB.prepare(`UPDATE threads SET status = ?, next_step = COALESCE(?, next_step), lesson = COALESCE(?, lesson), decision_due_at = ?, last_activity_at = ?, activity_source = 'weekly_review', ${decision === "kill" || decision === "park" ? "focus_slot = NULL, " : ""}updated_at = ? WHERE id = ?`)
+          .bind(status, isStep ? step : null, lesson, due, stamp, stamp, id),
+        env.DB.prepare(`INSERT INTO thread_events (thread_id, source, summary, occurred_at) VALUES (?, 'weekly_review', ?, ?)`)
+          .bind(id, stack ? decisionSummary(stack, decision, step || null) : `Decision: ${decision}${step ? `. Next step: ${step}` : ""}`, stamp),
+      ];
+      const stats = await weekStats(env, now);
+      await ensureRow(env, stats.week, stats);
+      stmts.push(env.DB.prepare(`UPDATE weekly_reviews SET triaged = triaged + 1 WHERE week = ?`).bind(stats.week));
+      if (stack) {
+        stmts.push(env.DB.prepare(`INSERT INTO decisions (thread_id, week, stakes, signal, value, suggested, decision, commitment) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+          .bind(id, stats.week, stack.stakes, stack.signal, stack.values, suggestDecision(stack).decision, decision, step || null));
+      }
+      await env.DB.batch(stmts);
+      return json({ ok: true, remaining: (await triageList(env, now)).length });
+    }
+    if (url.pathname === "/api/review/read") {
+      const stats = await weekStats(env, now);
+      await ensureRow(env, stats.week, stats);
+      let read: ReviewRead | null = null;
+      let source: "coach" | "plain" = "plain";
+      let notice: string | null = null;
+      try {
+        const { pack } = await coachContext(env, now, deps.calendarFetch);
+        const r = await callClaude(env, { job: "weekly_review", system: REVIEW_JOB, cachedContext: pack, messages: [{ role: "user", content: `His week in numbers:\n${JSON.stringify(stats)}` }], fetchImpl: deps.fetchImpl, now: deps.now });
+        const parsed = parseReviewRead(r.text);
+        if (parsed === "crisis") { await logCrisis(env); return json({ crisis: CRISIS_MESSAGE }); }
+        if (parsed) { read = parsed; source = "coach"; } else notice = "The coach's reply was not usable. Here is a plain read.";
+      } catch (e) {
+        notice = e instanceof ConfigError ? "The coach needs the Claude API key. Here is a plain read."
+          : e instanceof BudgetExceededError ? "This month's API budget is used up. Here is a plain read." : "The coach did not answer. Here is a plain read.";
+      }
+      read ??= plainRead(stats);
+      await env.DB.prepare(`UPDATE weekly_reviews SET read = ?, read_source = ?, updated_at = ? WHERE week = ?`).bind(JSON.stringify(read), source, now.toISOString(), stats.week).run();
+      if (read.notebook) await env.DB.prepare(`INSERT INTO coach_notebook (week, notes) VALUES (?, ?)`).bind(stats.week, read.notebook).run();
+      return json({ read, source, notice });
+    }
+    if (url.pathname === "/api/review/done") {
+      const stats = await weekStats(env, now);
+      await ensureRow(env, stats.week, stats);
+      const r = (await row(env, stats.week))!;
+      const read = r.read ? (JSON.parse(r.read) as ReviewRead) : null;
+      let expId: number | null = r.experiment_id;
+      if (body.accept_experiment === true && read?.experiment && !expId) {
+        const end = new Date(now.getTime() + 7 * 86400000).toISOString();
+        const ins = await env.DB.prepare(`INSERT INTO experiments (hypothesis, behavior, start_at, end_at, metric) VALUES (?, ?, ?, ?, ?)`)
+          .bind(read.experiment.text, read.experiment.text, now.toISOString(), end, read.experiment.measure || null).run();
+        expId = Number(ins.meta.last_row_id);
+      }
+      const verdict = typeof body.last_verdict === "string" && ["keep", "change", "drop", "inconclusive"].includes(body.last_verdict) ? body.last_verdict : null;
+      const stmts = [
+        env.DB.prepare(`UPDATE weekly_reviews SET completed_at = ?, experiment_id = ?, stats = ?, left_open = ?, updated_at = ? WHERE week = ?`)
+          .bind(now.toISOString(), expId, JSON.stringify(stats), JSON.stringify((await triageList(env, now)).map((t) => t.id)), now.toISOString(), stats.week),
+        env.DB.prepare(`INSERT INTO time_allocation (week, lcs_pct, cafecito_pct, joy_pct) VALUES (?, ?, ?, ?) ON CONFLICT(week) DO UPDATE SET lcs_pct = excluded.lcs_pct, cafecito_pct = excluded.cafecito_pct, joy_pct = excluded.joy_pct, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`)
+          .bind(stats.week, ...stats.allocation.rows.map((x) => (stats.allocation.total ? x.pct : null))),
+      ];
+      // Friction verdicts: only for flagged flows. Cutting the evening review turns its daily ping off (Settings can turn it back on).
+      const fv = body.friction && typeof body.friction === "object" && !Array.isArray(body.friction) ? (body.friction as Record<string, unknown>) : {};
+      const cut: string[] = [];
+      for (const f of stats.friction.filter((x) => x.flagged)) {
+        const v = fv[f.flow];
+        if (typeof v !== "string" || !(FRICTION_VERDICTS as readonly string[]).includes(v)) continue;
+        stmts.push(env.DB.prepare(`INSERT INTO friction_verdicts (week, flow, verdict, skip_rate) VALUES (?, ?, ?, ?) ON CONFLICT(week, flow) DO UPDATE SET verdict = excluded.verdict, skip_rate = excluded.skip_rate, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`)
+          .bind(stats.week, f.flow, v, f.this_week.rate));
+        if (v === "cut") cut.push(f.flow);
+      }
+      if (cut.includes("evening_review")) {
+        stmts.push(env.DB.prepare(`INSERT INTO app_settings (key, value) VALUES ('evening_push', 'off') ON CONFLICT(key) DO UPDATE SET value = 'off', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`));
+      }
+      if (verdict && Number.isInteger(body.last_experiment_id) && body.last_experiment_id !== expId) {
+        stmts.push(env.DB.prepare(`UPDATE experiments SET verdict = ?, updated_at = ? WHERE id = ? AND verdict IS NULL`).bind(verdict, now.toISOString(), body.last_experiment_id));
+      }
+      await env.DB.batch(stmts);
+      // A kept experiment becomes a playbook rule in his words (section 10.6.5).
+      let ruleId: number | null = null;
+      const pr = body.playbook_rule as Record<string, unknown> | undefined;
+      if (verdict === "keep" && Number.isInteger(body.last_experiment_id) && pr && typeof pr === "object") {
+        try { ruleId = await addRule(env, { rule: pr.rule, category: pr.category, experiment_id: body.last_experiment_id }, now); }
+        catch (e) { if (!(e instanceof RuleError)) throw e; if (e.message === "crisis") await logCrisis(env); }
+      }
+      return json({ ok: true, experiment_id: expId, cut, playbook_rule_id: ruleId });
+    }
+    return json({ error: "not_found" }, 404);
+  } catch (e) {
+    if (e instanceof ReviewError) return json({ error: "bad_request", reason: e.message }, 400);
+    throw e;
+  }
+}

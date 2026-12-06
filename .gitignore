@@ -2,3 +2,5 @@ node_modules/
 .dev.vars
 .wrangler/
 .env*
+wrangler.preview.local.toml
+web/public/js/

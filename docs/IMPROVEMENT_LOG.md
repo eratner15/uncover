@@ -1,0 +1,99 @@
+# Improvement log
+
+The feedback loop adds one entry per iteration (BUILD_LOOP.md section 3A). Each
+entry names the problem (with the `app_feedback` note id when Evan sent it), the
+change, and how it was tested. Evan's notes come first, then audit findings.
+
+## Open audit findings
+
+- Voice: `/api/voice` does not exist yet. "Say more" falls back to typing.
+- Encryption: `ENCRYPTION_KEY` is not set on the preview, so calm mood is not stored.
+- Push: VAPID keys are not set, so the evening ping does not send yet.
+
+## Iteration 1 — First Uncover flow QA (2026-12-05)
+
+**Problem.** A QA pass on the full flow (reload, pause, double taps, bad input,
+keyboard, 320 px) found 9 bugs. The worst: a human double tap (120 ms) answered
+the next card too, and Save stayed locked after a failed save, so typed text was lost.
+
+**Change.**
+- Server: an answer is accepted only for the current step and card (`isCurrent`
+  in `src/onboarding.ts`). Malformed input gets 400 before that check. Rescue takes
+  an explicit value. "Say more" on Decide is a note and keeps the decision open.
+- Client: taps are ignored for 300 ms after a new screen. Save comes back after a
+  failed save. Text panels have Back and Escape, and only one shows at a time.
+  Focus moves to each new heading. Long names wrap at 320 px.
+
+**Test.** `scripts/flow-check.mjs` (82 checks, all pass) and 4 new API tests in
+`test/onboarding.test.ts`.
+
+## Iteration 2 — Feedback loop and daily-use address (2026-12-05)
+
+**Problem.** Evan needs to use the app every day and send notes from the screen
+where something is wrong, and see when a note is fixed.
+
+**Change.** `uncover.ratlinks.com` serves the preview Worker; Access ("Evan only")
+covers it. A Feedback button on every screen saves a note with the screen and card
+(`migrations/0007_app_feedback.sql`, `src/feedback.ts`, `web/src/feedback.ts`).
+`npm run feedback` lists, plans and closes notes. Home shows each fix once.
+
+**Test.** `test/feedback.test.ts` (save, refuse bad input, show a fix once).
+Playwright: sheet opens, saves with `screen: beliefs` and the card id, closes,
+no console errors, dark and light.
+
+## Iteration 3 — Focus v1 (2026-12-05)
+
+**Problem.** Evan: "I feel like I'm doing too many things too many times and I'm
+losing focus." The spec had a focus timer and an idea inbox, but nothing limited
+how many threads were open at once or showed how much he switched.
+
+**Change.** Up to 3 focus threads (Evan chose 3); adding a 4th means taking one out.
+A focus session holds one thread, one step and a timer; "Park a thought" sends a
+new idea to the idea inbox for 3 days without leaving. Starting outside the 3, or
+after 3 or more threads today, shows a warning with "Start anyway" (Evan chose
+warn, not block). Home shows "Today: N threads." as a plain count, no score.
+
+**Test.** `test/focus.test.ts` (5 tests: seed, cap, session, warn-only, bad input).
+`scripts/focus-check.mjs` (10 checks in the browser, with a fake clock for the
+over-time guard). Screens: `docs/screens/focus-*.png`.
+
+## Iteration 4 — Password sign-in and Reset (2026-12-05)
+- Feedback: "I tried to login but got a cloudflare login. I can put a basic password I set in place."
+  - Fix: app password sign-in on uncover.ratlinks.com. Encryption stays on (safety rules), so the key is still needed for mood and loudness.
+- Feedback: "I meant more as a way to pause and refresh during the day and break out of a spiral."
+  - Fix: Reset, a 3-minute flow (stop, breathe, name it, put it down, body, what now). Focus v1 stays; Evan can ask to remove it.
+
+## Iteration 5 — Save blocked on iPhone (2026-12-05)
+- Feedback (screenshot): "When I try to steer the app it won't let me go to the next step." (beliefs, "What is true instead?")
+- Cause: on iPhone Safari, the floating "add to Home Screen" bar sat on top of the Save button and took the tap. Nothing reached the server.
+- Fix: the app column now reserves room under the bar, and the bar hides while a text field has focus. Regression check: `scripts/iphone-check.mjs` (emulated iPhone 13).
+
+## Iteration 6 — Voice and safety (2026-12-05)
+- "Tap to talk" showed on every text box but had no server route. Now `/api/voice` transcribes and returns the text to check before Save.
+- Crisis words in First Uncover, Feedback or a parked thought now show care and 988, and nothing is saved.
+
+## Iteration 7 — Mic failed in Go deep (2026-12-05)
+- Feedback: "as we've gotten deeper to try to go through the businesses, the microphone isn't working."
+- Cause: the deep step sends the label `onboarding:deep:<question>` (3 parts). `/api/voice` allowed 2 parts and answered 400, and the phone said "I could not hear that". The beliefs step (2 parts) worked: 3 transcripts in run_log, none from deep.
+- Fix: the label rule allows up to 4 parts. A test now sends every label the screens use. Error copy now says what went wrong (no words heard, too long, session ended, or the status code).
+
+## Iteration 8 — Daily use: morning launch and coach (2026-12-05)
+- Evan: "we also want to develop this further for me on a daily basis" and "the adhd coach in a box with the api to guide me".
+- Change: Morning launch (60 s, calendars, top three, first step, start focus) and Coach in a box (Sonnet with his whole context, one action per reply, encrypted history).
+- Tests: test/ics.test.ts, test/morning.test.ts, test/coach.test.ts, scripts/morning-check.mjs, scripts/coach-check.mjs.
+
+## Iteration 9 — Transition coach (2026-12-05)
+- Change: leave-by times, "Wrap up" and "Walk out" pushes, one-line next step, "What slowed you?" afterwards. Switches can be added by hand until the calendars are linked.
+- Tests: test/transition.test.ts, scripts/transition-check.mjs.
+
+## Iteration 10 — Weekly review (2026-12-05)
+- Change: a 5-minute review from Friday to Monday. Numbers only, no score. Decide on threads idle for 14 days. The coach reads the week and proposes one experiment.
+- Tests: test/review.test.ts, scripts/review-check.mjs.
+
+## Iteration 11 — Restart kits (2026-12-05)
+- Change: "Restart a project" on Home. Each thread gets the next step and one command to copy, so a lost project starts again in one tap.
+- Tests: test/restart.test.ts, scripts/restart-check.mjs.
+
+## Iteration 12 — Uncover build path (2026-12-06)
+- Change: Coach and Uncover are two spaces in one app. Uncover finds threads to merge and gives 3 paths with master prompts for Claude Code.
+- Tests: test/build.test.ts, scripts/build-check.mjs, audits cover #uncover, #merge, #paths.

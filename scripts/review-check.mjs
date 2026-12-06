@@ -1,0 +1,124 @@
+// Weekly review walk-through (M2 item 3). Run on a local DB after First Uncover (the gates do).
+//   BASE=http://localhost:8788 OUT=docs/screens node scripts/review-check.mjs
+// Local dev has no API key, so step 3 shows the plain read from the numbers.
+import { createRequire } from "node:module";
+import { mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const BASE = process.env.BASE ?? "http://localhost:8788";
+const OUT = process.env.OUT ?? "docs/screens";
+mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch();
+const page = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: Number(process.env.SCALE ?? 1), timezoneId: "America/New_York" });
+const errors = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+let failed = 0;
+const check = (name, ok, detail = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name}${ok ? "" : ` ${detail}`}`); if (!ok) failed++; };
+const shot = async (name) => {
+  for (const theme of ["dark", "light"]) {
+    await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+    await page.waitForTimeout(250); // let the .2s color change finish
+    await page.screenshot({ path: `${OUT}/review-${name}-${theme}.png`, fullPage: true });
+  }
+  await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+};
+const settle = () => page.waitForTimeout(400);
+const overflow = () => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+
+// Age two open threads so step 2 has decisions to make (local database only).
+execFileSync("npx", ["wrangler", "d1", "execute", "uncover", "--local", "--command",
+  "UPDATE threads SET last_activity_at = '2026-01-05T12:00:00Z' WHERE id IN (SELECT id FROM threads WHERE domain != 'Self' AND status IN ('unknown','active','stalled') ORDER BY id LIMIT 2)"], { stdio: "ignore" });
+await page.goto(BASE + "/");
+await page.getByText("Today's one thing").waitFor();
+const before = await page.evaluate(() => fetch("/api/review").then((r) => r.json()));
+check("review GET has a week label", /^\d{4}-W\d{2}$/.test(before.week), before.week);
+await page.waitForTimeout(500);
+const btn = page.getByRole("button", { name: /Weekly review/ });
+const fuOpen = await page.getByRole("button", { name: "Continue First Uncover" }).isVisible();
+const expectBtn = [5, 6, 0, 1].includes(before.weekday) && !before.done && !fuOpen;
+check("Home shows Weekly review only Friday to Monday, after First Uncover", (await btn.isVisible()) === expectBtn, `weekday ${before.weekday}, first uncover open ${fuOpen}`);
+
+await page.goto(BASE + "/#review");
+await page.getByRole("heading", { name: "Your week" }).waitFor();
+await settle();
+check("step 1 shows the time split line", await page.getByText("Time split, from focus sessions").isVisible());
+check("no streak words", !/streak|in a row/i.test(await page.locator("body").innerText()));
+check("step 1 lists the daily flows when any ran (friction review)", !(before.friction ?? []).some((f) => f.this_week.runs) || await page.getByText("How the daily flows went").isVisible());
+check("no sideways scroll on step 1", !(await overflow()));
+{ const t1 = await page.locator("body").innerText();
+  check("step 1 counts of 1 take the singular", !/(^|\n)1\n(focus sessions|mornings|evening reviews|switches|resets)/.test(t1), (t1.match(/(^|\n)1\n.*/g) || []).join(" | ").replace(/\n/g, " "));
+  check("step 1 says early or late in words, no signed minutes", !/[+-]\d+ min/.test(t1) && !/(^|\n)None\n/.test(t1), (t1.match(/.*[+-]\d+ min.*|(^|\n)None\n.*/) || [""])[0].trim()); }
+await shot("week");
+await page.getByRole("button", { name: /^Next/ }).click();
+await settle();
+
+if (before.triage.length) {
+  await page.getByRole("heading", { name: "Decide" }).waitFor();
+  await page.getByRole("button", { name: /^Shrink/ }).click();
+  await page.getByRole("textbox", { name: "Next step" }).fill("");
+  await page.getByRole("button", { name: "Save decision" }).click();
+  check("shrink without a step asks for one", await page.getByText("Write the next step first.").isVisible());
+  await page.getByRole("button", { name: /^Park/ }).click();
+  check("park is the one selected", (await page.locator('[data-decision="park"]').getAttribute("aria-pressed")) === "true" && (await page.locator('[data-decision="shrink"]').getAttribute("aria-pressed")) === "false");
+  await shot("decide");
+  await page.getByRole("button", { name: "Save decision" }).click();
+  await settle();
+  const after = await page.evaluate(() => fetch("/api/review").then((r) => r.json()));
+  check("park removed one thread from the list", after.triage.length === before.triage.length - 1, `${before.triage.length} -> ${after.triage.length}`);
+  let skipFrom = 1;
+  if (before.triage.length > 1) {
+    // Decision Stack on the second thread: stakes, signal, values, options, commit (M3 item 6).
+    await page.getByRole("button", { name: "Hard call? Use the Decision Stack" }).click();
+    await page.getByText("Decision Stack · 1 of 5 · Stakes").waitFor();
+    await page.getByRole("button", { name: "A lot. Hard to undo." }).click();
+    await page.getByText("Decision Stack · 2 of 5 · Signal").waitFor();
+    await page.getByRole("button", { name: "Only my hunch so far." }).click();
+    await page.getByText("Decision Stack · 3 of 5 · Values").waitFor();
+    await page.getByRole("button", { name: "It proves a bigger idea" }).click();
+    await page.getByText("Decision Stack · 4 of 5 · Options").waitFor();
+    check("stack suggests park for a high-stakes hunch", /I think: Park\./.test(await page.locator("body").innerText()));
+    check("no sideways scroll in the stack", !(await overflow()));
+    await shot("stack-options");
+    await page.locator('[data-stack-decision="park"]').click();
+    await page.getByText(/Park it\. It comes back in 30 days\./).waitFor();
+    await page.getByRole("button", { name: "Park it" }).click();
+    await settle();
+    const after2 = await page.evaluate(() => fetch("/api/review").then((r) => r.json()));
+    check("stack park removed a second thread", after2.triage.length === before.triage.length - 2, `${before.triage.length} -> ${after2.triage.length}`);
+    skipFrom = 2;
+  }
+  for (let i = skipFrom; i < before.triage.length; i++) {
+    await page.getByRole("button", { name: "Skip this one" }).click();
+    await settle();
+  }
+} else {
+  console.log("SKIP no threads need a decision on this database");
+}
+
+await page.getByRole("heading", { name: "Coach's read" }).waitFor();
+await page.getByText("One experiment for next week").waitFor();
+await settle();
+const obs = await page.locator(".card p").allInnerTexts();
+check("three I think observations", obs.filter((t) => /^I think /.test(t)).length >= 3, JSON.stringify(obs));
+check("plain read says why (no key on local)", await page.getByText(/Here is a plain read/).isVisible());
+check("no em dashes on the read", !(await page.locator("body").innerText()).includes("—"));
+check("no sideways scroll on step 3", !(await overflow()));
+await shot("read");
+await page.getByRole("button", { name: "Next" }).click();
+await page.getByRole("heading", { name: "Close the week" }).waitFor();
+await settle();
+await shot("close");
+await page.getByRole("button", { name: "Close the week" }).click();
+await page.getByText("Week closed.").waitFor();
+check("experiment starts", await page.getByText(/Your experiment starts now/).isVisible());
+const done = await page.evaluate(() => fetch("/api/review").then((r) => r.json()));
+check("week marked done", done.done === true);
+await page.getByRole("button", { name: "Back to Home" }).click();
+await page.getByText("Today's one thing").waitFor();
+await page.waitForTimeout(500);
+if (!fuOpen) check("Home hides the button once the week is closed", !(await page.getByRole("button", { name: /Weekly review/ }).isVisible()));
+
+check("no page errors", errors.length === 0, errors.join(" | "));
+await b.close();
+console.log(failed ? `review-check: ${failed} failed` : "review-check: all passed");
+process.exit(failed ? 1 : 0);

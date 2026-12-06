@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- PWA head (worker-pwa): keep in step with index.html -->
+<meta name="theme-color" content="#0E1626">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Uncover">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<!-- /PWA head -->
+<title>Uncover: Wins Wall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..600,0..100,0..1;1,9..144,300..600,0..100,0..1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<style>
+  /* Evening review and Wins Wall (worker-evening). Shared tokens and components come from app.css. */
+  .ev-center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center}
+  .ev-title{font-size:34px;line-height:1.2}
+  .ev-mic{width:120px;height:120px;border-radius:50%;border:0;background:var(--gold);color:var(--amber-ink);display:flex;align-items:center;justify-content:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 18px 40px -14px var(--glow),0 0 0 10px color-mix(in oklab,var(--amber) 9%,transparent);transition:transform .16s var(--ease)}
+  .ev-mic:active{transform:scale(.96)}
+  .ev-links{display:flex;flex-direction:column;align-items:center;gap:2px}
+  .ev-links .btn.text{min-height:48px;padding:0 12px}
+  .ev-card{padding:4px 20px;gap:0;border-radius:24px}
+  .ev-row{display:flex;gap:14px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:var(--ink);font:inherit}
+  .ev-row.last{border-bottom:0}
+  .ev-row.pick{min-height:56px;cursor:pointer}
+  .ev-row.pick:active{background:color-mix(in oklab,var(--amber) 8%,transparent)}
+  .ev-row.pick .ev-value::after{content:"Fix";float:right;margin-left:8px;color:var(--amber);font-size:13px;font-weight:600}
+  .ev-label{width:86px;flex:none;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+  .ev-actions{position:sticky;bottom:0;z-index:5;margin:0 -24px -24px;padding:14px 24px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--bg) 28%)}
+  .ev-value{font-size:16px;line-height:1.4;min-width:0;overflow-wrap:anywhere;flex:1}
+  .ev-sugg{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
+  .ev-quote{font-family:Fraunces,Georgia,serif;font-style:italic;color:var(--muted);font-size:15px;line-height:1.5}
+  .ev-top{display:flex;flex-direction:column;gap:8px}
+  .ev-check{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,var(--card),var(--card-2));color:var(--ink);font-size:15px;text-align:left}
+  .ev-tick{width:22px;height:22px;border-radius:50%;border:2px solid var(--btn-line);flex:none;transition:all .2s var(--ease)}
+  .ev-check.on .ev-tick{border-color:var(--alive);background:var(--alive);box-shadow:0 0 10px color-mix(in oklab,var(--alive) 60%,transparent)}
+  .ev-check.on span:last-child{opacity:.6}
+  .ev-stack{display:flex;flex-direction:column;gap:8px;width:100%}
+  .ev-a{display:flex;align-items:center;justify-content:center;text-decoration:none}
+  .ev-care{font-size:16px;line-height:1.55;background:color-mix(in oklab,var(--amber) 9%,var(--card));border:1px solid var(--line);border-radius:18px;padding:16px}
+  .ev-wins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .ev-win{background:linear-gradient(180deg,var(--card),var(--card-2));border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 1px 0 var(--hi)}
+  .ev-win p{font-size:16px;line-height:1.35}
+  @media (prefers-reduced-motion:reduce){.ev-mic,.ev-tick{transition:none}}
+</style>
+</head>
+<body data-view="wins">
+<main id="app" class="app" aria-live="polite"></main>
+<script type="module" src="/js/evening.js"></script>
+</body>
+</html>

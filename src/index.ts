@@ -1,0 +1,250 @@
+// Uncover API Worker. Phase 1: health, read-only data endpoints, daily repo sync + match cron.
+import { checkPassword, clearCookie, isSignedIn, loginPage, makeSession, safeNext, sessionCookie } from "./auth";
+import { budgetCap, BUDGET_STOP_FRACTION } from "./llm";
+import { monthToDateCost } from "./runlog";
+import { syncRepos } from "./repos";
+import { matchUnmatchedRepos } from "./repoMatch";
+import { handleCalm } from "./calm";
+import { handleEvening } from "./evening/routes";
+import { handleSayMoreVoice } from "./voice";
+import { feedName, handleMorning } from "./morning";
+import { CONNECTORS, healthLine, type HealthRow } from "./shared/connectors";
+import { handleCoach } from "./coach";
+import { handleTransitions, runTransitionPushes } from "./transition";
+import { handleReview } from "./review";
+import { handleRestart } from "./restart";
+import { handlePaste } from "./paste";
+import { handlePlaybook } from "./playbook";
+import { handleBuild } from "./build";
+import { detectStalls, handleStalls } from "./stall";
+import { syncRepoActivity } from "./repoActivity";
+import { syncNotion } from "./notion";
+import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
+import { handleHome } from "./home";
+import { handleMap } from "./map";
+import { EVENING_CRON, handlePushRoutes, runEveningPush } from "./push/evening";
+import type { Env } from "./env";
+import { act, BadRequest, getState } from "./onboarding";
+import { addFeedback, FeedbackError, markSeen, unseenFixes } from "./feedback";
+import { ResetError, saveReset } from "./reset";
+import { endSession, FocusError, getFocus, parkThought, setFocus, startSession } from "./focus";
+
+const json = (data: unknown, status = 200, extra: Record<string, string> = {}): Response =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra },
+  });
+
+const PUBLIC_FILES = new Set(["/app.css", "/manifest.webmanifest", "/apple-touch-icon.png", "/offline.html"]);
+const isPublicAsset = (p: string): boolean => PUBLIC_FILES.has(p) || p.startsWith("/icons/");
+
+async function login(request: Request, env: Env): Promise<Response> {
+  if (!(request.headers.get("content-type") ?? "").startsWith("application/json")) return json({ error: "json_required" }, 415);
+  const body = (await request.json().catch(() => null)) as { password?: unknown } | null;
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const r = await checkPassword(env, ip, body?.password);
+  if (r === "ok") return json({ ok: true }, 200, { "set-cookie": sessionCookie(await makeSession(env)) });
+  return json({ error: r }, r === "locked" ? 429 : r === "not_set" ? 503 : 401);
+}
+
+export async function handle(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+
+  // Health is public and leaks nothing.
+  if (url.pathname === "/health") return json({ ok: true, env: env.ENVIRONMENT });
+
+  // Sign-in: the app password page and its API are public. So are the few files the page and the
+  // home-screen icon need. Everything else needs a session (or a Cloudflare Access token).
+  if (url.pathname === "/login") return loginPage();
+  if (url.pathname === "/api/login" && request.method === "POST") return login(request, env);
+  if (url.pathname === "/api/logout" && request.method === "POST") return json({ ok: true }, 200, { "set-cookie": clearCookie });
+  const isApi = url.pathname.startsWith("/api/");
+  if (!isApi && isPublicAsset(url.pathname) && env.ASSETS) return env.ASSETS.fetch(request);
+
+  if (!(await isSignedIn(request, env))) {
+    if (isApi) return json({ error: "unauthorized", reason: env.APP_PASSWORD ? "sign_in" : "access_not_configured" }, 401);
+    return new Response(null, { status: 302, headers: { location: `/login?next=${encodeURIComponent(safeNext(url.pathname + url.search))}`, "cache-control": "no-store" } });
+  }
+  if (!isApi) return env.ASSETS ? env.ASSETS.fetch(request) : json({ error: "not_found" }, 404);
+
+  if (url.pathname.startsWith("/api/calm/")) {
+    const calm = await handleCalm(request, env, url);
+    if (calm) return calm;
+  }
+
+  const review = await handleReview(request, env, url);
+  if (review) return review;
+
+  const playbook = await handlePlaybook(request, env, url);
+  if (playbook) return playbook;
+
+  const paste = await handlePaste(request, env, url);
+  if (paste) return paste;
+
+  const restart = await handleRestart(request, env, url);
+  if (restart) return restart;
+
+  const build = await handleBuild(request, env, url);
+  if (build) return build;
+
+  const stalls = await handleStalls(request, env, url);
+  if (stalls) return stalls;
+
+  const transitions = await handleTransitions(request, env, url);
+  if (transitions) return transitions;
+
+  const coach = await handleCoach(request, env, url);
+  if (coach) return coach;
+
+  const morning = await handleMorning(request, env, url);
+  if (morning) return morning;
+
+  const voice = await handleSayMoreVoice(request, env, url);
+  if (voice) return voice;
+
+  const evening = await handleEvening(request, env, url);
+  if (evening) return evening;
+
+  const home = await handleHome(request, env, url);
+  if (home) return home;
+
+  const map = await handleMap(request, env, url);
+  if (map) return map;
+
+  const push = await handlePushRoutes(request, env, url);
+  if (push) return push;
+
+  if (request.method === "POST") return handlePost(request, env, url);
+
+  if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+
+  switch (url.pathname) {
+    case "/api/focus":
+      return json(await getFocus(env, url.searchParams.get("since")));
+    case "/api/feedback/fixes":
+      return json({ fixes: await unseenFixes(env) });
+    case "/api/threads": {
+      const { results } = await env.DB.prepare(
+        `SELECT id, slug, name, domain, status, description, last_heard, last_noted_at, next_step FROM threads ORDER BY domain, id`,
+      ).all();
+      return json({ threads: results });
+    }
+    case "/api/beliefs": {
+      const { results } = await env.DB.prepare(
+        `SELECT id, subject, statement, confidence, status, group_label, value_score FROM beliefs WHERE status != 'rejected' ORDER BY id`,
+      ).all();
+      return json({ beliefs: results });
+    }
+    case "/api/tools": {
+      const { results } = await env.DB.prepare(`SELECT * FROM tools_registry ORDER BY id`).all();
+      return json({ tools: results });
+    }
+    case "/api/cost": {
+      const spent = await monthToDateCost(env.DB);
+      const cap = budgetCap(env);
+      return json({ month_to_date_usd: spent, cap_usd: cap, stop_at_usd: cap === null ? null : cap * BUDGET_STOP_FRACTION });
+    }
+    case "/api/repos": {
+      // ?unmatched=1 lists repos with no thread, with the matcher's new-thread hint (Chapter 3 "found projects").
+      const unmatched = url.searchParams.get("unmatched") === "1";
+      const { results } = await env.DB.prepare(
+        `SELECT r.full_name, r.description, r.html_url, r.pushed_at, r.is_archived, r.match_confidence, r.match_reason,
+                r.new_thread_hint, t.slug AS thread_slug
+         FROM repos r LEFT JOIN threads t ON t.id = r.thread_id
+         ${unmatched ? "WHERE r.thread_id IS NULL" : ""}
+         ORDER BY COALESCE(r.pushed_at, '') DESC, r.full_name`,
+      ).all();
+      return json({ repos: results });
+    }
+    case "/api/onboarding":
+      return json(await getState(env));
+    case "/api/connectors": {
+      // Connector health (section 11). Never returns a URL, token or raw error.
+      const { results } = await env.DB.prepare(`SELECT connector, status, consecutive_failures, last_success_at FROM connector_health ORDER BY id`).all<HealthRow>();
+      const byKey = new Map(results.map((r) => [r.connector, r]));
+      const feeds = (env.CALENDAR_ICS_URLS ?? "").split(/\s+/).filter((u) => /^(https|webcal):\/\//i.test(u)).map((u, i) => feedName(u.replace(/^webcal:/i, "https:"), i));
+      const configured: Record<string, boolean> = { google_calendar: feeds.includes("Google"), outlook_calendar: feeds.includes("Outlook"), github: !!env.GITHUB_TOKEN, notion: !!env.NOTION_TOKEN };
+      const now = new Date();
+      return json({
+        connectors: CONNECTORS.map((c) => {
+          const row = byKey.get(c.key);
+          return { ...c, status: row?.status ?? "not_connected", consecutive_failures: row?.consecutive_failures ?? 0, last_success_at: row?.last_success_at ?? null, configured: !!configured[c.key], ...healthLine(row, !!configured[c.key], now, c.built !== false) };
+        }),
+      });
+    }
+    default:
+      return json({ error: "not_found" }, 404);
+  }
+}
+
+/** Write routes. JSON only: a cross-site form cannot send application/json without a preflight. */
+const POST_ROUTES = new Set(["/api/onboarding", "/api/feedback", "/api/feedback/seen", "/api/focus/set", "/api/focus/start", "/api/focus/park", "/api/focus/end", "/api/reset"]);
+
+async function handlePost(request: Request, env: Env, url: URL): Promise<Response> {
+  if (!POST_ROUTES.has(url.pathname)) return json({ error: "method_not_allowed" }, 405);
+  if (!(request.headers.get("content-type") ?? "").startsWith("application/json")) return json({ error: "json_required" }, 415);
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return json({ error: "bad_json" }, 400);
+  }
+  try {
+    // Crisis words in typed or spoken text: store nothing, log only the fact, answer with care and 988.
+    const said = [body?.text, body?.note].filter((v): v is string => typeof v === "string").join(" ");
+    if (said && (url.pathname === "/api/onboarding" || url.pathname === "/api/feedback" || url.pathname === "/api/focus/park") && suggestsCrisis(said)) {
+      await logCrisis(env);
+      if (url.pathname === "/api/feedback") return json({ crisis: CRISIS_MESSAGE });
+      if (url.pathname === "/api/focus/park") return json({ ...(await getFocus(env, body.since)), crisis: CRISIS_MESSAGE });
+      return json({ ...(await getState(env)), crisis: CRISIS_MESSAGE });
+    }
+    if (url.pathname === "/api/onboarding") {
+      await act(env, body);
+      return json(await getState(env));
+    }
+    if (url.pathname === "/api/reset") {
+      if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_request", reason: "body must be a JSON object" }, 400);
+      return json(await saveReset(env, body), 201);
+    }
+    if (url.pathname === "/api/feedback") return json(await addFeedback(env, body ?? {}), 201);
+    if (url.pathname.startsWith("/api/focus/")) {
+      if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_request", reason: "body must be a JSON object" }, 400);
+      if (url.pathname === "/api/focus/set") await setFocus(env, body);
+      if (url.pathname === "/api/focus/start") await startSession(env, body);
+      if (url.pathname === "/api/focus/park") await parkThought(env, body);
+      if (url.pathname === "/api/focus/end") await endSession(env, body);
+      return json(await getFocus(env, body.since));
+    }
+    if (url.pathname === "/api/feedback/seen") {
+      await markSeen(env, body?.ids);
+      return json({ ok: true });
+    }
+  } catch (e) {
+    if (e instanceof ResetError) return json({ error: "bad_request", reason: e.message }, 400);
+    if (e instanceof FocusError) return json({ error: "bad_request", reason: e.message }, 400);
+    if (e instanceof FeedbackError) return json({ error: "bad_request", reason: e.message }, 400);
+    if (e instanceof BadRequest) return json({ error: "bad_request", reason: e.message }, 400);
+    throw e;
+  }
+  return json({ error: "not_found" }, 404);
+}
+
+/** Daily: refresh repo metadata, let Haiku propose threads for new repos, read new commits, STATUS.md and Notion edits, then mark stalls. Each step logs to run_log. */
+export async function dailyRepoJob(env: Env): Promise<void> {
+  await syncRepos(env).catch(() => undefined);
+  await matchUnmatchedRepos(env).catch(() => undefined);
+  await syncRepoActivity(env).catch(() => undefined);
+  await syncNotion(env).catch(() => undefined);
+  await detectStalls(env);
+}
+
+export default {
+  fetch: handle,
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    if (controller.cron === EVENING_CRON) {
+      ctx.waitUntil(runEveningPush(env).then(() => undefined));
+      ctx.waitUntil(runTransitionPushes(env).then(() => undefined).catch(() => undefined));
+    }
+    else ctx.waitUntil(dailyRepoJob(env));
+  },
+} satisfies ExportedHandler<Env>;

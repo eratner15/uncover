@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E1626">
+<title>Uncover: offline</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: radial-gradient(circle, #16213A 0%, #0E1626 70%) #0E1626; color: #EDE3D1; font: 16px/1.5 Inter, system-ui, sans-serif; }
+  main { min-height: 100%; display: grid; place-items: center; text-align: center; padding: 24px; box-sizing: border-box; }
+  .circle { width: 120px; height: 120px; margin: 0 auto 28px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #F0C978, #C98F3A 60%, #8A5E25); box-shadow: 0 0 0 18px rgba(226,178,90,.06); animation: b 16s ease-in-out infinite; }
+  @keyframes b { 0%, 100% { transform: scale(.96); } 25%, 50% { transform: scale(1.06); } 88% { transform: scale(.96); } }
+  @media (prefers-reduced-motion: reduce) { .circle { animation: none; } }
+  h1 { font: 400 30px/1.2 Fraunces, Georgia, serif; margin: 0 0 8px; }
+  p { margin: 0 auto; max-width: 30ch; color: #A9B1C2; }
+  button { margin-top: 28px; min-height: 56px; padding: 0 24px; border: 1px solid rgba(226,178,90,.5); border-radius: 28px; background: transparent; color: #E2B25A; font: 600 16px Inter, system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <div class="circle" aria-hidden="true"></div>
+    <h1>You are offline</h1>
+    <p>Breathe with the circle. What you capture stays on this phone and sends when you are back online.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </div>
+</main>
+</body>
+</html>

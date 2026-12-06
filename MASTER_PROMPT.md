@@ -23,16 +23,20 @@ The design goal is **compounding results**. Each week, the system must know more
 
 ## 1. Design law: the friction budget
 
-Evan already has a system (Alfredo) that pings him. He stopped updating it because it felt like too much friction. This is the most important finding in this file. Every feature must pass these rules:
+Evan had an older ping system (Alfredo, a Telegram bot for a nightly recap). He stopped updating it because it felt like too much friction. Alfredo is retired; the lesson stays. This is the most important finding in this file. Every feature must pass these rules:
 
 1. **Daily input takes 60 seconds or less.** If a flow takes longer, cut it.
 2. **Voice first.** Every input accepts one voice note. AI parses the note into fields. Evan never fills a form field by field.
-3. **Reply where the ping lands.** A ping must accept a reply in the same place (push notification reply, or the channel Alfredo uses). No "open the app, find the screen, then type."
+3. **Reply where the ping lands.** A ping must accept a reply in the same place (push notification reply). No "open the app, find the screen, then type."
 4. **The system pre-fills. Evan corrects.** Show a draft built from calendar, commits and yesterday's notes. Evan taps "yes" or edits.
 5. **No shame mechanics.** No streaks that reset. Missed days are fine. Use a "compounding curve" that only goes up with use.
 6. **One ask per ping.** Never stack questions.
 7. **Skip is always one tap.** A skip is data, not failure.
 8. **Measure friction.** Log time-to-complete and skip rate for every flow. If a flow has a skip rate above 40% for 2 weeks, the weekly review must redesign or remove it.
+
+## 1C. Design law: everything lives in the app
+
+All input, coaching, reviews and calm tools live inside the Uncover app (installed PWA). No Telegram, SMS or chat bots. The only outside touch is a web push notification, and tapping it opens the right screen in the app with the mic ready.
 
 ## 1A. Design law: engagement without compulsion
 
@@ -89,7 +93,7 @@ Evan has several half-built self-improvement tools. Uncover becomes their single
 
 | Tool | What it is | How Uncover absorbs it |
 |---|---|---|
-| **Alfredo** | Evan's existing Telegram bot for pings and check-ins. Evan stopped updating it due to friction. | Keep Telegram as a primary channel: Evan already has it. Rebuild Alfredo as Uncover's Telegram front end (Telegram Bot API webhook on a Cloudflare Worker). Accept voice messages, inline keyboard buttons for one-tap answers, and short text. Replace its prompts with the friction-budget flows. Import its history. |
+| **Alfredo** | Old Telegram bot that drove a nightly recap. | Retired (Evan, 2026-12-05). Do not migrate. No Telegram. Everything lives in the app. |
 | **Stillpoint** | Calm protocol toolkit: breathwork timers, grounding, cognitive reframe cards, 5 Whys, voice input, reflection log. A golf version has pre-round, reset and between-hole flows. Likely deployed under cafecito-ai.com/yolo/stillpoint. | Port breathwork, grounding, protocol cards and 5 Whys into the Calm layer (section 9). Reuse its breathing circle animation as the app's core motif. |
 | **Decision Stack** | 5-layer decision tool: STAKES, SIGNAL, VALUES, OPTIONS, COMMIT, with a decision log. | Use it inside thread triage when a "finish, shrink, park or kill" call is hard. |
 | **Idea Lab** | Founder ideation system (ideate.cafecito-ai.com). | Use it as the scoring step of the novelty gate. An idea must pass Idea Lab scoring before it can become a thread. |
@@ -109,7 +113,7 @@ Add a `tools_registry` table. The onboarding must ask: "Any other self-improveme
 - **Front end:** Mobile-first Progressive Web App (PWA) on Cloudflare Pages. Installable to the home screen. Works offline for capture; syncs later.
 - **Audio in:** Browser MediaRecorder, then speech-to-text. Prefer Cloudflare Workers AI Whisper. Verify the current model name in Cloudflare docs.
 - **Audio out:** Text-to-speech for guided breathing and meditation. Evaluate Workers AI text-to-speech and one premium voice provider. Pick by voice quality; calm voice quality matters here.
-- **Notifications:** Web push with inline reply where the OS supports it. Plus the Alfredo channel if kept.
+- **Notifications:** Web push from the installed PWA, with inline reply where the OS supports it.
 - **Encryption:** Encrypt thought records, mood fields and audio at rest. Key in Workers Secrets.
 - **Observability:** Every agent job writes to `run_log`.
 
@@ -199,7 +203,7 @@ Add `created_at` and `updated_at` to all.
 3. End reward: "Confirmed 18 facts. Corrected 4." The Map shows Evan's core.
 
 **Chapter 2: Connect the sources**
-1. One permission card per source: Google Calendar, Outlook calendar, Gmail, Outlook mail (metadata only), GitHub, Notion, the Alfredo channel.
+1. One permission card per source: Google Calendar, Outlook calendar, Gmail, Outlook mail (metadata only), GitHub, Notion.
 2. Each card says what the app reads and what it never reads.
 3. Ingest runs in the background during the next chapters. Results feed the `observed` beliefs.
 
@@ -342,7 +346,7 @@ Log mood before and after each session. The weekly review reports which protocol
 
 ### 10.2 Evening review (Sonnet, 60 seconds or less)
 
-This replaces Alfredo's evening ping.
+This replaces the old Alfredo recap.
 
 1. One ping at Evan's chosen time, with a one-tap voice reply.
 2. **Primary path: one voice note.** The prompt on screen: "Rose, thorn, bud, biggest win. Go." Haiku parses it into:
@@ -405,9 +409,8 @@ Read-only scopes. Haiku summarizes each source into `thread_events` and `observe
 2. **Calendars:** Google and Outlook. Events, travel, meeting load.
 3. **Mail:** Gmail and Outlook. Metadata and subjects only by default. Detect flights and threads waiting on Evan. Never store LCS mail bodies.
 4. **Notion:** pages linked to threads.
-5. **Alfredo history:** import past check-ins.
-6. **Claude chats:** no API exists. Add an import screen where Evan pastes a STATUS.md or a summary.
-7. **Manual capture:** the home screen mic.
+5. **Claude chats:** no API exists. Add an import screen where Evan pastes a STATUS.md or a summary.
+6. **Manual capture:** the home screen mic.
 
 If a connector fails twice, log it and continue. Show connector health on a settings screen.
 
@@ -425,7 +428,7 @@ Import as threads with status `unknown` until Chapter 3. The list is long on pur
 
 **Personal:** physics course, Erdős 359, Reachy robot, Ryan's arcade, Anthropic Fellows application.
 
-**Self (absorb into Uncover):** Alfredo, Stillpoint, Decision Stack, finishing system, SIX personal OS.
+**Self (absorb into Uncover):** Stillpoint, Decision Stack, finishing system, SIX personal OS.
 
 ---
 
@@ -469,13 +472,13 @@ Context pack:
 
 Build in this order. Do not start a phase until the previous one works end to end. No time estimates.
 
-**Phase 1: Foundation and discovery.** Repo, Workers, D1 migrations, Access, `llm.ts` with routing and cost logging, `run_log`. Locate Alfredo, Stillpoint, Decision Stack, Idea Lab and SIX. Write a migration plan for each in `STATUS.md`.
+**Phase 1: Foundation and discovery.** Repo, Workers, D1 migrations, Access, `llm.ts` with routing and cost logging, `run_log`. Locate Stillpoint, Decision Stack, Idea Lab and SIX. Write a migration plan for each in `STATUS.md`.
 
 **Phase 2: Design system.** Palette, type, breathing circle component, voice capture component (record, transcribe, parse, confirm card), swipe card component, Thread Constellation prototype.
 
 **Phase 3: Onboarding "First Uncover."** Chapters 0 to 7 (sweep all 37, cull, tournament, deep dive in rank order), project finder and restart kits, belief store, adaptive interviewer, Your Map. The prototype in `prototype/` is the reference for flow and look. This phase ships before any daily feature.
 
-**Phase 4: Daily loop.** Home screen, morning launch, evening review (rose, thorn, bud, biggest win), Wins Wall, quick capture, idea inbox, push with inline reply, Alfredo channel bridge. Retire Alfredo when parity is reached.
+**Phase 4: Daily loop.** Home screen, morning launch, evening review (rose, thorn, bud, biggest win), Wins Wall, quick capture, idea inbox, push with inline reply.
 
 **Phase 5: Calm layer.** Stillpoint protocols, guided audio, smart triggers.
 
