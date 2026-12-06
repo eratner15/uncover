@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-06 06:25 UTC (nightly: M2 closed, M3 started)
 
-In progress: M3 item 1 Stall detection v1 (nightly 2026-12-06)
+In progress: M3 item 2 GitHub activity and STATUS.md (nightly 2026-12-06)
 
 **Read BUILD_LOOP.md next. It sets Milestone M1 "Usable today" and the loop rules. M1 overrides strict phase order for today.**
 
@@ -10,7 +10,7 @@ In progress: M3 item 1 Stall detection v1 (nightly 2026-12-06)
 BUILD_LOOP.md section 2: GitHub, STATUS.md, mail metadata, Notion ingest, stall detection, weekly review with Decision Stack triage, playbook, coach notebook, friction review. MASTER_PROMPT.md sections 10.6, 11 and Phases 7 and 8. Weekly review v1 is already done (M2 item 3).
 
 ### M3 checklist
-- [ ] 1. Stall detection v1. Daily job and on read: an active thread with no activity for 14 days becomes `stalled` (detector-marked, with a "Stalled" thread event); a detector-marked stall that moves again goes back to `active`. Stall stage (start, middle, finish, ship, sell) as an "I think" guess from his goal answer and work evidence; never overwrites his own blocker answer. Stall Heatmap on Uncover (stage x domain). Unit tests (section 15).
+- [x] 1. Stall detection v1 (nightly 2026-12-06). `detectStalls` runs in the daily cron (after repo sync and match) and before every `GET /api/stalls`. An active thread with 14 or more idle days (`last_activity_at`, else `created_at`) becomes `stalled` with `stalled_by = 'detector'` and a thread event "Stalled: no activity for N days."; when activity comes after `stalled_at` it goes back to `active` ("Moving again after a stall."). Stalls from his own answers (sweep Stuck, rescued dead) get `stalled_by = 'evan'` and never auto-revive. Self and merged threads are left out. Stage guess (`inferStage`): no work events = start; "not good enough" = ship; "unclear" or "too big" = middle; fewer than 5 work events = middle; then his goal (paying customer = sell, V1 people use = ship, else finish). Work events: thread_events with source github, focus, frozen, restart_kit, transition or paste. A stage he sets (`stall_stage_source = 'evan'`) and his blocker answer are never overwritten. Stall Heatmap at `#stalls` (Uncover > "Where things stall"): stage x domain grid, tap a square for the threads, tap a thread for its restart kit. Migration 0017. `src/shared/stall.ts`, `src/stall.ts`, `web/src/stalls.ts`. Tests `test/stall.test.ts` (10); browser `scripts/stalls-check.mjs` (gate step `stalls`); `#stalls` in the tap, contrast and a11y audits; Uncover, Merge and Paths added to the tap audit.
 - [ ] 2. GitHub activity and STATUS.md (section 11.1). For repos matched to a thread: new commits on the default branch become a thread event and count as activity; the repo's STATUS.md first lines fill the restart kit status. Read only. Runs after the daily repo sync. Needs GITHUB_TOKEN to run live (Needs Evan 3); code and tests with a mocked GitHub.
 - [ ] 3. Paste import (section 11.5, "Claude chats: no API"). On a restart kit: paste a STATUS.md or a chat summary. Haiku (or a plain parser without a key) pulls status, next step and blockers; Evan confirms; it saves to the kit, the thread and a thread event. Crisis check first.
 - [ ] 4. Friction review in the weekly review (sections 1.8 and 10.6.4). Flows with a skip rate above 40% for 2 weeks are listed with keep, change or cut. The verdict is stored.

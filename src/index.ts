@@ -13,6 +13,7 @@ import { handleTransitions, runTransitionPushes } from "./transition";
 import { handleReview } from "./review";
 import { handleRestart } from "./restart";
 import { handleBuild } from "./build";
+import { detectStalls, handleStalls } from "./stall";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { handleHome } from "./home";
 import { handleMap } from "./map";
@@ -74,6 +75,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   const build = await handleBuild(request, env, url);
   if (build) return build;
+
+  const stalls = await handleStalls(request, env, url);
+  if (stalls) return stalls;
 
   const transitions = await handleTransitions(request, env, url);
   if (transitions) return transitions;
@@ -204,10 +208,11 @@ async function handlePost(request: Request, env: Env, url: URL): Promise<Respons
   return json({ error: "not_found" }, 404);
 }
 
-/** Daily: refresh repo metadata, then let Haiku propose threads for new repos. Each step logs to run_log. */
+/** Daily: refresh repo metadata, let Haiku propose threads for new repos, then mark stalls. Each step logs to run_log. */
 export async function dailyRepoJob(env: Env): Promise<void> {
-  await syncRepos(env);
-  await matchUnmatchedRepos(env);
+  await syncRepos(env).catch(() => undefined);
+  await matchUnmatchedRepos(env).catch(() => undefined);
+  await detectStalls(env);
 }
 
 export default {

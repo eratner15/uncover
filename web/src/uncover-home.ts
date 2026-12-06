@@ -21,6 +21,7 @@ export function renderUncover(host: UncoverHost): boolean {
   const paths = door("Where you are, and what next", "3 paths for the next 2 weeks, each with a master prompt", go("#paths"), !host.firstUncoverOpen());
   const merge = door("Merge threads", "Find threads that are really one thing", go("#merge"));
   const restart = door("Restart a project", "Where was I? Next step and one command", go("#restart"));
+  const stalls = door("Where things stall", "Stalled threads by stage", go("#stalls"));
   const map = door("Your map", "All your threads, and what I see", () => void openMap({ show: host.show, back: () => void renderUncover(host) }));
   host.show(h("div", { class: "app-col" },
     h("div", { class: "top" },
@@ -33,10 +34,15 @@ export function renderUncover(host: UncoverHost): boolean {
       h("h1", { class: "serif", style: "font-size:30px;line-height:1.1" }, "Build path"),
       h("p", { class: "muted" }, "Your ideas and threads, and what to build next. Fewer, bigger, finished."),
       host.firstUncoverOpen() ? h("button", { class: "btn primary", onclick: host.resume }, "Continue First Uncover") : null,
-      paths.el, merge.el, restart.el, map.el)));
+      paths.el, merge.el, restart.el, stalls.el, map.el)));
   void get<{ plan: { paths: Array<{ name: string }> } | null }>("/api/paths").then((p) => {
     const first = p?.plan?.paths[0];
     if (first) paths.sub.textContent = `Path A: ${first.name}`;
+  });
+  void get<{ total: number; line: string }>("/api/stalls").then((v) => {
+    if (!v) return;
+    const most = /^I think most of your stalls happen (.*): \d+ of \d+\.$/.exec(v.line);
+    stalls.sub.textContent = !v.total ? v.line : most ? `${v.total} stalled. Most stall ${most[1]}.` : `${v.total} stalled, spread across stages.`;
   });
   void get<{ suggestions: unknown[]; merged: unknown[] }>("/api/merge").then((m) => {
     if (!m) return;
