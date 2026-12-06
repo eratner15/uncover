@@ -69,6 +69,7 @@ Rules:
 - observations: exactly 3. What helped, what slowed him, and one pattern across the week. Cite his own data (counts, thread names, friction tags, wins).
 - experiment: one small behavior for the next 7 days, with one measure he can count. If last week's experiment exists, say keep, change or drop first.
 - notebook: 60 words or fewer for your own coach notebook: what to watch next week.
+- friction lists each flow's skip rate. If a flow is "flagged" (skipped more than 40% for 2 weeks), one observation names it and says what to change or cut. Never shame a skip.
 - Observations and the experiment text start with "I think". Simplified Technical English. No em dashes. Each 40 words or fewer.
 - Honest and warm. No flattery. Never diagnose. Nothing is sent to anyone.
 - If anything suggests self-harm, suicide or harm to others, reply {"crisis": true} and nothing else.`;
@@ -88,4 +89,69 @@ export function parseReviewRead(text: string): ReviewRead | "crisis" | null {
   if (obs.length < 2) return null;
   const exp = j?.experiment && cleanLine(j.experiment.text) ? { text: iThink(cleanLine(j.experiment.text)), measure: cleanLine(j.experiment.measure) } : null;
   return { observations: obs, experiment: exp, notebook: cleanLine(j?.notebook, 400) };
+}
+
+// ---- Friction review (M3 item 4, sections 1.8 and 10.6.4) ------------------------------------------
+export const FRICTION_SKIP_LIMIT = 0.4;
+export const FRICTION_MIN_RUNS = 3; // fewer runs in a week is not enough to judge
+export const FRICTION_VERDICTS = ["keep", "change", "cut"] as const;
+export type FrictionVerdict = (typeof FRICTION_VERDICTS)[number];
+export const FLOW_LABEL: Record<string, string> = {
+  evening_review: "Evening review",
+  morning_launch: "Morning launch",
+  frozen: "I'm frozen",
+  focus: "Start on the next step",
+};
+export const flowLabel = (flow: string): string => FLOW_LABEL[flow] ?? flow.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+export interface FrictionRow { flow: string; skipped: number; date: string; completion_seconds: number | null }
+export interface FlowFriction {
+  flow: string; label: string;
+  this_week: { runs: number; skips: number; rate: number };
+  last_week: { runs: number; skips: number; rate: number };
+  median_seconds: number | null;
+  flagged: boolean;
+}
+
+/**
+ * Skip rate per flow for the 7 days ending `today` and the 7 days before. A flow is flagged when both weeks
+ * have at least FRICTION_MIN_RUNS runs and a skip rate above 40%: the review must keep, change or cut it.
+ */
+export function frictionReview(rows: FrictionRow[], today: string): FlowFriction[] {
+  const days = lastSevenDays(today);
+  // The week before: the 7 days ending the day before days[0].
+  const before = (() => { const d = new Date(`${days[0]}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 1); return lastSevenDays(d.toISOString().slice(0, 10)); })();
+  const thisSet = new Set(days);
+  const lastSet = new Set(before);
+  const flows = new Map<string, FlowFriction & { secs: number[] }>();
+  for (const r of rows) {
+    const which = thisSet.has(r.date) ? "this_week" : lastSet.has(r.date) ? "last_week" : null;
+    if (!which) continue;
+    let f = flows.get(r.flow);
+    if (!f) {
+      f = { flow: r.flow, label: flowLabel(r.flow), this_week: { runs: 0, skips: 0, rate: 0 }, last_week: { runs: 0, skips: 0, rate: 0 }, median_seconds: null, flagged: false, secs: [] };
+      flows.set(r.flow, f);
+    }
+    f[which].runs++;
+    if (r.skipped) f[which].skips++;
+    else if (which === "this_week" && r.completion_seconds != null) f.secs.push(r.completion_seconds);
+  }
+  const out: FlowFriction[] = [];
+  for (const { secs, ...f } of flows.values()) {
+    for (const w of [f.this_week, f.last_week]) w.rate = w.runs ? Math.round((w.skips / w.runs) * 100) / 100 : 0;
+    const sorted = secs.sort((a, b) => a - b);
+    f.median_seconds = sorted.length ? sorted[Math.floor(sorted.length / 2)]! : null;
+    f.flagged = [f.this_week, f.last_week].every((w) => w.runs >= FRICTION_MIN_RUNS && w.rate > FRICTION_SKIP_LIMIT);
+    out.push(f);
+  }
+  return out.sort((a, b) => Number(b.flagged) - Number(a.flagged) || b.this_week.rate - a.this_week.rate || a.label.localeCompare(b.label));
+}
+
+/** One plain line for a flow. */
+export function frictionLine(f: FlowFriction): string {
+  const pct = (r: number) => `${Math.round(r * 100)}%`;
+  if (!f.this_week.runs) return `${f.label}: not used this week.`;
+  const skip = f.this_week.skips ? `skipped ${f.this_week.skips} of ${f.this_week.runs} (${pct(f.this_week.rate)})` : `${f.this_week.runs} of ${f.this_week.runs} done`;
+  const time = f.median_seconds != null ? `, about ${f.median_seconds < 90 ? `${f.median_seconds} s` : `${Math.round(f.median_seconds / 60)} min`}` : "";
+  return `${f.label}: ${skip}${time}.${f.flagged ? ` Last week ${pct(f.last_week.rate)} too.` : ""}`;
 }

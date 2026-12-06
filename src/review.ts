@@ -10,7 +10,7 @@ import { decryptField, importKey } from "./crypto";
 import { localNow, validTimeZone } from "./push/schedule";
 import { coachContext } from "./coach";
 import { FRICTION_TAGS } from "./shared/transition";
-import { allocation, allocationLine, DECISIONS, reviewWeek, lastSevenDays, needsTriage, parseReviewRead, REVIEW_JOB, type ReviewRead } from "./shared/review";
+import { allocation, allocationLine, DECISIONS, FRICTION_VERDICTS, frictionReview, reviewWeek, lastSevenDays, needsTriage, parseReviewRead, REVIEW_JOB, type FrictionRow, type ReviewRead } from "./shared/review";
 
 export class ReviewError extends Error {}
 const json = (data: unknown, status = 200): Response =>
@@ -29,7 +29,8 @@ export async function weekStats(env: Env, now: Date) {
   const days = lastSevenDays(today);
   const since = new Date(now.getTime() - 7 * 86400000).toISOString();
   const q = <R>(sql: string, ...b: unknown[]) => env.DB.prepare(sql).bind(...b).all<R>().then((r) => r.results).catch(() => [] as R[]);
-  const [mornings, evenings, wins, sessions, transitions, resets, calm] = await Promise.all([
+  const since14 = new Date(now.getTime() - 15 * 86400000).toISOString().slice(0, 10);
+  const [mornings, evenings, wins, sessions, transitions, resets, calm, friction] = await Promise.all([
     q<{ date: string; mood_enc: string | null; energy: number | null; completion_seconds: number | null }>(`SELECT date, mood_enc, energy, completion_seconds FROM checkins WHERE type = 'morning' AND date >= ?`, days[0]),
     q<{ date: string; skipped: number }>(`SELECT date, skipped FROM evening_reviews WHERE date >= ?`, days[0]),
     q<{ text: string; domain: string | null }>(`SELECT text, domain FROM wins WHERE date >= ? ORDER BY id DESC LIMIT 20`, days[0]),
@@ -38,6 +39,7 @@ export async function weekStats(env: Env, now: Date) {
     q<{ delta_minutes: number | null; friction_tags: string }>(`SELECT delta_minutes, friction_tags FROM transitions WHERE planned_at >= ?`, since),
     q<{ n: number }>(`SELECT COUNT(*) AS n FROM reset_sessions WHERE created_at >= ?`, since),
     q<{ n: number }>(`SELECT COUNT(*) AS n FROM calm_sessions WHERE created_at >= ?`, since),
+    q<FrictionRow>(`SELECT flow, skipped, date, completion_seconds FROM friction_metrics WHERE date >= ?`, since14),
   ]);
   const minutes: Record<string, number> = {};
   const outcomes = { done: 0, moved: 0, stuck: 0, switched: 0 };
@@ -76,6 +78,7 @@ export async function weekStats(env: Env, now: Date) {
     calm: calm[0]?.n ?? 0,
     mood_avg: moodAvg,
     allocation: { ...alloc, line: allocationLine(alloc) },
+    friction: frictionReview(friction, today),
   };
 }
 
@@ -186,11 +189,24 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
         env.DB.prepare(`INSERT INTO time_allocation (week, lcs_pct, cafecito_pct, joy_pct) VALUES (?, ?, ?, ?) ON CONFLICT(week) DO UPDATE SET lcs_pct = excluded.lcs_pct, cafecito_pct = excluded.cafecito_pct, joy_pct = excluded.joy_pct, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`)
           .bind(stats.week, ...stats.allocation.rows.map((x) => (stats.allocation.total ? x.pct : null))),
       ];
+      // Friction verdicts: only for flagged flows. Cutting the evening review turns its daily ping off (Settings can turn it back on).
+      const fv = body.friction && typeof body.friction === "object" && !Array.isArray(body.friction) ? (body.friction as Record<string, unknown>) : {};
+      const cut: string[] = [];
+      for (const f of stats.friction.filter((x) => x.flagged)) {
+        const v = fv[f.flow];
+        if (typeof v !== "string" || !(FRICTION_VERDICTS as readonly string[]).includes(v)) continue;
+        stmts.push(env.DB.prepare(`INSERT INTO friction_verdicts (week, flow, verdict, skip_rate) VALUES (?, ?, ?, ?) ON CONFLICT(week, flow) DO UPDATE SET verdict = excluded.verdict, skip_rate = excluded.skip_rate, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`)
+          .bind(stats.week, f.flow, v, f.this_week.rate));
+        if (v === "cut") cut.push(f.flow);
+      }
+      if (cut.includes("evening_review")) {
+        stmts.push(env.DB.prepare(`INSERT INTO app_settings (key, value) VALUES ('evening_push', 'off') ON CONFLICT(key) DO UPDATE SET value = 'off', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`));
+      }
       if (verdict && Number.isInteger(body.last_experiment_id) && body.last_experiment_id !== expId) {
         stmts.push(env.DB.prepare(`UPDATE experiments SET verdict = ?, updated_at = ? WHERE id = ? AND verdict IS NULL`).bind(verdict, now.toISOString(), body.last_experiment_id));
       }
       await env.DB.batch(stmts);
-      return json({ ok: true, experiment_id: expId });
+      return json({ ok: true, experiment_id: expId, cut });
     }
     return json({ error: "not_found" }, 404);
   } catch (e) {

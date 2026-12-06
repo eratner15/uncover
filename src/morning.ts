@@ -139,6 +139,10 @@ export async function saveMorning(env: Env, now: Date, body: Record<string, unkn
   let moodEnc: string | null = null;
   if (mood != null && env.ENCRYPTION_KEY) moodEnc = await encryptField(await importKey(env.ENCRYPTION_KEY), String(mood));
   const stamp = now.toISOString();
+  // Friction (section 1.8): log the first launch of the day with its time. Edits later that day do not count again.
+  if (seconds != null && row?.completion_seconds == null) {
+    await env.DB.prepare(`INSERT INTO friction_metrics (flow, completion_seconds, skipped, date) VALUES ('morning_launch', ?, 0, ?)`).bind(seconds, day).run();
+  }
   if (row) {
     await env.DB.prepare(`UPDATE checkins SET energy = ?, sleep_hours = ?, mood_enc = COALESCE(?, mood_enc), top_three = ?, done = ?, completion_seconds = ?, updated_at = ? WHERE id = ?`)
       .bind(energy, sleep, moodEnc, JSON.stringify(top), JSON.stringify(done), seconds, stamp, row.id).run();

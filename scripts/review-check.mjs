@@ -43,6 +43,7 @@ await page.getByRole("heading", { name: "Your week" }).waitFor();
 await settle();
 check("step 1 shows the time split line", await page.getByText("Time split, from focus sessions").isVisible());
 check("no streak words", !/streak|in a row/i.test(await page.locator("body").innerText()));
+check("step 1 lists the daily flows when any ran (friction review)", !(before.friction ?? []).some((f) => f.this_week.runs) || await page.getByText("How the daily flows went").isVisible());
 check("no sideways scroll on step 1", !(await overflow()));
 { const t1 = await page.locator("body").innerText();
   check("step 1 counts of 1 take the singular", !/(^|\n)1\n(focus sessions|mornings|evening reviews|switches|resets)/.test(t1), (t1.match(/(^|\n)1\n.*/g) || []).join(" | ").replace(/\n/g, " "));

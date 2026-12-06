@@ -6,6 +6,7 @@
 import { h } from "./dom";
 import { careCard, type Care } from "./care";
 import { suggestsCrisis } from "../../src/shared/crisis";
+import { frictionLine, type FlowFriction } from "../../src/shared/review";
 
 export interface ReviewHost { show: (el: HTMLElement) => void; feedback: () => HTMLElement }
 
@@ -20,6 +21,7 @@ export type ReviewState = {
   resets: number; calm: number; mood_avg: number | null;
   allocation: { total: number; line: string; rows: Array<{ domain: string; minutes: number; pct: number; target: number }> };
   triage: Thread[]; read: Read | null; read_source: string | null; last_experiment: Exp;
+  friction?: FlowFriction[];
 };
 
 async function api<T>(path: string, body?: unknown): Promise<T> {
@@ -81,7 +83,14 @@ function stepWeek(host: ReviewHost, s: ReviewState): void {
     ? h("div", { class: "card", style: "display:flex;flex-direction:column;gap:6px;padding:14px" },
         h("p", { class: "kicker" }, "Wins you wrote down"), ...s.wins.slice(0, 5).map((w) => h("p", { class: "small" }, w)))
     : null;
-  host.show(frame(host, 0, grid, split,
+  const flows = (s.friction ?? []).filter((f) => f.this_week.runs || f.flagged);
+  const friction = flows.length
+    ? h("div", { class: "card", style: "display:flex;flex-direction:column;gap:6px;padding:14px" },
+        h("p", { class: "kicker" }, "How the daily flows went"),
+        ...flows.map((f) => h("p", { class: "small", style: f.flagged ? "color:var(--amber)" : "" }, frictionLine(f))),
+        flows.some((f) => f.flagged) ? h("p", { class: "small muted" }, "A skip is data, not failure. At the end you pick keep, change or cut.") : null)
+    : null;
+  host.show(frame(host, 0, grid, split, friction,
     tag && tag.key !== "none" ? h("p", { class: "small" }, `Most common thing that slowed a switch: ${tag.label} (${tag.count}).`) : null,
     wins,
     h("button", { class: "btn primary", onclick: () => stepTriage(host, s, 0) }, s.triage.length ? `Next: ${s.triage.length} ${s.triage.length === 1 ? "thread needs" : "threads need"} a decision` : "Next")));
@@ -184,14 +193,17 @@ function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
     draw(initial);
     return h("div", { style: "display:flex;flex-direction:column;gap:8px" }, h("p", { class: "kicker" }, label), row);
   };
+  const flagged = (s.friction ?? []).filter((f) => f.flagged);
+  const friction: Record<string, string> = {};
   const finish = h("button", { class: "btn primary" }, "Close the week");
   finish.addEventListener("click", async () => {
     finish.setAttribute("disabled", "");
     try {
-      await api("/api/review/done", { accept_experiment: accept, last_experiment_id: last?.id, last_verdict: verdict ?? undefined });
+      const r = await api<{ cut?: string[] }>("/api/review/done", { accept_experiment: accept, last_experiment_id: last?.id, last_verdict: verdict ?? undefined, friction });
       host.show(frame(host, 3,
         h("p", { class: "serif", style: "font-size:22px" }, "Week closed."),
         h("p", {}, accept && read.experiment ? `Your experiment starts now: ${read.experiment.text.replace(/^I think /, "")}` : "No experiment this week. That is fine."),
+        r.cut?.length ? h("p", { class: "small" }, `Cut: ${flagged.filter((f) => r.cut!.includes(f.flow)).map((f) => f.label).join(", ")}. Less app is progress.${r.cut.includes("evening_review") ? " The evening ping is off. Settings can turn it back on." : ""}`) : null,
         h("button", { class: "btn primary", onclick: leave }, "Back to Home")));
     } catch (e) { msg.textContent = (e as Error).message; finish.removeAttribute("disabled"); }
   });
@@ -199,6 +211,10 @@ function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
     last ? h("div", { class: "card", style: "display:flex;flex-direction:column;gap:8px;padding:14px" },
       h("p", { class: "small muted" }, `Last experiment: ${last.hypothesis}`),
       pills("Keep, change or drop it?", [["keep", "Keep"], ["change", "Change"], ["drop", "Drop"], ["inconclusive", "Not sure"]], (v) => { verdict = v; }, null)) : null,
+    ...flagged.map((f) => h("div", { class: "card", style: "display:flex;flex-direction:column;gap:8px;padding:14px" },
+      h("p", { class: "small" }, `${f.label} was skipped ${Math.round(f.this_week.rate * 100)}% of the time this week and ${Math.round(f.last_week.rate * 100)}% last week.`),
+      pills(`Keep, change or cut ${f.label}?`, [["keep", "Keep"], ["change", "Change it"], ["cut", "Cut it"]], (v) => { friction[f.flow] = v; }, null),
+      f.flow === "evening_review" ? h("p", { class: "small muted" }, "Cut turns the evening ping off.") : null)),
     read.experiment ? pills("Try the new experiment for 7 days?", [["yes", "Yes, start it"], ["no", "Not this week"]], (v) => { accept = v === "yes"; }, "yes") : null,
     finish, msg));
 }
