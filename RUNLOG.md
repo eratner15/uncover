@@ -253,3 +253,4 @@ Item 9 (mail metadata) waits on Evan (Needs Evan D).
 **Needs Evan.** Deploy the preview (command in STATUS.md). D: mail metadata (is LCS mail in scope; Gmail OAuth or skip). E: Notion integration token. Still open: 3 (GITHUB_TOKEN), C (calendar links), 0 (APP_PASSWORD).
 
 - 2026-12-06 07:10 UTC hourly loop: past end time, idle
+- 2026-12-06 08:10 UTC hourly loop: past end time, idle
