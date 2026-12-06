@@ -38,7 +38,9 @@ export function sayMore(opts: { prompt: string; onText: (text: string) => Promis
 
   let rec: MediaRecorder | null = null;
   let started = 0;
-  const mic = h("button", { class: "btn mic", "aria-label": "Record a voice note" }, micIcon(), "Tap to talk");
+  // No aria-label: the visible text is the name, so voice control ("tap Tap to talk") works and screen readers hear
+  // the recording state when the text changes (WCAG 2.5.3, docs/experiments.md E18).
+  const mic = h("button", { class: "btn mic" }, micIcon(), "Tap to talk");
   mic.addEventListener("click", async () => {
     if (rec && rec.state === "recording") { rec.stop(); return; }
     try {

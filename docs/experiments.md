@@ -443,3 +443,36 @@ First Uncover", "Launch the day", "Send", "Next", "Read it") was 2.43:1 at the t
   errors, 0 small tap targets. app.js 118,714 B (unchanged, CSS only). Light Home checked by screenshot: the gold
   button reads as before with dark text; amber text is a deeper bronze.
 - **Verdict.** KEEP.
+
+## Baseline 2026-12-06 03:15 UTC (hourly-loop)
+
+| Metric | Value |
+|---|---|
+| Vitest | 327/327 pass |
+| Typecheck (Worker + web), check:gen | clean |
+| `npm run gates` | 18/18 pass (flow-edges 82/82, every walk-through: 0 console errors), 6 min 25 s |
+| Home / morning / evening timed runs | 13 s / 3 s / 25 s (limit 60) |
+| First Uncover walk-through | 70 s gate run (sweep code unchanged since E3) |
+| JS bundle (minified) | app.js 118,682 B |
+| Tap targets under 44 x 44 px | 0 |
+| Low-contrast text (dark and light) | 0 |
+| axe-core WCAG 2.0/2.1 A and AA violations, except contrast (new `scripts/a11y-audit.mjs`, 13 routes) | 1 |
+| Feedback list | Cloudflare D1 connector, `app_feedback`: 0 rows |
+
+New measurement: every other axe-core WCAG A and AA rule (names on buttons, links and fields, labels, roles, ARIA,
+page language and title) on the first view of each route. One violation: `label-content-name-mismatch` on the
+"Tap to talk" button (coach, and every `voicePanel`: First Uncover "Say more", Map): its `aria-label` was "Record a
+voice note", so a voice-control user saying "tap Tap to talk" gets no match (WCAG 2.5.3 Label in Name), and a screen
+reader never hears the "Listening. Tap to stop." state, because the fixed label hides the changing text.
+
+## E18. The mic button's name is its visible text (2026-12-06, hourly-loop)
+- **Hypothesis.** Removing the fixed `aria-label` makes the visible text the accessible name (the icon is already
+  `aria-hidden`), which clears the violation and announces the recording state, with no visual change.
+- **Change.** `web/src/voice.ts` mic button: no `aria-label`. `scripts/flow-check.mjs` finds the mic by
+  `/^(Tap to talk|Listening)/`. The evening mic is icon only and keeps its `aria-label` (no mismatch). New gate
+  `scripts/a11y-audit.mjs` (step `a11y` in `scripts/gates.sh`) fails on any violation.
+- **Metric.** axe violations. Guards: gates, console errors, timed runs, bundle, tap and contrast audits.
+- **Before.** 1. **After.** 0. gates 19/19 pass (home 12 s, morning 3 s, evening 25 s), flow-edges 82/82 (mic still
+  fails politely without Workers AI), Vitest 327/327, 0 console errors, 0 small taps, 0 low contrast. app.js
+  118,682 to 118,647 B (-0.03%).
+- **Verdict.** KEEP.

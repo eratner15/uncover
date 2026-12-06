@@ -215,3 +215,11 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E17 live.
 **Cost.** App API spend: $0.
 **Needs Evan.** No new items. C (calendar links) still open.
+
+## 2026-12-06 (build/loop, hourly-loop 03:10 to 03:35 UTC)
+**Did.** No unclaimed M1 build work (all 10 ticked; M2 items 1 to 4 also done). Feedback list through the Cloudflare D1 connector (`app_feedback`): 0 rows. New measurement: axe-core WCAG 2.0/2.1 A and AA audit except contrast (`scripts/a11y-audit.mjs`, 13 routes, now gate step `a11y`). One violation: the "Tap to talk" mic had the fixed name "Record a voice note".
+**Experiments.** E18 kept: the mic has no `aria-label`, so its name is its visible text and the recording state is announced. Violations 1 to 0. Reverted: none.
+**Metrics.** gates 19/19 pass. Vitest 327/327. Typecheck and check:gen clean. flow-check 82/82. 0 console errors. 0 small tap targets. 0 low contrast. Home 12 s, morning 3 s, evening 25 s timed runs (limit 60). app.js 118.6 KB minified (-0.03%).
+**Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E18 live.
+**Cost.** App API spend: $0.
+**Needs Evan.** No new items. C (calendar links) still open. Note: this is the last hourly-loop run before the 04:00 UTC end time.

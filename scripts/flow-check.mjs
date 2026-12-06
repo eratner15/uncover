@@ -160,7 +160,7 @@ if ((await box.count()) === 0) {
   await tap("Not quite"); // open the panel again for the mic and typed checks
 }
 // Mic: local dev has no Workers AI, so /api/voice answers 503. It must fail politely.
-const mic = page.getByRole("button", { name: "Record a voice note" });
+const mic = page.getByRole("button", { name: /^(Tap to talk|Listening)/ });
 if (await mic.count()) {
   await mic.click();
   await page.waitForTimeout(800);
