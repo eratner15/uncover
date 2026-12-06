@@ -12,6 +12,7 @@ import { handleCoach } from "./coach";
 import { handleTransitions, runTransitionPushes } from "./transition";
 import { handleReview } from "./review";
 import { handleRestart } from "./restart";
+import { handlePaste } from "./paste";
 import { handleBuild } from "./build";
 import { detectStalls, handleStalls } from "./stall";
 import { syncRepoActivity } from "./repoActivity";
@@ -70,6 +71,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   const review = await handleReview(request, env, url);
   if (review) return review;
+
+  const paste = await handlePaste(request, env, url);
+  if (paste) return paste;
 
   const restart = await handleRestart(request, env, url);
   if (restart) return restart;

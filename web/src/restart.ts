@@ -135,7 +135,59 @@ async function kitView(host: RestartHost, id: number): Promise<void> {
     h("button", { class: "btn", onclick: go(`#focus/start/${id}`) }, "Start a focus session on this"),
     promptButton(id),
     d.tidy.length ? h("div", { style: "display:flex;flex-direction:column;gap:4px" }, h("p", { class: "kicker" }, "Tidy up (optional)"), ...d.tidy.map((x) => h("p", { class: "small muted" }, x))) : null,
+    h("button", { class: "btn", onclick: go(`#restart/${id}/paste`) }, "Paste a STATUS.md or chat summary"),
     h("button", { class: "btn text small", style: "align-self:center", onclick: go(`#restart/${id}/edit`) }, d.saved ? "Edit the kit" : "Fill in the kit")));
+}
+
+type Draft = { status: string | null; next_step: string | null; blocker: string | null };
+
+/** Paste import (M3 item 3): paste, read, confirm or fix, save. The pasted text is never stored. */
+async function pasteView(host: RestartHost, id: number): Promise<void> {
+  const d = await api<Detail>(`/api/restart/${id}`);
+  const t = d.thread;
+  const box = h("textarea", { "aria-label": "Pasted text", rows: "9", placeholder: "Paste a STATUS.md, or ask the Claude chat: \"Summarize where this project stands and the next step.\" Then paste the answer here.", style: `${field};min-height:180px;padding:12px 14px;line-height:1.45;resize:vertical` }) as HTMLTextAreaElement;
+  const msg = h("p", { class: "small", role: "status", "aria-live": "polite" });
+  const read = h("button", { class: "btn primary" }, "Read it");
+  const out = h("div", { style: "display:flex;flex-direction:column;gap:12px" });
+  read.addEventListener("click", async () => {
+    const text = box.value.trim();
+    if (!text) { msg.textContent = "Paste some text first."; return; }
+    if (suggestsCrisis(text)) { host.show(frame(host, `#restart/${id}`, careCard())); return; }
+    read.setAttribute("disabled", "");
+    msg.textContent = "Reading...";
+    try {
+      const r = await api<{ draft?: Draft; notice?: string | null; crisis?: Care }>(`/api/restart/${id}/paste`, { text });
+      if (r.crisis) { host.show(frame(host, `#restart/${id}`, careCard(r.crisis))); return; }
+      msg.textContent = r.notice ?? "";
+      confirm(r.draft!);
+    } catch (e) { msg.textContent = (e as Error).message; }
+    read.removeAttribute("disabled");
+  });
+  const confirm = (dr: Draft) => {
+    const row = (key: keyof Draft, label: string) => {
+      const el = h("textarea", { "aria-label": label, rows: "2", style: `${field};min-height:56px;padding:10px 14px;line-height:1.4;resize:vertical` }) as HTMLTextAreaElement;
+      el.value = dr[key] ?? "";
+      return { key, el, wrap: h("label", { style: "display:flex;flex-direction:column;gap:6px" }, h("span", { class: "kicker" }, label), el) };
+    };
+    const rows = [row("status", "Where it stands"), row("next_step", "Next step"), row("blocker", "What is in the way")];
+    const save = h("button", { class: "btn primary" }, "Looks right. Save");
+    save.addEventListener("click", async () => {
+      const body = Object.fromEntries(rows.map((r) => [r.key, r.el.value.trim()]));
+      if (suggestsCrisis(Object.values(body).join(" "))) { host.show(frame(host, `#restart/${id}`, careCard())); return; }
+      save.setAttribute("disabled", "");
+      try {
+        const r = await api<{ ok?: true; crisis?: Care }>(`/api/restart/${id}/paste/save`, body);
+        if (r.crisis) { host.show(frame(host, `#restart/${id}`, careCard(r.crisis))); return; }
+        location.hash = `#restart/${id}`;
+      } catch (e) { msg.textContent = (e as Error).message; save.removeAttribute("disabled"); }
+    });
+    out.replaceChildren(h("p", { class: "small muted" }, "Fix anything that is off. Empty fields are not saved."), ...rows.map((r) => r.wrap), save);
+    rows[0]!.el.focus();
+  };
+  host.show(frame(host, `#restart/${id}`,
+    h("h1", { class: "serif", style: "font-size:26px;line-height:1.15;overflow-wrap:anywhere" }, t.name),
+    h("p", { class: "muted small" }, `I pull out where it stands, the next step and what is in the way. You check it before it saves. The pasted text is not kept.${t.domain === "LCS" ? " Do not paste client data." : ""}`),
+    box, read, msg, out));
 }
 
 async function editView(host: RestartHost, id: number): Promise<void> {
@@ -175,11 +227,11 @@ async function editView(host: RestartHost, id: number): Promise<void> {
 }
 
 export function renderRestart(host: RestartHost): boolean {
-  const m = /^#restart(?:\/(\d+))?(\/edit)?\/?$/.exec(location.hash);
+  const m = /^#restart(?:\/(\d+))?(\/edit|\/paste)?\/?$/.exec(location.hash);
   if (!m) return false;
   const here = location.hash;
   host.show(frame(host, m[1] ? "#restart" : null, h("p", { class: "muted", role: "status" }, "Loading...")));
-  const run = !m[1] ? list(host) : m[2] ? editView(host, Number(m[1])) : kitView(host, Number(m[1]));
+  const run = !m[1] ? list(host) : m[2] === "/edit" ? editView(host, Number(m[1])) : m[2] === "/paste" ? pasteView(host, Number(m[1])) : kitView(host, Number(m[1]));
   run.catch((e) => {
     if (location.hash !== here) return;
     host.show(frame(host, m[1] ? "#restart" : null, h("p", { class: "error", role: "alert" }, (e as Error).message),
