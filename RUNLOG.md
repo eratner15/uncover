@@ -191,3 +191,11 @@ Merged nightly/2026-12-05 (PR #1, Phase 1 code) and local/setup into build/loop.
 **Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E14 live.
 **Cost.** App API spend: $0.
 **Needs Evan.** No new items. C (calendar links) still open.
+
+## 2026-12-06 (build/loop, hourly-loop 00:10 to 00:40 UTC)
+**Did.** No unclaimed M1 build work (all 10 ticked; M2 items 1 to 4 also done). Feedback list through the Cloudflare D1 connector (`app_feedback`): 0 rows. Improve loop on the Home screenshots: the "Talk to your coach" mic sat above its title, and the coach, switch and review card text touched the card border, because `.btn` is not a flex box. The `#transition` list rows had the same fault (time under the title). 5 new geometry checks in `scripts/transition-check.mjs` failed at baseline.
+**Experiments.** E15 kept: `.btn.card-btn` (flex row, 12 x 16 px padding) on the three Home cards and the switch list rows. Reverted: none.
+**Metrics.** gates 16/16 pass. Vitest 327/327. Typecheck and check:gen clean. flow-check pass. Transition check all pass. 0 console errors. Home 13 s, morning 4 s, evening 26 s timed runs (limit 60). app.js 118.6 KB minified (+0.04%).
+**Deploy.** None: no CLOUDFLARE_API_TOKEN in this run. The next preview deploy puts E8 to E15 live.
+**Cost.** App API spend: $0.
+**Needs Evan.** No new items. C (calendar links) still open.
