@@ -251,3 +251,5 @@ Item 9 (mail metadata) waits on Evan (Needs Evan D).
 **Deploy.** None: no Cloudflare credentials in this run. Command for Evan at the top of Needs Evan.
 **Cost.** App API spend: $0 (no model calls; local dev has no key). Build session: one Opus session, about 1 hour.
 **Needs Evan.** Deploy the preview (command in STATUS.md). D: mail metadata (is LCS mail in scope; Gmail OAuth or skip). E: Notion integration token. Still open: 3 (GITHUB_TOKEN), C (calendar links), 0 (APP_PASSWORD).
+
+- 2026-12-06 07:10 UTC hourly loop: past end time, idle
