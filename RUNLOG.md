@@ -273,3 +273,16 @@ Item 9 (mail metadata) waits on Evan (Needs Evan D).
 hourly loop: past end time, idle
 - 2026-12-07 02:10 UTC hourly loop: past end time, idle
 - 2026-12-07 03:10 UTC hourly loop: past end time, idle
+
+## 2026-12-07 (build/loop, daytime cloud session, M4 anger and pause skills)
+**Built (M4 items 1 to 4, in order).**
+1. Snap kit (DBT STOP + TIPP) at `#snap`, from Home, the coach and Reset.
+2. Daily catch log: one optional anger tap on the evening card; plain counts in the weekly review (catches first, no score, no streak).
+3. Chain analysis at `#chain`: Sonnet drafts 6 links, the link to cut and one rule; the rule goes to the playbook under the new "Anger" category; the chain is stored only encrypted.
+4. Repair helper at `#repair`: 3 short lines that own it, copy or say. Draft only; the app never sends. Only a count is stored.
+**Fixed.** `#snap` was missing from the tap, contrast and a11y audit route lists; added with `#chain` and `#repair`.
+**Tests.** Vitest 425/425 (+21 since item 1: catchlog 5, chain 8, repair 8). `npm run gates` 26/26 pass (new steps: chain, repair; catch checks in evening and review).
+**Deploy.** Preview only. Migrations 0025 to 0027 applied. Versions 97411f45, 7a824eb2, 27a5cf52.
+**Cost.** App API spend: $0 in tests (model calls mocked; local dev has no key).
+**Needs Evan.** No new questions. Still open: C (calendar links), D (mail), E (Notion), 3 (GITHUB_TOKEN).
+
