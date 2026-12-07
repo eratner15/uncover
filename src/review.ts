@@ -12,6 +12,7 @@ import { coachContext } from "./coach";
 import { catchCounts } from "./catchlog";
 import { catchSummary } from "./shared/snap";
 import { addRule } from "./playbook";
+import { getCurve } from "./curve";
 import { applySkillChoice, checkSkillChoice, SkillError, skillState } from "./skills";
 import { RuleError } from "./shared/playbook";
 import { FRICTION_TAGS } from "./shared/transition";
@@ -124,17 +125,18 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
   const now = (deps.now ?? (() => new Date()))();
   if (request.method === "GET" && url.pathname === "/api/review") {
     const stats = await weekStats(env, now);
-    const [r, list, lastExp, prev, skill] = await Promise.all([
+    const [r, list, lastExp, prev, skill, curve] = await Promise.all([
       row(env, stats.week),
       triageList(env, now),
       env.DB.prepare(`SELECT id, hypothesis, metric, start_at, end_at, verdict FROM experiments ORDER BY id DESC LIMIT 1`).first(),
       env.DB.prepare(`SELECT left_open FROM weekly_reviews WHERE week < ? AND completed_at IS NOT NULL ORDER BY week DESC LIMIT 1`).bind(stats.week).first<{ left_open: string | null }>(),
       skillState(env, now, stats.catches),
+      getCurve(env, now).catch(() => null),
     ]);
     // Section 10.6.3: a thread left undecided at the last closed review must get a call this time. It comes first.
     const second = new Set<number>(prev?.left_open ? (JSON.parse(prev.left_open) as number[]) : []);
     const triage = list.map((t) => ({ ...t, second: second.has(t.id) })).sort((a, b) => Number(b.second) - Number(a.second));
-    return json({ ...stats, triage, read: r?.read ? JSON.parse(r.read) : null, read_source: r?.read_source ?? null, done: !!r?.completed_at, last_experiment: lastExp ?? null, skill });
+    return json({ ...stats, triage, read: r?.read ? JSON.parse(r.read) : null, read_source: r?.read_source ?? null, done: !!r?.completed_at, last_experiment: lastExp ?? null, skill, curve: curve ? { total: curve.total, this_week: curve.this_week, line: curve.line } : null });
   }
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;

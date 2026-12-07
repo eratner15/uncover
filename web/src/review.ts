@@ -26,6 +26,7 @@ export type ReviewState = {
   triage: Thread[]; read: Read | null; read_source: string | null; last_experiment: Exp;
   friction?: FlowFriction[];
   skill?: SkillInfo;
+  curve?: { total: number; this_week: number; line: string };
 };
 type SkillInfo = {
   current: { key: string; label: string; what: string; line: string; ready: string | null } | null;
@@ -107,6 +108,7 @@ function stepWeek(host: ReviewHost, s: ReviewState): void {
   host.show(frame(host, 0, grid, catchCard, split, friction,
     tag && tag.key !== "none" ? h("p", { class: "small" }, `Most common thing that slowed a switch: ${tag.label} (${tag.count}).`) : null,
     wins,
+    s.curve ? h("button", { class: "btn text small", style: "align-self:flex-start;text-align:left", onclick: () => { location.hash = "#curve/review"; } }, `Compounding Curve: ${s.curve.line}`) : null,
     h("button", { class: "btn text small", style: "align-self:flex-start", onclick: () => { location.hash = "#summary/review"; } }, "One-page summary for a clinician"),
     h("button", { class: "btn primary", onclick: () => stepTriage(host, s, 0) }, s.triage.length ? `Next: ${s.triage.length} ${s.triage.length === 1 ? "thread needs" : "threads need"} a decision` : "Next")));
 }

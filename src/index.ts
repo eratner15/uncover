@@ -26,6 +26,7 @@ import { handleRsd } from "./rsd";
 import { handleActivation } from "./activation";
 import { handleSkill } from "./skills";
 import { handleSummary } from "./summary";
+import { handleCurve } from "./curve";
 import { detectStalls, handleStalls } from "./stall";
 import { syncRepoActivity } from "./repoActivity";
 import { syncNotion } from "./notion";
@@ -120,6 +121,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (skill) return skill;
   const summary = await handleSummary(request, env, url);
   if (summary) return summary;
+  const curve = await handleCurve(request, env, url);
+  if (curve) return curve;
 
   const stalls = await handleStalls(request, env, url);
   if (stalls) return stalls;

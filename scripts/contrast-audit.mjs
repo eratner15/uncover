@@ -8,7 +8,7 @@ const { chromium } = require("playwright");
 const axeSource = require("node:fs").readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 
 const BASE = process.env.BASE ?? "http://localhost:8788";
-const routes = ["/", "/#morning", "/#coach", "/#transition", "/#focus", "/#reset", "/#review", "/#restart", "/#uncover", "/#merge", "/#paths", "/#stalls", "/#playbook", "/#snap", "/#chain", "/#repair", "/#facts", "/#thought", "/#rsd", "/#lift", "/#summary", "/#map", "/evening", "/wins", "/breathe", "/settings"];
+const routes = ["/", "/#morning", "/#coach", "/#transition", "/#focus", "/#reset", "/#review", "/#restart", "/#uncover", "/#merge", "/#paths", "/#stalls", "/#playbook", "/#snap", "/#chain", "/#repair", "/#facts", "/#thought", "/#rsd", "/#lift", "/#summary", "/#curve", "/#map", "/evening", "/wins", "/breathe", "/settings"];
 
 const browser = await chromium.launch();
 let fails = 0;

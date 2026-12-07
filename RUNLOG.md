@@ -286,3 +286,19 @@ hourly loop: past end time, idle
 **Cost.** App API spend: $0 in tests (model calls mocked; local dev has no key).
 **Needs Evan.** No new questions. Still open: C (calendar links), D (mail), E (Notion), 3 (GITHUB_TOKEN).
 
+
+## 2026-12-07 (build/loop, nightly scheduled session, about 06:15 to 08:10 UTC)
+**Did.** Feedback (`app_feedback` on the preview D1 through the Cloudflare connector): 0 open notes. Finished M4 "CBT and DBT coach" (items 5 to 11) and started M5:
+5. Check the facts + opposite action (`#facts`).
+6. Thought record with 6 thinking traps (`#thought`), every field encrypted, trap labels plain.
+7. RSD reframe (`#rsd`, coach quick start "That stung").
+8. Behavioral activation: after two low mornings, one small valued action on Home (`#lift`), no nag.
+9. Skill of the week in the weekly review, graduation from evidence (catch log for the Snap kit), Home line, coach context.
+10. One-page clinician summary (`#summary`, printable, patterns only; a test feeds real flows with names and checks none come back).
+11. Crisis protocol test suite (38 tests over every M4 path). M4 closed.
+M5 item 1: Compounding Curve (`#curve`), never drops.
+**Fixed.** Item 8 Home copy "in a row" tripped the no-streaks guard: reworded. Chain check crisis step raced a slow Home boot once: now a full page load.
+**Tests.** Vitest 533/533 (+108 this session). `npm run gates` 31/31 pass at M4 close (new steps facts, thought, rsd, lift, summary); M5 item 1 adds step `curve` (passes alone; tap, contrast and a11y audits 0/0/0 with `#curve`). Migrations 0028 to 0031 apply on local D1.
+**Deploy.** None: no Cloudflare credentials. Command at the top of Needs Evan.
+**Cost.** App API spend: $0 (model calls mocked in tests; local dev has no key). Build session: one Opus session, about 2 hours.
+**Needs Evan.** New: F (3 threat phrases pass the crisis word check; proposed one extra pattern, needs your yes because it changes the protocol). Deploy the preview. Still open: C (calendar links), D (mail), E (Notion), 3 (GITHUB_TOKEN).

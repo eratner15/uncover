@@ -1,8 +1,8 @@
 # STATUS
 
-Last updated: 2026-12-07 (daytime cloud session: M4 items 1 to 4, the anger and pause skills, done and deployed)
+Last updated: 2026-12-07 (nightly scheduled session: M4 items 5 to 11 done, M4 closed, M5 item 1 done; not deployed)
 
-In progress: M5 item 1 (Compounding Curve) (nightly 2026-12-07).
+In progress: none. M4 done (11/11, gates 31/31). M5 item 1 (Compounding Curve) done. Next: M5 item 2 (plateau detector), then items 3 to 6 in order.
 
 **Read BUILD_LOOP.md next. It sets the milestones (M1 to M5) and the loop rules.**
 
@@ -23,7 +23,7 @@ Context: Evan reacts too fast and snaps (his words: "my default state is to snap
 **M4 done (nightly 2026-12-07): all 11 items ticked, gates pass.** Next: M5 "Compounding".
 
 ## Current milestone: M5 "Compounding" (BUILD_LOOP.md section 2; MASTER_PROMPT.md sections 1A, 8.3, 10.8 and Phase 10)
-- [ ] 1. Compounding Curve (section 8.3): cumulative count of check-ins, evening reviews, wins, closed threads and catches. It never goes down. In Uncover and the weekly review.
+- [x] 1. Compounding Curve (nightly 2026-12-07). `#curve` (Uncover > "Compounding Curve"; weekly review step 1 shows "Compounding Curve: 42 outcomes so far, 3 added this week." as a link). One amber line of weekly cumulative outcomes: morning check-ins, evening reviews (skips do not count), wins, threads closed (done or killed, not merged; date = last update) and Snap kit catches. At most 26 weeks shown (older ones are in the first point). It never drops: a running maximum, and the highest total ever shown is kept in `app_settings.curve_high`, so a deleted win or a reopened thread cannot lower it. Single series per the dataviz skill: no legend, title names it, 2px line, end marker with the total as a direct label, recessive grid, crosshair tooltip on hover, "Show as a table" for keyboard and screen readers, five count tiles. Copy: "A skipped day costs nothing: the line stays flat, it never drops." No migration. `src/shared/curve.ts`, `src/curve.ts` (`GET /api/curve`), `web/src/curve.ts`. Tests `test/curve.test.ts` (8); browser `scripts/curve-check.mjs` (gate step `curve`); `#curve` in the tap, contrast and a11y audits (0, 0, 0).
 - [ ] 2. Plateau detector (section 1A.4): benefit per week (calm mood change, transition delay, threads closed, catches) against use. Use steady and benefit flat for 3 weeks: the weekly review and the coach say so plainly and propose a change or a rest.
 - [ ] 3. "Is this still serving you?" (section 1A.5): every 4 weeks, keep, change or drop for each active ritual (morning launch, evening review, evening ping, transitions, skill of the week). Dropping is a celebrated outcome.
 - [ ] 4. Monthly retro (section 10.8, Opus max, job `monthly_retro`): compare with the last three months, what compounds, what plateaued, what to remove. Plain read without a key.
