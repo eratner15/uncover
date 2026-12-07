@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-07 (daytime cloud session: M4 items 1 to 4, the anger and pause skills, done and deployed)
 
-In progress: none. M4 items 1 to 4 (Snap kit, catch log, chain analysis, repair helper) are done, deployed to the preview, and gates pass 26/26. Next: M4 item 5 (check the facts + opposite action), then items 6 to 11 in order.
+In progress: M4 item 5 (check the facts + opposite action) (nightly 2026-12-07).
 
 **Read BUILD_LOOP.md next. It sets the milestones (M1 to M5) and the loop rules.**
 
