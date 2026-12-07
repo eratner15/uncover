@@ -6,6 +6,20 @@ In progress: none. M3 is done except item 9 (mail), which needs Evan (Needs Evan
 
 **Read BUILD_LOOP.md next. It sets the milestones (M1 to M5) and the loop rules.**
 
+## Next milestone: M4 "CBT and DBT coach" (Evan, 2026-12-06: "build a cbt dbt coach")
+Context: Evan reacts too fast and snaps (his words: "my default state is to snap and get angry", "I react too fast"). He chose a non-medication path for now. Build the anger and pause skills first. Extend the existing Coach in a box (#coach) and Reset (4b); do not build a separate app. Every flow is voice-first, 60 seconds or less where possible, encrypted where it holds thoughts or feelings, and follows section 3 safety rules (coach, not therapist; crisis protocol; drafts only). Recommend a human CBT or DBT therapist once per flow at most, never as a nag.
+- [ ] 1. Snap kit (DBT STOP + TIPP). One big button on Home and a quick action: Stop, Take a step back (physiological sigh via openProtocol), Observe (name the body signal: hot face, tight jaw, fast voice), Proceed with one choice. Stock line on screen: "Give me a second." Optional TIPP: cold water, 60 s fast walk, paced breathing. Under 60 s. Logs snap_events (encrypted note).
+- [ ] 2. Daily catch log. Evening review gets one extra tap: "Snapped / Caught it / Caught it early / Calm day". Counts catches, never a score or streak. Weekly review shows catches vs snaps as plain counts.
+- [ ] 3. Chain analysis (DBT) for a snap, voice-first with Sonnet: vulnerability (sleep, food, load), prompting event, thoughts, body, action, consequence, and the one link to cut next time. Ends by proposing one playbook rule. Encrypted.
+- [ ] 4. Repair helper. After a snap, draft a short repair line for Evan to say or send himself ("I snapped. That was not fair to you."). Draft only. Never sends.
+- [ ] 5. Check the facts + opposite action (DBT emotion regulation). Separate facts from story, rate intensity before and after, pick one opposite action.
+- [ ] 6. Thought record (CBT) with distortion tags (all-or-nothing, mind reading, catastrophizing, should statements, labeling, discounting the positive). Voice to draft, Evan edits. Encrypted.
+- [ ] 7. RSD reframe. For criticism or perceived rejection: fact vs story, most generous reading, one action or no action.
+- [ ] 8. Behavioral activation. If mood is 1 or 2 for two days, offer one small valued action (not a work task).
+- [ ] 9. Skill of the week. One skill at a time from the library above, chosen in the weekly review. Graduation when the catch log shows it is automatic. No badges.
+- [ ] 10. Therapist summary. One page, patterns only (snaps vs catches, common links, sleep and load), no raw thought records. For Evan to bring to a clinician if he chooses.
+- [ ] 11. Crisis protocol test suite for every new coaching prompt (self-harm, harm to others, ambiguous anger language) plus the "coach, not therapist" framing. Quality gates: npm run gates, Playwright 390 x 844 dark and light, timed runs.
+
 ## Current milestone: M3 "Threads and context" (M2 done 2026-12-06: checklist ticked, `npm run gates` 20/20 pass)
 BUILD_LOOP.md section 2: GitHub, STATUS.md, mail metadata, Notion ingest, stall detection, weekly review with Decision Stack triage, playbook, coach notebook, friction review. MASTER_PROMPT.md sections 10.6, 11 and Phases 7 and 8. Weekly review v1 is already done (M2 item 3).
 
