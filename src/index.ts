@@ -18,6 +18,7 @@ import { handlePlaybook } from "./playbook";
 import { handleBuild } from "./build";
 import { handleSnap } from "./snap";
 import { handleCatch } from "./catchlog";
+import { handleChain } from "./chain";
 import { detectStalls, handleStalls } from "./stall";
 import { syncRepoActivity } from "./repoActivity";
 import { syncNotion } from "./notion";
@@ -94,6 +95,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   const catchLog = await handleCatch(request, env, url);
   if (catchLog) return catchLog;
+
+  const chain = await handleChain(request, env, url);
+  if (chain) return chain;
 
   const stalls = await handleStalls(request, env, url);
   if (stalls) return stalls;

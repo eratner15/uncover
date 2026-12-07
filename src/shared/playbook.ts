@@ -1,7 +1,7 @@
 // Playbook v1 (M3 item 5). Rules Evan confirmed work for him. Pure helpers shared by the Worker, web and tests.
 import { suggestsCrisis } from "./crisis";
 
-export const CATEGORIES = ["Mornings", "Focus", "Transitions", "Evenings", "Calm", "Threads", "Other"] as const;
+export const CATEGORIES = ["Mornings", "Focus", "Transitions", "Evenings", "Calm", "Anger", "Threads", "Other"] as const;
 export type Category = (typeof CATEGORIES)[number];
 export const RULE_MAX = 200;
 
@@ -27,6 +27,7 @@ export function guessCategory(text: string): Category {
   if (/\b(wrap up|walk out|leave|leaving|switch|hard stop|transition|late|on time)\b/.test(t)) return "Transitions";
   if (/\b(morning|before noon|launch|wake)\b/.test(t)) return "Mornings";
   if (/\b(evening|night|bed|review)\b/.test(t)) return "Evenings";
+  if (/\b(snap|snapped|angry|anger|yell|raise my voice|give me a second)\b/.test(t)) return "Anger";
   if (/\b(breath|breathe|sigh|calm|reset|walk)\b/.test(t)) return "Calm";
   if (/\b(thread|ship|finish|park|kill|idea|project)\b/.test(t)) return "Threads";
   if (/\b(focus|session|timer|deep work|block)\b/.test(t)) return "Focus";

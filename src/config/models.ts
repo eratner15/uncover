@@ -28,7 +28,8 @@ export type Job =
   | "paths"
   // Opus, max
   | "map_synthesis"
-  | "monthly_retro";
+  | "monthly_retro"
+  | "chain_analysis";
 
 export interface Route {
   model: ModelId;
@@ -43,6 +44,7 @@ export const ROUTES: Record<Job, Route> = {
   repo_match: { model: "claude-haiku-5-5", effort: "low", maxTokens: 2048 },
   daily_flow: { model: "claude-sonnet-5-5", effort: "medium", maxTokens: 2048 },
   transition_coach: { model: "claude-sonnet-5-5", effort: "medium", maxTokens: 1024 },
+  chain_analysis: { model: "claude-sonnet-5-5", effort: "medium", maxTokens: 2048 },
   quick_reframe: { model: "claude-sonnet-5-5", effort: "medium", maxTokens: 2048 },
   coach_chat: { model: "claude-sonnet-5-5", effort: "medium", maxTokens: 1024 },
   onboarding_interviewer: { model: "claude-opus-5-5", effort: "high", maxTokens: 8192 },
@@ -60,6 +62,7 @@ export const COACHING_JOBS: ReadonlySet<Job> = new Set<Job>([
   "daily_flow",
   "transition_coach",
   "quick_reframe",
+  "chain_analysis",
   "coach_chat",
   "onboarding_interviewer",
   "weekly_review",

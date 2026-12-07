@@ -14,6 +14,7 @@ import { renderReview } from "./review";
 import { renderRestart } from "./restart";
 import { renderBuild } from "./build";
 import { renderSnap } from "./snap";
+import { renderChain } from "./chain";
 import { renderUncover } from "./uncover-home";
 import { renderStalls } from "./stalls";
 import { renderPlaybook } from "./playbook";
@@ -187,6 +188,7 @@ const coachHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbac
 const reviewHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "review", context: {} })) };
 const buildHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: location.hash.slice(1) || "build", context: {} })) };
 const uncoverHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "uncover", context: {} })), firstUncoverOpen: () => !!state?.firstUncoverOpen, resume: () => void ctx.act({ action: "resume" }) };
+const chainHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "chain", context: {} })) };
 const snapHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "snap", context: {} })) };
 const restartHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "restart", context: {} })) };
 const morningHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "morning", context: {} })) };
@@ -196,6 +198,7 @@ window.addEventListener("hashchange", () => {
   if (renderMorning(morningHost)) return;
   if (renderReview(reviewHost)) return;
   if (renderSnap(snapHost)) return;
+  if (renderChain(chainHost)) return;
   if (renderRestart(restartHost)) return;
   if (renderBuild(buildHost)) return;
   if (renderStalls(buildHost)) return;
@@ -221,6 +224,7 @@ async function boot(): Promise<void> {
     if (renderMorning(morningHost)) return;
     if (renderReview(reviewHost)) return;
     if (renderSnap(snapHost)) return;
+    if (renderChain(chainHost)) return;
     if (renderRestart(restartHost)) return;
     if (renderBuild(buildHost)) return;
     if (renderStalls(buildHost)) return;

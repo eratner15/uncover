@@ -136,6 +136,7 @@ async function finish(host: SnapHost, d: Draft, btn: HTMLElement): Promise<void>
     big(d.kind === "about_to" ? "You caught it." : "You stopped it from growing."),
     h("p", {}, d.kind === "about_to" ? "That pause is the skill. It gets faster each time." : "Stopping after a snap is a skill too. When you are calm, you can look at what led to it."),
     h("p", { class: "kicker amber" }, line),
+    h("button", { class: "btn", onclick: () => { stop(); location.hash = "#chain/snap"; } }, d.kind === "about_to" ? "Look at the chain (2 min)" : "Look at what led to it (2 min)"),
     h("p", { class: "small muted" }, "A CBT or DBT therapist can practice this with you, if you ever want that."),
     h("button", { class: "btn primary", onclick: leave }, "Back to Home")));
 }
