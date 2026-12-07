@@ -38,6 +38,7 @@ export const sendVoice = (blob: Blob) =>
 export const saveReview = (data: {
   fields: Fields; ideas: string[]; win_domain: string | null; voice_note_id: number | null; completion_seconds: number; top_three_done: boolean[] | null;
 }) => postJson<{ ok: true; win_id: number | null; tomorrow_first_step: string | null }>("/api/evening", data);
+export const saveCatch = (day: string) => postJson<{ ok: true; saved: boolean }>("/api/catch", { day });
 export const skipReview = (completion_seconds: number) => postJson<{ ok: true; already: boolean }>("/api/evening/skip", { completion_seconds });
 export const getWins = (domain: string | null) =>
   call<{ wins: Win[]; total: number; by_domain: Record<string, number> }>(`/api/wins${domain ? `?domain=${encodeURIComponent(domain)}` : ""}`);

@@ -38,9 +38,14 @@ const fuOpen = await page.getByRole("button", { name: "Continue First Uncover" }
 const expectBtn = [5, 6, 0, 1].includes(before.weekday) && !before.done && !fuOpen;
 check("Home shows Weekly review only Friday to Monday, after First Uncover", (await btn.isVisible()) === expectBtn, `weekday ${before.weekday}, first uncover open ${fuOpen}`);
 
+// M4 item 2: one Snap kit catch this week, so the Catches card shows (plain counts, no score).
+await page.evaluate(() => fetch("/api/snap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "about_to", seconds: 40, from: "home" }) }));
 await page.goto(BASE + "/#review");
 await page.getByRole("heading", { name: "Your week" }).waitFor();
 await settle();
+{ const card = page.locator("[data-catches]");
+  check("step 1 shows the Catches card", await card.isVisible());
+  check("Catches card counts the Snap kit catch", /1 catch with the Snap kit/.test(await card.innerText().catch(() => "")), await card.innerText().catch(() => "")); }
 check("step 1 shows the time split line", await page.getByText("Time split, from focus sessions").isVisible());
 check("no streak words", !/streak|in a row/i.test(await page.locator("body").innerText()));
 check("step 1 lists the daily flows when any ran (friction review)", !(before.friction ?? []).some((f) => f.this_week.runs) || await page.getByText("How the daily flows went").isVisible());

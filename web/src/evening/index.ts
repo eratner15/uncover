@@ -5,6 +5,7 @@ import { h, micIcon } from "../dom";
 import { feedbackButton, type Where } from "../feedback";
 import { openProtocol } from "../calm";
 import * as api from "./api";
+import { CATCH_DAYS } from "../../../src/shared/snap";
 import {
   COLOR, COPY, DOMAINS, LABEL, MAX_RECORD_MS, QUESTION,
   applyFix, cardRows, clock, doneLine, elapsedSeconds, hasContent, ideaLine, pickMime, shortDate, withSuggestedWin,
@@ -29,6 +30,7 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
   let screen = "loading";
   let card: Card | null = null;
   let topDone: boolean[] = [];
+  let catchDay: string | null = null; // M4 item 2: one optional tap, saved with the review
   let busy = false;
   let readyAt = 0;
   let recorder: { stop: () => void; cancel: () => void } | null = null;
@@ -216,6 +218,21 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
             return b;
           }))
       : null;
+    // M4 item 2: daily catch log. One optional tap. Counts catches, never a score.
+    const catchRow = picking ? null : h("div", { class: "ev-top", role: "radiogroup", "aria-label": "Anger today" },
+      h("p", { class: "kicker" }, "Anger today"),
+      h("div", { style: "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" },
+        ...CATCH_DAYS.map((d) => h("button", { class: "btn small", role: "radio", "aria-checked": String(catchDay === d.key), "data-catch": d.key,
+          style: `min-height:48px;${catchDay === d.key ? "border-color:var(--amber);color:var(--amber)" : ""}`,
+          onclick: (e: Event) => {
+            catchDay = catchDay === d.key ? null : d.key;
+            for (const b of (e.currentTarget as HTMLElement).parentElement!.children) {
+              const on = (b as HTMLElement).dataset.catch === catchDay;
+              b.setAttribute("aria-checked", String(on));
+              (b as HTMLElement).style.borderColor = on ? "var(--amber)" : "";
+              (b as HTMLElement).style.color = on ? "var(--amber)" : "";
+            }
+          } }, d.label))));
     const actions = picking
       ? h("button", { class: "btn text", style: "align-self:center", onclick: () => renderCard() }, "Back")
       : h("div", { class: "ev-actions", style: "display:grid;gap:10px" + (c.fixed ? "" : ";grid-template-columns:repeat(2,minmax(0,1fr))") },
@@ -228,6 +245,7 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
       c.transcript && !picking ? h("p", { class: "ev-quote" }, `"${c.transcript.length > 110 ? c.transcript.slice(0, 107).trimEnd() + "..." : c.transcript}"`) : null,
       ideas && !picking ? h("p", { class: "muted small" }, ideas) : null,
       picking ? null : top,
+      catchRow,
       message ? note(message, "error") : null,
       actions);
   }
@@ -262,6 +280,7 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
         completion_seconds: elapsedSeconds(startedAt, performance.now()),
         top_three_done: state?.top_three ? topDone : null,
       });
+      if (catchDay) await api.saveCatch(catchDay).catch(() => undefined); // the review saved; a lost tap is not worth an error
       done(doneLine({ skipped: false, win: r.win_id !== null, tomorrow: r.tomorrow_first_step }));
     } catch {
       renderCard(false, COPY.saveFail);

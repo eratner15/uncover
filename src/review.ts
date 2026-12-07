@@ -9,6 +9,8 @@ import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { decryptField, importKey } from "./crypto";
 import { localNow, validTimeZone } from "./push/schedule";
 import { coachContext } from "./coach";
+import { catchCounts } from "./catchlog";
+import { catchSummary } from "./shared/snap";
 import { addRule } from "./playbook";
 import { RuleError } from "./shared/playbook";
 import { FRICTION_TAGS } from "./shared/transition";
@@ -44,6 +46,7 @@ export async function weekStats(env: Env, now: Date) {
     q<{ n: number }>(`SELECT COUNT(*) AS n FROM calm_sessions WHERE created_at >= ?`, since),
     q<FrictionRow>(`SELECT flow, skipped, date, completion_seconds FROM friction_metrics WHERE date >= ?`, since14),
   ]);
+  const catches = await catchCounts(env, days, since);
   const minutes: Record<string, number> = {};
   const outcomes = { done: 0, moved: 0, stuck: 0, switched: 0 };
   let focusMinutes = 0;
@@ -77,6 +80,7 @@ export async function weekStats(env: Env, now: Date) {
       avg_delta: deltas.length ? Math.round(deltas.reduce((a, b) => a + b, 0) / deltas.length) : null,
       tags: FRICTION_TAGS.filter((t) => tagCounts[t.key]).map((t) => ({ key: t.key, label: t.label, count: tagCounts[t.key]! })).sort((a, b) => b.count - a.count),
     },
+    catches: { ...catches, line: catchSummary(catches) },
     resets: resets[0]?.n ?? 0,
     calm: calm[0]?.n ?? 0,
     mood_avg: moodAvg,

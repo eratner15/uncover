@@ -41,3 +41,28 @@ export function catchLine(caught: number): string {
   if (caught <= 0) return "Every pause counts.";
   return caught === 1 ? "1 catch this week." : `${caught} catches this week.`;
 }
+
+// ---- Daily catch log (M4 item 2) ----------------------------------------------
+/** One evening tap. "Caught it early" and "Caught it" are catches; a snap is a fact, not a failure. */
+export const CATCH_DAYS = [
+  { key: "snapped", label: "Snapped" },
+  { key: "caught", label: "Caught it" },
+  { key: "caught_early", label: "Caught it early" },
+  { key: "calm", label: "Calm day" },
+] as const;
+export type CatchDay = (typeof CATCH_DAYS)[number]["key"];
+export const isCatchDay = (v: unknown): v is CatchDay => typeof v === "string" && CATCH_DAYS.some((d) => d.key === v);
+
+export interface CatchCounts { caught: number; caught_early: number; snapped: number; calm: number; kit_catches: number }
+
+/** Plain counts for the weekly review. Catches first. No score, no streak, no percent. */
+export function catchSummary(c: CatchCounts): string {
+  const catches = c.caught + c.caught_early;
+  const parts: string[] = [];
+  parts.push(catches === 1 ? "1 day you caught it" : `${catches} days you caught it`);
+  if (c.caught_early) parts[0] += ` (${c.caught_early} early)`;
+  if (c.kit_catches) parts.push(c.kit_catches === 1 ? "1 catch with the Snap kit" : `${c.kit_catches} catches with the Snap kit`);
+  if (c.calm) parts.push(c.calm === 1 ? "1 calm day" : `${c.calm} calm days`);
+  if (c.snapped) parts.push(c.snapped === 1 ? "1 day you snapped" : `${c.snapped} days you snapped`);
+  return `${parts.join(", ")}.`;
+}

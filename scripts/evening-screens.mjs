@@ -111,10 +111,26 @@ await shot("text");
 await page.getByRole("textbox").fill("Rose was a long walk with Sam after work. Thorn: the LCS deck took all afternoon. Bud is the Aria beta next week. Biggest win: sent the research note on time. Tomorrow first step: open the Portico doc.");
 await tap("Read it");
 await page.getByRole("heading", { name: "Here is your day." }).waitFor();
+// M4 item 2: one optional anger tap. Tap twice to clear, then pick "Caught it".
+// Local dev has no encryption key, so the server answers saved:false; test/catchlog.test.ts covers storage.
+const check = (name, ok, detail = "") => { if (!ok) errors.push(`check failed: ${name} ${detail}`); };
+const radio = (name) => page.getByRole("radio", { name, exact: true });
+await page.waitForTimeout(320);
+await radio("Snapped").click();
+await radio("Snapped").click();
+check("catch tap toggles off", (await radio("Snapped").getAttribute("aria-checked")) === "false");
+await radio("Caught it").click();
+check("catch tap is on", (await radio("Caught it").getAttribute("aria-checked")) === "true");
+check("no score or streak words on the card", !/streak|score|points|badge/i.test(await page.locator("body").innerText()));
 await shot("card-text");
+const catchPost = page.waitForRequest((r) => r.url().endsWith("/api/catch") && r.method() === "POST");
 await tap("Looks right");
 await page.getByRole("heading", { name: /Done/ }).waitFor();
 timings.text_ms = Date.now() - t0;
+{ const req = await catchPost;
+  const res = await req.response();
+  check("catch tap posts the picked day", req.postDataJSON()?.day === "caught", req.postData() ?? "");
+  check("catch reply is ok", res?.status() === 200 && (await res.json()).ok === true, String(res?.status())); }
 
 // ---- Rough day, skip ----
 sql(`DELETE FROM evening_reviews`);

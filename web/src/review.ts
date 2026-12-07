@@ -21,6 +21,7 @@ export type ReviewState = {
   focus: { sessions: number; minutes: number; done: number; moved: number; stuck: number; switched: number };
   transitions: { count: number; avg_delta: number | null; tags: Array<{ key: string; label: string; count: number }> };
   resets: number; calm: number; mood_avg: number | null;
+  catches?: { caught: number; caught_early: number; snapped: number; calm: number; kit_catches: number; line: string };
   allocation: { total: number; line: string; rows: Array<{ domain: string; minutes: number; pct: number; target: number }> };
   triage: Thread[]; read: Read | null; read_source: string | null; last_experiment: Exp;
   friction?: FlowFriction[];
@@ -92,7 +93,13 @@ function stepWeek(host: ReviewHost, s: ReviewState): void {
         ...flows.map((f) => h("p", { class: "small", style: f.flagged ? "color:var(--amber)" : "" }, frictionLine(f))),
         flows.some((f) => f.flagged) ? h("p", { class: "small muted" }, "A skip is data, not failure. At the end you pick keep, change or cut.") : null)
     : null;
-  host.show(frame(host, 0, grid, split, friction,
+  // M4 item 2: catches as plain counts, catches first. No score, no streak.
+  const c = s.catches;
+  const catchCard = c && (c.caught + c.caught_early + c.snapped + c.calm + c.kit_catches) > 0
+    ? h("div", { class: "card", "data-catches": "", style: "display:flex;flex-direction:column;gap:6px;padding:14px" },
+        h("p", { class: "kicker" }, "Catches"), h("p", { class: "small" }, c.line))
+    : null;
+  host.show(frame(host, 0, grid, catchCard, split, friction,
     tag && tag.key !== "none" ? h("p", { class: "small" }, `Most common thing that slowed a switch: ${tag.label} (${tag.count}).`) : null,
     wins,
     h("button", { class: "btn primary", onclick: () => stepTriage(host, s, 0) }, s.triage.length ? `Next: ${s.triage.length} ${s.triage.length === 1 ? "thread needs" : "threads need"} a decision` : "Next")));
