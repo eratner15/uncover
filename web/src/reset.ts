@@ -104,6 +104,8 @@ function stepName(host: ResetHost, r: Run): void {
     h("h2", {}, "What is ", h("em", { class: "gold" }, "spinning?")),
     h("p", { class: "muted", style: "font-size:14px" }, "Pick the closest one. It does not need to be exact."),
     opts, line,
+    // M4 item 1: anger is faster than a spiral. One tap to the Snap kit (STOP, under 60 seconds).
+    h("button", { class: "btn text small", style: "align-self:center", onclick: () => { location.hash = "#snap/reset"; } }, "Angry right now? Open the Snap kit"),
     h("button", { class: "btn primary", style: "margin-top:auto", disabled: !r.spiral, onclick: () => stepPutDown(host, r) }, "Next")));
 }
 

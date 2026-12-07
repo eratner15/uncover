@@ -22,6 +22,7 @@ function actionButton(a: Action, names: Map<number, string>): HTMLElement {
   const go = (hash: string) => () => { location.hash = hash; };
   switch (a.kind) {
     case "reset": return h("button", { class: "btn", onclick: go("#reset/coach") }, "Take the 3-minute reset");
+    case "snap": return h("button", { class: "btn", onclick: go("#snap/coach") }, "Open the Snap kit");
     case "breathe": return h("button", { class: "btn", onclick: () => location.assign("/breathe?back=/%23coach") }, "Breathe for 2 minutes");
     case "capture": return h("button", { class: "btn", onclick: leave }, "Park it on Home");
     case "morning": return h("button", { class: "btn", onclick: go("#morning") }, "Open the morning launch");
@@ -55,7 +56,11 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
   const composer = h("div", {});
   const status = h("p", { class: "small muted", role: "status" });
   const starters = h("div", { style: "display:flex;flex-wrap:wrap;gap:8px" },
-    s.starters.map((st) => h("button", { class: "btn small", style: "min-height:44px", onclick: () => { starter = st.key; void send(st.text); } }, st.label)));
+    s.starters.map((st) => h("button", { class: "btn small", style: "min-height:44px", onclick: () => {
+      // Anger needs the body first, not a chat: the snap quick start opens the Snap kit (under 60 seconds).
+      if (st.key === "snap") { location.hash = "#snap/coach"; return; }
+      starter = st.key; void send(st.text);
+    } }, st.label)));
 
   // "New" is built once and shown as soon as there is a turn (it was missing until the screen reopened).
   const newBtn = h("button", { class: "btn text small", onclick: () => { convId = null; starter = null; msgs.length = 0; status.textContent = ""; draw(); newComposer(); } }, "New");

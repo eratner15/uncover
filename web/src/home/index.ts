@@ -110,6 +110,13 @@ function homeScreen(d: api.HomeData): HTMLElement {
   captureSlot.append(tell);
 
   // Reset: pause, refresh and break a spiral (Evan, 2026-12-05). One tap, about 3 minutes.
+  // Snap kit (M4 item 1): one big button, DBT STOP in under 60 seconds.
+  const snap = h("button", { class: "btn snap-btn", style: "display:flex;justify-content:flex-start;text-align:left;gap:12px;padding:14px 16px;min-height:68px;border-color:var(--amber)", onclick: () => { location.hash = "#snap/home"; } },
+    h("span", { "aria-hidden": "true", class: "serif", style: "font-size:24px;color:var(--amber);width:22px;text-align:center" }, "!"),
+    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
+      h("span", { style: "font-weight:600" }, "About to snap?"),
+      h("span", { class: "small muted" }, "Give me a second. Stop and choose, under 60 seconds")));
+
   const reset = h("button", { class: "btn reset-btn", onclick: () => { location.hash = "#reset/home"; } },
     h("span", { class: "breath-ring mini", "aria-hidden": "true" }, h("span", { class: "breath-orb" })),
     h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
@@ -200,6 +207,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
     switchSlot,
     ctx.firstUncoverOpen ? null : review,
     stepCard,
+    snap,
     coach,
     reset,
     focusSlot,

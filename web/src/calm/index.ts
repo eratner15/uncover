@@ -26,6 +26,10 @@ export interface OpenProtocolOptions {
   askMood?: boolean;
   /** Show the protocol chips so Evan can switch before the start. Default true. */
   allowSwitch?: boolean;
+  /** Run only this many cycles (for example 1 sigh in the Snap kit). Default: the protocol's own count. */
+  cycles?: number;
+  /** Close on its own when the last cycle ends (no mood, no Close tap). Default false. */
+  closeOnFinish?: boolean;
   /** Element to mount in. Default document.body. */
   parent?: HTMLElement;
   /** Inject a fetch (tests) or set false to skip logging. */
@@ -89,7 +93,8 @@ export function openProtocol(name: string, opts: OpenProtocolOptions = {}): Prom
   const now = opts.now ?? (() => performance.now());
   const reduced = prefersReducedMotion();
 
-  let protocol = first;
+  const sized = (p: BreathProtocol): BreathProtocol => (opts.cycles && opts.cycles > 0 ? { ...p, cycles: Math.min(p.cycles, Math.round(opts.cycles)) } : p);
+  let protocol = sized(first);
   let stage: Stage = "ready";
   let startedAt = 0;
   let endedAt = 0;
@@ -246,6 +251,7 @@ export function openProtocol(name: string, opts: OpenProtocolOptions = {}): Prom
     if (s.done) {
       completed = true;
       finish();
+      if (opts.closeOnFinish) void close(null);
       return;
     }
     setOrb(s.scale, s.phase.kind);
@@ -269,7 +275,7 @@ export function openProtocol(name: string, opts: OpenProtocolOptions = {}): Prom
   // ---- Actions
   function selectProtocol(id: ProtocolId): void {
     if (stage !== "ready") return;
-    protocol = PROTOCOLS[id];
+    protocol = sized(PROTOCOLS[id]);
     renderReady();
   }
 

@@ -37,6 +37,7 @@ step reset 0 node scripts/reset-check.mjs
 step review 0 node scripts/review-check.mjs
 step restart 0 node scripts/restart-check.mjs
 step build 0 node scripts/build-check.mjs
+step snap 90 node scripts/snap-check.mjs
 step stalls 0 node scripts/stalls-check.mjs
 step paste 0 node scripts/paste-check.mjs
 step playbook 0 node scripts/playbook-check.mjs
