@@ -25,6 +25,7 @@ function actionButton(a: Action, names: Map<number, string>): HTMLElement {
     case "snap": return h("button", { class: "btn", onclick: go("#snap/coach") }, "Open the Snap kit");
     case "facts": return h("button", { class: "btn", onclick: go("#facts/coach") }, "Check the facts (1 min)");
     case "thought": return h("button", { class: "btn", onclick: go("#thought/coach") }, "Write a thought record (3 min)");
+    case "rsd": return h("button", { class: "btn", onclick: go("#rsd/coach") }, "Look at what stung (2 min)");
     case "breathe": return h("button", { class: "btn", onclick: () => location.assign("/breathe?back=/%23coach") }, "Breathe for 2 minutes");
     case "capture": return h("button", { class: "btn", onclick: leave }, "Park it on Home");
     case "morning": return h("button", { class: "btn", onclick: go("#morning") }, "Open the morning launch");
@@ -61,6 +62,8 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
     s.starters.map((st) => h("button", { class: "btn small", style: "min-height:44px", onclick: () => {
       // Anger needs the body first, not a chat: the snap quick start opens the Snap kit (under 60 seconds).
       if (st.key === "snap") { location.hash = "#snap/coach"; return; }
+      // A sting needs a fact and story split before a chat: it opens the RSD reframe.
+      if (st.key === "stung") { location.hash = "#rsd/coach"; return; }
       starter = st.key; void send(st.text);
     } }, st.label)));
 

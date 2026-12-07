@@ -7,7 +7,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = process.env.BASE ?? "http://localhost:8788";
 const MIN = 44;
-const routes = ["/", "/#morning", "/#coach", "/#transition", "/#focus", "/#reset", "/#review", "/#restart", "/#uncover", "/#merge", "/#paths", "/#stalls", "/#playbook", "/#snap", "/#chain", "/#repair", "/#facts", "/#thought", "/#map", "/evening", "/wins", "/breathe", "/settings"];
+const routes = ["/", "/#morning", "/#coach", "/#transition", "/#focus", "/#reset", "/#review", "/#restart", "/#uncover", "/#merge", "/#paths", "/#stalls", "/#playbook", "/#snap", "/#chain", "/#repair", "/#facts", "/#thought", "/#rsd", "/#map", "/evening", "/wins", "/breathe", "/settings"];
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });

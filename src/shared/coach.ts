@@ -12,6 +12,7 @@ export const STARTERS = [
   { key: "decide", label: "Help me decide", text: "I need to make a decision. Help me think it through." },
   { key: "spiral", label: "My head is loud", text: "My head is loud and I'm spiraling a bit." },
   { key: "snap", label: "I'm about to snap", text: "I'm angry and about to snap. Help me slow down." },
+  { key: "stung", label: "That stung", text: "Someone criticized me or it felt like rejection, and it stung." },
 ] as const;
 export type StarterKey = (typeof STARTERS)[number]["key"];
 
@@ -22,6 +23,7 @@ export type Action =
   | { kind: "snap" }
   | { kind: "facts" }
   | { kind: "thought" }
+  | { kind: "rsd" }
   | { kind: "capture" }
   | { kind: "morning" }
   | { kind: "focus"; threadId: number };
@@ -39,12 +41,13 @@ export const COACH_JOB = `Job: Coach in a box. Evan opens this when he needs gui
   ACTION: snap   (the Snap kit, under 60 seconds, when he is angry or about to snap)
   ACTION: facts  (check the facts + opposite action, about a minute, when a strong feeling may not fit the facts)
   ACTION: thought  (a thought record, about 3 minutes, when one harsh thought keeps looping)
+  ACTION: rsd  (the RSD reframe, about 2 minutes, when criticism or a cold reply stung)
   ACTION: capture
   ACTION: morning
   ACTION: focus <thread id from the context pack>
   Use at most one ACTION line. Leave it out when no action fits.`;
 
-const ACTION_LINE = /\n?[ \t]*ACTION:[ \t]*(reset|breathe|snap|facts|thought|capture|morning|focus[ \t]+(\d+))[ \t]*$/i;
+const ACTION_LINE = /\n?[ \t]*ACTION:[ \t]*(reset|breathe|snap|facts|thought|rsd|capture|morning|focus[ \t]+(\d+))[ \t]*$/i;
 
 /** Splits the reply into text and one optional action. Unknown or malformed action lines are dropped. */
 export function parseReply(raw: string, threadIds: ReadonlySet<number>): { text: string; action: Action | null } {
@@ -57,7 +60,7 @@ export function parseReply(raw: string, threadIds: ReadonlySet<number>): { text:
     if (kind.startsWith("focus")) {
       const id = Number(m[2]);
       if (threadIds.has(id)) action = { kind: "focus", threadId: id };
-    } else action = { kind: kind as "reset" | "breathe" | "snap" | "facts" | "thought" | "capture" | "morning" };
+    } else action = { kind: kind as "reset" | "breathe" | "snap" | "facts" | "thought" | "rsd" | "capture" | "morning" };
   }
   text = text.replace(/^ACTION:.*$/gim, "").replace(/\s*\u2014\s*/g, ", ").trim(); // no stray action lines, no em dashes
   return { text, action };
@@ -71,7 +74,7 @@ export function actionFromKey(k: string | null): Action | null {
   if (!k) return null;
   const m = /^focus:(\d+)$/.exec(k);
   if (m) return { kind: "focus", threadId: Number(m[1]) };
-  return ["reset", "breathe", "snap", "facts", "thought", "capture", "morning"].includes(k) ? ({ kind: k } as Action) : null;
+  return ["reset", "breathe", "snap", "facts", "thought", "rsd", "capture", "morning"].includes(k) ? ({ kind: k } as Action) : null;
 }
 
 export interface Turn { role: "user" | "assistant"; text: string }
