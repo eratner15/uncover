@@ -168,6 +168,15 @@ function homeScreen(d: api.HomeData): HTMLElement {
     if (w && !w.done && [5, 6, 0, 1].includes(w.weekday)) review.hidden = false;
   }).catch(() => undefined);
 
+  // Behavioral activation (M4 item 8): only after two low mornings in a row, once a day, gone after any answer.
+  const lift = h("button", { class: "btn card-btn lift-btn", hidden: true, style: "justify-content:flex-start;text-align:left;border-color:var(--amber)", onclick: () => { location.hash = "#lift/home"; } },
+    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
+      h("span", { style: "font-weight:600" }, "Two low mornings in a row"),
+      h("span", { class: "small muted" }, "One small thing that matters to you. Not work. 10 minutes.")));
+  void fetch("/api/activation", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((a: { offer: boolean } | null) => {
+    if (a?.offer) lift.hidden = false;
+  }).catch(() => undefined);
+
   // Coach in a box (Evan, 2026-12-05): one tap to talk it through.
   const coach = h("button", { class: "btn card-btn coach-btn", style: "justify-content:flex-start;gap:12px;text-align:left", onclick: () => { location.hash = "#coach"; } },
     micIcon(20),
@@ -205,6 +214,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
     ctx.firstUncoverOpen ? h("button", { class: "btn primary", onclick: ctx.resume }, "Continue First Uncover") : null,
     ctx.firstUncoverOpen ? null : morning,
     switchSlot,
+    lift, // a low-mood offer shows even while First Uncover is open
     ctx.firstUncoverOpen ? null : review,
     stepCard,
     snap,
