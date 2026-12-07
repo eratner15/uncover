@@ -109,6 +109,7 @@ function stepDone(host: ChainHost, cutLabel: string, rule: string | null, saved:
     rule ? h("p", { class: "card", style: "padding:14px;border-color:var(--amber)" }, rule) : null,
     rule ? h("p", { class: "small muted" }, "It is in your playbook, under Anger.") : null,
     saved ? null : h("p", { class: "small muted" }, "The chain itself was not stored: this app has no encryption key set."),
+    h("button", { class: "btn", onclick: () => { location.hash = "#repair/chain"; } }, "Draft a repair line"),
     h("p", { class: "small muted" }, "A DBT therapist does chain analysis with you, if you ever want that."),
     h("button", { class: "btn primary", onclick: leave }, "Back to Home")));
 }
