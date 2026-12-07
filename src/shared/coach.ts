@@ -21,6 +21,7 @@ export type Action =
   | { kind: "breathe" }
   | { kind: "snap" }
   | { kind: "facts" }
+  | { kind: "thought" }
   | { kind: "capture" }
   | { kind: "morning" }
   | { kind: "focus"; threadId: number };
@@ -37,12 +38,13 @@ export const COACH_JOB = `Job: Coach in a box. Evan opens this when he needs gui
   ACTION: breathe
   ACTION: snap   (the Snap kit, under 60 seconds, when he is angry or about to snap)
   ACTION: facts  (check the facts + opposite action, about a minute, when a strong feeling may not fit the facts)
+  ACTION: thought  (a thought record, about 3 minutes, when one harsh thought keeps looping)
   ACTION: capture
   ACTION: morning
   ACTION: focus <thread id from the context pack>
   Use at most one ACTION line. Leave it out when no action fits.`;
 
-const ACTION_LINE = /\n?[ \t]*ACTION:[ \t]*(reset|breathe|snap|facts|capture|morning|focus[ \t]+(\d+))[ \t]*$/i;
+const ACTION_LINE = /\n?[ \t]*ACTION:[ \t]*(reset|breathe|snap|facts|thought|capture|morning|focus[ \t]+(\d+))[ \t]*$/i;
 
 /** Splits the reply into text and one optional action. Unknown or malformed action lines are dropped. */
 export function parseReply(raw: string, threadIds: ReadonlySet<number>): { text: string; action: Action | null } {
@@ -55,7 +57,7 @@ export function parseReply(raw: string, threadIds: ReadonlySet<number>): { text:
     if (kind.startsWith("focus")) {
       const id = Number(m[2]);
       if (threadIds.has(id)) action = { kind: "focus", threadId: id };
-    } else action = { kind: kind as "reset" | "breathe" | "snap" | "facts" | "capture" | "morning" };
+    } else action = { kind: kind as "reset" | "breathe" | "snap" | "facts" | "thought" | "capture" | "morning" };
   }
   text = text.replace(/^ACTION:.*$/gim, "").replace(/\s*\u2014\s*/g, ", ").trim(); // no stray action lines, no em dashes
   return { text, action };
@@ -69,7 +71,7 @@ export function actionFromKey(k: string | null): Action | null {
   if (!k) return null;
   const m = /^focus:(\d+)$/.exec(k);
   if (m) return { kind: "focus", threadId: Number(m[1]) };
-  return ["reset", "breathe", "snap", "facts", "capture", "morning"].includes(k) ? ({ kind: k } as Action) : null;
+  return ["reset", "breathe", "snap", "facts", "thought", "capture", "morning"].includes(k) ? ({ kind: k } as Action) : null;
 }
 
 export interface Turn { role: "user" | "assistant"; text: string }

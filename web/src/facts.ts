@@ -150,6 +150,7 @@ function stepDone(host: FactsHost, s: State, action: string, after: number, line
     h("p", { style: "color:var(--amber);font-weight:600" }, line),
     s.emotion === "guilty" && s.fits === "yes" ? h("button", { class: "btn", onclick: () => { location.hash = "#repair/facts"; } }, "Draft a repair line") : null,
     s.emotion === "angry" && after >= 5 ? h("button", { class: "btn", onclick: () => { location.hash = "#snap/facts"; } }, "Still hot? Open the Snap kit") : null,
+    s.fits !== "yes" ? h("button", { class: "btn", onclick: () => { location.hash = "#thought/facts"; } }, "Thought keeps looping? Thought record (3 min)") : null,
     h("p", { class: "small muted" }, "A CBT or DBT therapist can practice this with you, if you ever want that."),
     h("button", { class: "btn primary", onclick: leave }, "Back to Home")));
 }

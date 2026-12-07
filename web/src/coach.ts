@@ -24,6 +24,7 @@ function actionButton(a: Action, names: Map<number, string>): HTMLElement {
     case "reset": return h("button", { class: "btn", onclick: go("#reset/coach") }, "Take the 3-minute reset");
     case "snap": return h("button", { class: "btn", onclick: go("#snap/coach") }, "Open the Snap kit");
     case "facts": return h("button", { class: "btn", onclick: go("#facts/coach") }, "Check the facts (1 min)");
+    case "thought": return h("button", { class: "btn", onclick: go("#thought/coach") }, "Write a thought record (3 min)");
     case "breathe": return h("button", { class: "btn", onclick: () => location.assign("/breathe?back=/%23coach") }, "Breathe for 2 minutes");
     case "capture": return h("button", { class: "btn", onclick: leave }, "Park it on Home");
     case "morning": return h("button", { class: "btn", onclick: go("#morning") }, "Open the morning launch");
