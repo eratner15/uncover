@@ -40,6 +40,7 @@ step build 0 node scripts/build-check.mjs
 step snap 90 node scripts/snap-check.mjs
 step chain 60 node scripts/chain-check.mjs
 step repair 60 node scripts/repair-check.mjs
+step facts 60 node scripts/facts-check.mjs
 step stalls 0 node scripts/stalls-check.mjs
 step paste 0 node scripts/paste-check.mjs
 step playbook 0 node scripts/playbook-check.mjs

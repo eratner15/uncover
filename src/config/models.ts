@@ -30,7 +30,8 @@ export type Job =
   | "map_synthesis"
   | "monthly_retro"
   | "chain_analysis"
-  | "repair_draft";
+  | "repair_draft"
+  | "check_facts";
 
 export interface Route {
   model: ModelId;
@@ -47,6 +48,7 @@ export const ROUTES: Record<Job, Route> = {
   transition_coach: { model: "claude-sonnet-5-5", effort: "medium", maxTokens: 1024 },
   repair_draft: { model: "claude-sonnet-5-5", effort: "medium", maxTokens: 1024 },
   chain_analysis: { model: "claude-sonnet-5-5", effort: "medium", maxTokens: 2048 },
+  check_facts: { model: "claude-sonnet-5-5", effort: "medium", maxTokens: 1024 },
   quick_reframe: { model: "claude-sonnet-5-5", effort: "medium", maxTokens: 2048 },
   coach_chat: { model: "claude-sonnet-5-5", effort: "medium", maxTokens: 1024 },
   onboarding_interviewer: { model: "claude-opus-5-5", effort: "high", maxTokens: 8192 },
@@ -66,6 +68,7 @@ export const COACHING_JOBS: ReadonlySet<Job> = new Set<Job>([
   "quick_reframe",
   "chain_analysis",
   "repair_draft",
+  "check_facts",
   "coach_chat",
   "onboarding_interviewer",
   "weekly_review",

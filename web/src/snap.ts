@@ -138,6 +138,7 @@ async function finish(host: SnapHost, d: Draft, btn: HTMLElement): Promise<void>
     h("p", { class: "kicker amber" }, line),
     h("button", { class: "btn", onclick: () => { stop(); location.hash = "#chain/snap"; } }, d.kind === "about_to" ? "Look at the chain (2 min)" : "Look at what led to it (2 min)"),
     d.kind === "after" ? h("button", { class: "btn", onclick: () => { stop(); location.hash = "#repair/snap"; } }, "Draft a repair line") : null,
+    h("button", { class: "btn", onclick: () => { stop(); location.hash = "#facts/snap"; } }, "Check the facts (1 min)"),
     h("p", { class: "small muted" }, "A CBT or DBT therapist can practice this with you, if you ever want that."),
     h("button", { class: "btn primary", onclick: leave }, "Back to Home")));
 }

@@ -59,8 +59,8 @@ check("rule saved to the playbook under Anger", !!anger?.rules.some((r) => /face
 await shot("done");
 
 // Crisis words stop the flow and show care.
-await page.goto(BASE + "/");
-await page.goto(BASE + "/#chain");
+// A full load (not a hash change after Home), so a slow Home boot cannot race the screen.
+await page.goto(BASE + "/?fresh=1#chain");
 await page.getByRole("heading", { name: "What happened?" }).waitFor();
 await settle();
 await page.getByRole("textbox", { name: "What happened?" }).fill("I want to hurt him");

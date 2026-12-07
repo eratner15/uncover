@@ -20,6 +20,7 @@ import { handleSnap } from "./snap";
 import { handleCatch } from "./catchlog";
 import { handleChain } from "./chain";
 import { handleRepair } from "./repair";
+import { handleFacts } from "./facts";
 import { detectStalls, handleStalls } from "./stall";
 import { syncRepoActivity } from "./repoActivity";
 import { syncNotion } from "./notion";
@@ -102,6 +103,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   const repair = await handleRepair(request, env, url);
   if (repair) return repair;
+  const facts = await handleFacts(request, env, url);
+  if (facts) return facts;
 
   const stalls = await handleStalls(request, env, url);
   if (stalls) return stalls;
