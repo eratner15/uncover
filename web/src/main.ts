@@ -20,6 +20,7 @@ import { renderFacts } from "./facts";
 import { renderThought } from "./thought";
 import { renderRsd } from "./rsd";
 import { renderLift } from "./lift";
+import { renderSummary } from "./summary";
 import { renderUncover } from "./uncover-home";
 import { renderStalls } from "./stalls";
 import { renderPlaybook } from "./playbook";
@@ -199,6 +200,7 @@ const factsHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbac
 const thoughtHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "thought", context: {} })) };
 const rsdHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "rsd", context: {} })) };
 const liftHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "lift", context: {} })) };
+const summaryHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "summary", context: {} })) };
 const snapHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "snap", context: {} })) };
 const restartHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "restart", context: {} })) };
 const morningHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "morning", context: {} })) };
@@ -214,6 +216,7 @@ window.addEventListener("hashchange", () => {
   if (renderThought(thoughtHost)) return;
   if (renderRsd(rsdHost)) return;
   if (renderLift(liftHost)) return;
+  if (renderSummary(summaryHost)) return;
   if (renderRestart(restartHost)) return;
   if (renderBuild(buildHost)) return;
   if (renderStalls(buildHost)) return;
@@ -245,6 +248,7 @@ async function boot(): Promise<void> {
     if (renderThought(thoughtHost)) return;
     if (renderRsd(rsdHost)) return;
     if (renderLift(liftHost)) return;
+    if (renderSummary(summaryHost)) return;
     if (renderRestart(restartHost)) return;
     if (renderBuild(buildHost)) return;
     if (renderStalls(buildHost)) return;

@@ -107,6 +107,7 @@ function stepWeek(host: ReviewHost, s: ReviewState): void {
   host.show(frame(host, 0, grid, catchCard, split, friction,
     tag && tag.key !== "none" ? h("p", { class: "small" }, `Most common thing that slowed a switch: ${tag.label} (${tag.count}).`) : null,
     wins,
+    h("button", { class: "btn text small", style: "align-self:flex-start", onclick: () => { location.hash = "#summary/review"; } }, "One-page summary for a clinician"),
     h("button", { class: "btn primary", onclick: () => stepTriage(host, s, 0) }, s.triage.length ? `Next: ${s.triage.length} ${s.triage.length === 1 ? "thread needs" : "threads need"} a decision` : "Next")));
 }
 
