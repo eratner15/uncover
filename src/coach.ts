@@ -5,6 +5,7 @@
 // system prompt with the safety rules goes first on every call (src/llm.ts). Conversation text is
 // stored only encrypted; without ENCRYPTION_KEY nothing is stored. The coach drafts only.
 import type { Env } from "./env";
+import { skillContextLine } from "./skills";
 import { BudgetExceededError, callClaude, ConfigError } from "./llm";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { decryptField, encryptField, importKey } from "./crypto";
@@ -48,6 +49,7 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
     calendarDay(env, local.date, zone, calendarFetch).catch(() => null),
   ]);
   const fmt = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+  const skillLine = await skillContextLine(env, now);
   const correction = (ev: string) => {
     try {
       const c = (JSON.parse(ev) as Array<{ correction?: string }>).map((x) => x?.correction).filter(Boolean);
@@ -66,7 +68,7 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
     stalled_threads: threads.filter((t) => t.status === "stalled").slice(0, 10).map(line).join("\n"),
     confirmed_beliefs_top: beliefs.filter((b) => b.status === "confirmed" || b.status === "corrected").slice(0, 15).map((b) => `- ${b.statement}${correction(b.evidence)}`).join("\n"),
     open_inferences: beliefs.filter((b) => b.status === "unconfirmed" && b.confidence === "inferred").slice(0, 5).map((b) => `- I think: ${b.statement}`).join("\n"),
-    top_playbook_rules: playbook.map((p) => `- ${p.category}: ${p.rule}${p.graduated ? " (graduated: automatic now, do not prompt for it)" : ""}`).join("\n"),
+    top_playbook_rules: [...playbook.map((p) => `- ${p.category}: ${p.rule}${p.graduated ? " (graduated: automatic now, do not prompt for it)" : ""}`), skillLine].filter(Boolean).join("\n"),
     last_7_checkins_and_evening_reviews: [
       ...checkins.map((c) => `- ${c.date} morning: energy ${c.energy ?? "?"}/5, sleep ${c.sleep_hours ?? "?"} h, top three ${c.top_three ?? "[]"}`),
       ...evenings.map((e) => `- ${e.date} evening: win "${e.biggest_win ?? ""}", thorn "${e.thorn ?? ""}", tomorrow first "${e.tomorrow_first_step ?? ""}"`),

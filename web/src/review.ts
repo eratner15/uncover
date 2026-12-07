@@ -25,6 +25,11 @@ export type ReviewState = {
   allocation: { total: number; line: string; rows: Array<{ domain: string; minutes: number; pct: number; target: number }> };
   triage: Thread[]; read: Read | null; read_source: string | null; last_experiment: Exp;
   friction?: FlowFriction[];
+  skill?: SkillInfo;
+};
+type SkillInfo = {
+  current: { key: string; label: string; what: string; line: string; ready: string | null } | null;
+  suggested: string | null; options: Array<{ key: string; label: string; what: string }>; graduated: string[];
 };
 
 async function api<T>(path: string, body?: unknown): Promise<T> {
@@ -276,17 +281,51 @@ function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
     h("p", { class: "kicker" }, "Add it to your playbook"), ruleInput);
   const flagged = (s.friction ?? []).filter((f) => f.flagged);
   const friction: Record<string, string> = {};
+  // M4 item 9: one skill of the week. Graduate only when the evidence says it is automatic; Evan decides.
+  const sk = s.skill;
+  let skillChoice: { action: string; key?: string } | null = sk?.current ? { action: "keep" } : sk?.suggested ? { action: "start", key: sk.suggested } : null;
+  const nextBox = h("div", { hidden: true, style: "display:flex;flex-direction:column;gap:8px" });
+  const nextPills = (forAction: string) => {
+    const opts = (sk?.options ?? []).filter((o) => o.key !== sk?.current?.key);
+    const pick = sk?.suggested && opts.some((o) => o.key === sk.suggested) ? sk.suggested : opts[0]?.key ?? null;
+    skillChoice = { action: forAction, key: pick ?? undefined };
+    const items: Array<[string, string]> = opts.map((o) => [o.key, o.label]);
+    if (forAction === "graduate") items.push(["", "None for now"]);
+    nextBox.replaceChildren(pills("Next skill", items, (v) => { skillChoice = { action: forAction, key: v || undefined }; }, pick));
+    nextBox.hidden = !items.length;
+  };
+  const skillCard = !sk || (!sk.current && !sk.options.length) ? null
+    : h("div", { class: "card", "data-skill": "", style: "display:flex;flex-direction:column;gap:8px;padding:14px" },
+      h("p", { class: "kicker" }, "Skill of the week"),
+      ...(sk.current
+        ? [
+          h("p", { style: "font-weight:600" }, sk.current.label),
+          h("p", { class: "small muted" }, sk.current.line),
+          sk.current.ready ? h("p", { class: "small", style: "color:var(--amber)" }, sk.current.ready) : null,
+          pills("This week's skill", [["keep", "Keep practicing"], ...(sk.current.ready ? [["graduate", "Graduate it"] as [string, string]] : []), ["switch", "Switch"]], (v) => {
+            if (v === "keep") { skillChoice = { action: "keep" }; nextBox.hidden = true; } else nextPills(v);
+          }, "keep"),
+          nextBox,
+        ]
+        : [
+          h("p", { class: "small" }, "One skill at a time. Practice it this week; it shows on Home."),
+          pills("Pick one skill for this week", [...sk.options.map((o) => [o.key, o.label] as [string, string]), ["", "Not this week"]], (v) => { skillChoice = v ? { action: "start", key: v } : null; }, sk.suggested ?? null),
+        ]),
+      sk.graduated.length ? h("p", { class: "small muted" }, `Automatic now: ${sk.graduated.join(", ")}.`) : null);
   const finish = h("button", { class: "btn primary" }, "Close the week");
   finish.addEventListener("click", async () => {
     finish.setAttribute("disabled", "");
     try {
       const rule = verdict === "keep" ? ruleInput.value.trim() : "";
       if (rule && suggestsCrisis(rule)) { host.show(frame(host, 3, careCard())); return; }
-      const r = await api<{ cut?: string[]; playbook_rule_id?: number | null }>("/api/review/done", { accept_experiment: accept, last_experiment_id: last?.id, last_verdict: verdict ?? undefined, friction, playbook_rule: rule ? { rule, category: ruleCat } : undefined });
+      const r = await api<{ cut?: string[]; playbook_rule_id?: number | null; skill?: { started: string | null; graduated: string | null } }>("/api/review/done", { accept_experiment: accept, last_experiment_id: last?.id, last_verdict: verdict ?? undefined, friction, playbook_rule: rule ? { rule, category: ruleCat } : undefined, skill: skillChoice ?? undefined });
+      const label = (k: string | null | undefined) => (k ? sk?.options.find((o) => o.key === k)?.label ?? sk?.current?.label ?? k : null);
       host.show(frame(host, 3,
         h("p", { class: "serif", style: "font-size:22px" }, "Week closed."),
         h("p", {}, accept && read.experiment ? `Your experiment starts now: ${read.experiment.text.replace(/^I think /, "")}` : "No experiment this week. That is fine."),
         r.playbook_rule_id ? h("p", { class: "small" }, "Added to your playbook. The coach uses it from now on.") : null,
+        r.skill?.graduated ? h("p", { class: "small" }, `${sk?.current?.label ?? "Your skill"} is automatic now. The app stops prompting for it.`) : null,
+        r.skill?.started ? h("p", { class: "small" }, `Skill of the week: ${label(r.skill.started)}. It shows on Home.`) : null,
         r.cut?.length ? h("p", { class: "small" }, `Cut: ${flagged.filter((f) => r.cut!.includes(f.flow)).map((f) => f.label).join(", ")}. Less app is progress.${r.cut.includes("evening_review") ? " The evening ping is off. Settings can turn it back on." : ""}`) : null,
         h("button", { class: "btn primary", onclick: leave }, "Back to Home")));
     } catch (e) { msg.textContent = (e as Error).message; finish.removeAttribute("disabled"); }
@@ -301,6 +340,7 @@ function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
       h("p", { class: "small" }, `${f.label} was skipped ${Math.round(f.this_week.rate * 100)}% of the time this week and ${Math.round(f.last_week.rate * 100)}% last week.`),
       pills(`Keep, change or cut ${f.label}?`, [["keep", "Keep"], ["change", "Change it"], ["cut", "Cut it"]], (v) => { friction[f.flow] = v; }, null),
       f.flow === "evening_review" ? h("p", { class: "small muted" }, "Cut turns the evening ping off.") : null)),
+    skillCard,
     read.experiment ? pills("Try the new experiment for 7 days?", [["yes", "Yes, start it"], ["no", "Not this week"]], (v) => { accept = v === "yes"; }, "yes") : null,
     finish, msg));
 }

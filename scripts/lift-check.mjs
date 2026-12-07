@@ -28,7 +28,7 @@ const shot = async (name) => {
 const settle = () => page.waitForTimeout(400);
 const overflow = () => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
 const body = () => page.locator("body").innerText();
-const card = () => page.getByRole("button", { name: /Two low mornings in a row/ });
+const card = () => page.getByRole("button", { name: /Two low mornings/ });
 
 // No real offer without a key: Home shows no card.
 await page.goto(BASE + "/");

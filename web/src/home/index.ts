@@ -117,6 +117,15 @@ function homeScreen(d: api.HomeData): HTMLElement {
       h("span", { style: "font-weight:600" }, "About to snap?"),
       h("span", { class: "small muted" }, "Give me a second. Stop and choose, under 60 seconds")));
 
+  // Skill of the week (M4 item 9): one quiet line, set in the weekly review. Hidden when there is none.
+  const skill = h("button", { class: "btn text small skill-btn", hidden: true, style: "align-self:flex-start;text-align:left" });
+  void fetch("/api/skill", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((k: { current: { label: string; hash: string } | null } | null) => {
+    if (!k?.current) return;
+    skill.textContent = `This week's skill: ${k.current.label}`;
+    skill.onclick = () => { location.hash = k.current!.hash.replace("/skill", "/home"); };
+    skill.hidden = false;
+  }).catch(() => undefined);
+
   const reset = h("button", { class: "btn reset-btn", onclick: () => { location.hash = "#reset/home"; } },
     h("span", { class: "breath-ring mini", "aria-hidden": "true" }, h("span", { class: "breath-orb" })),
     h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
@@ -171,7 +180,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
   // Behavioral activation (M4 item 8): only after two low mornings in a row, once a day, gone after any answer.
   const lift = h("button", { class: "btn card-btn lift-btn", hidden: true, style: "justify-content:flex-start;text-align:left;border-color:var(--amber)", onclick: () => { location.hash = "#lift/home"; } },
     h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
-      h("span", { style: "font-weight:600" }, "Two low mornings in a row"),
+      h("span", { style: "font-weight:600" }, "Two low mornings"),
       h("span", { class: "small muted" }, "One small thing that matters to you. Not work. 10 minutes.")));
   void fetch("/api/activation", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((a: { offer: boolean } | null) => {
     if (a?.offer) lift.hidden = false;
@@ -218,6 +227,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
     ctx.firstUncoverOpen ? null : review,
     stepCard,
     snap,
+    skill,
     coach,
     reset,
     focusSlot,

@@ -41,7 +41,7 @@ async function stepPick(host: LiftHost): Promise<void> {
   host.show(frame(host, "1 of 2",
     title("One small thing."),
     h("p", {}, r?.offer
-      ? "Your mornings were low two days in a row. That is a signal, not a failure. Low days shrink the world; one small thing that matters to you helps it grow back."
+      ? "Your last two mornings were low. That is a signal, not a failure. Low days shrink the world; one small thing that matters to you helps it grow back."
       : "One small thing that matters to you helps a low day. Not work."),
     h("div", { role: "radiogroup", "aria-label": "Small things", style: "display:flex;flex-direction:column;gap:8px" }, ...btns),
     own, status,
