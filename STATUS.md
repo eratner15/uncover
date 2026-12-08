@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-07 (nightly scheduled session: M4 items 5 to 11 done, M4 closed, M5 item 1 done; not deployed)
 
-In progress: none. M4 done (11/11, gates 31/31). M5 item 1 (Compounding Curve) done. Next: M5 item 2 (plateau detector), then items 3 to 6 in order.
+In progress: M5 item 2, plateau detector (nightly 2026-12-08).
 
 **Read BUILD_LOOP.md next. It sets the milestones (M1 to M5) and the loop rules.**
 
