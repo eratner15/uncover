@@ -27,7 +27,9 @@ export type ReviewState = {
   friction?: FlowFriction[];
   skill?: SkillInfo;
   curve?: { total: number; this_week: number; line: string };
+  plateau?: PlateauInfo | null;
 };
+type PlateauInfo = { state: string; line: string; signals: string[]; proposal: { change: string; rest: string } | null; choice: string | null; rest_until: string | null; ask: boolean };
 type SkillInfo = {
   current: { key: string; label: string; what: string; line: string; ready: string | null } | null;
   suggested: string | null; options: Array<{ key: string; label: string; what: string }>; graduated: string[];
@@ -105,7 +107,16 @@ function stepWeek(host: ReviewHost, s: ReviewState): void {
     ? h("div", { class: "card", "data-catches": "", style: "display:flex;flex-direction:column;gap:6px;padding:14px" },
         h("p", { class: "kicker" }, "Catches"), h("p", { class: "small" }, c.line))
     : null;
-  host.show(frame(host, 0, grid, catchCard, split, friction,
+  // M5 item 2: plateau. Use steady, benefit flat for 3 weeks: say so plainly. The choice is in step 4.
+  const pl = s.plateau;
+  const plateauCard = pl?.ask
+    ? h("div", { class: "card", "data-plateau": "", style: "display:flex;flex-direction:column;gap:6px;padding:14px;border-color:var(--amber)" },
+        h("p", { class: "kicker amber" }, "Is it still helping?"),
+        h("p", {}, pl.line),
+        ...pl.signals.map((x) => h("p", { class: "small" }, x)),
+        h("p", { class: "small muted" }, "That is not a failure. At the end you pick a change or a rest."))
+    : null;
+  host.show(frame(host, 0, grid, plateauCard, catchCard, split, friction,
     tag && tag.key !== "none" ? h("p", { class: "small" }, `Most common thing that slowed a switch: ${tag.label} (${tag.count}).`) : null,
     wins,
     s.curve ? h("button", { class: "btn text small", style: "align-self:flex-start;text-align:left", onclick: () => { location.hash = "#curve/review"; } }, `Compounding Curve: ${s.curve.line}`) : null,
@@ -315,18 +326,30 @@ function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
           pills("Pick one skill for this week", [...sk.options.map((o) => [o.key, o.label] as [string, string]), ["", "Not this week"]], (v) => { skillChoice = v ? { action: "start", key: v } : null; }, sk.suggested ?? null),
         ]),
       sk.graduated.length ? h("p", { class: "small muted" }, `Automatic now: ${sk.graduated.join(", ")}.`) : null);
+  // M5 item 2: change, rest or keep after a plateau. A rest is a valid outcome.
+  const pl = s.plateau?.ask && s.plateau.proposal ? s.plateau : null;
+  let plateauChoice: string | null = null;
+  const plateauCard = pl
+    ? h("div", { class: "card", "data-plateau-choice": "", style: "display:flex;flex-direction:column;gap:8px;padding:14px;border-color:var(--amber)" },
+        h("p", { class: "small" }, pl.line),
+        h("p", { class: "small" }, `Change: ${pl.proposal!.change.replace(/^I think /, "")}`),
+        h("p", { class: "small" }, `Rest: ${pl.proposal!.rest.replace(/^Take a rest week: /, "")}`),
+        pills("A change or a rest?", [["change", "Try the change"], ["rest", "Take a rest week"], ["keep", "Keep going as is"]], (v) => { plateauChoice = v; }, null))
+    : null;
   const finish = h("button", { class: "btn primary" }, "Close the week");
   finish.addEventListener("click", async () => {
     finish.setAttribute("disabled", "");
     try {
       const rule = verdict === "keep" ? ruleInput.value.trim() : "";
       if (rule && suggestsCrisis(rule)) { host.show(frame(host, 3, careCard())); return; }
-      const r = await api<{ cut?: string[]; playbook_rule_id?: number | null; skill?: { started: string | null; graduated: string | null } }>("/api/review/done", { accept_experiment: accept, last_experiment_id: last?.id, last_verdict: verdict ?? undefined, friction, playbook_rule: rule ? { rule, category: ruleCat } : undefined, skill: skillChoice ?? undefined });
+      const r = await api<{ cut?: string[]; playbook_rule_id?: number | null; plateau?: string | null; skill?: { started: string | null; graduated: string | null } }>("/api/review/done", { accept_experiment: accept, last_experiment_id: last?.id, last_verdict: verdict ?? undefined, friction, playbook_rule: rule ? { rule, category: ruleCat } : undefined, skill: skillChoice ?? undefined, plateau: plateauChoice ?? undefined });
       const label = (k: string | null | undefined) => (k ? sk?.options.find((o) => o.key === k)?.label ?? sk?.current?.label ?? k : null);
       host.show(frame(host, 3,
         h("p", { class: "serif", style: "font-size:22px" }, "Week closed."),
         h("p", {}, accept && read.experiment ? `Your experiment starts now: ${read.experiment.text.replace(/^I think /, "")}` : "No experiment this week. That is fine."),
         r.playbook_rule_id ? h("p", { class: "small" }, "Added to your playbook. The coach uses it from now on.") : null,
+        r.plateau === "rest" ? h("p", { class: "small" }, "Rest week. No pings for 7 days. Nothing is lost. Home can end it early.") : null,
+        r.plateau === "change" ? h("p", { class: "small" }, "Change it is. The coach knows and backs it.") : null,
         r.skill?.graduated ? h("p", { class: "small" }, `${sk?.current?.label ?? "Your skill"} is automatic now. The app stops prompting for it.`) : null,
         r.skill?.started ? h("p", { class: "small" }, `Skill of the week: ${label(r.skill.started)}. It shows on Home.`) : null,
         r.cut?.length ? h("p", { class: "small" }, `Cut: ${flagged.filter((f) => r.cut!.includes(f.flow)).map((f) => f.label).join(", ")}. Less app is progress.${r.cut.includes("evening_review") ? " The evening ping is off. Settings can turn it back on." : ""}`) : null,
@@ -343,6 +366,7 @@ function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
       h("p", { class: "small" }, `${f.label} was skipped ${Math.round(f.this_week.rate * 100)}% of the time this week and ${Math.round(f.last_week.rate * 100)}% last week.`),
       pills(`Keep, change or cut ${f.label}?`, [["keep", "Keep"], ["change", "Change it"], ["cut", "Cut it"]], (v) => { friction[f.flow] = v; }, null),
       f.flow === "evening_review" ? h("p", { class: "small muted" }, "Cut turns the evening ping off.") : null)),
+    plateauCard,
     skillCard,
     read.experiment ? pills("Try the new experiment for 7 days?", [["yes", "Yes, start it"], ["no", "Not this week"]], (v) => { accept = v === "yes"; }, "yes") : null,
     finish, msg));

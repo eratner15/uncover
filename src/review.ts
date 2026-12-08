@@ -13,6 +13,7 @@ import { catchCounts } from "./catchlog";
 import { catchSummary } from "./shared/snap";
 import { addRule } from "./playbook";
 import { getCurve } from "./curve";
+import { applyPlateauChoice, plateauState } from "./plateau";
 import { applySkillChoice, checkSkillChoice, SkillError, skillState } from "./skills";
 import { RuleError } from "./shared/playbook";
 import { FRICTION_TAGS } from "./shared/transition";
@@ -91,6 +92,11 @@ export async function weekStats(env: Env, now: Date) {
   };
 }
 
+/** What the review screen needs: the state, plain lines and the proposal. Weekly numbers stay on the server. */
+function plateauView(p: Awaited<ReturnType<typeof plateauState>>) {
+  return { state: p.state, line: p.line, signals: p.signals, proposal: p.proposal, choice: p.choice?.choice ?? null, rest_until: p.rest_until, ask: p.state === "plateau" && !p.choice };
+}
+
 async function triageList(env: Env, now: Date) {
   const { results } = await env.DB.prepare(`SELECT id, name, domain, status, next_step, stall_reason, last_activity_at, why_it_matters FROM threads ORDER BY rank_position IS NULL, rank_position, id`).all<Thread>();
   return results.filter((t) => needsTriage(t, now));
@@ -106,14 +112,14 @@ async function ensureRow(env: Env, week: string, stats: unknown): Promise<void> 
 }
 
 /** A plain read from the numbers, for when the model is off. Still "I think", still one experiment. */
-export function plainRead(s: Awaited<ReturnType<typeof weekStats>>): ReviewRead {
+export function plainRead(s: Awaited<ReturnType<typeof weekStats>>, plateauLine: string | null = null): ReviewRead {
   const obs: string[] = [];
   obs.push(s.focus.sessions ? `I think focus sessions helped: ${s.focus.sessions} this week, ${s.focus.done} done and ${s.focus.stuck} stuck.` : "I think the week had no focus sessions. One a day is a good start.");
   const tag = s.transitions.tags[0];
   obs.push(tag && tag.key !== "none" ? `I think "${tag.label}" slowed your switches most (${tag.count} ${tag.count === 1 ? "time" : "times"}).`
     : s.transitions.count ? `I think your switches went well: ${s.transitions.count} logged, nothing slowed you often.`
     : "I think one logged switch a day shows where time goes. None were logged this week.");
-  obs.push(`I think the split is worth a look. ${s.allocation.line}`);
+  obs.push(plateauLine ? `I think it is time for a change or a rest. ${plateauLine}` : `I think the split is worth a look. ${s.allocation.line}`);
   const exp = tag?.key === "one_more" || tag?.key === "hard_stop" || tag?.key === "lost_time"
     ? { text: "I think a hard stop helps: when the Wrap up ping comes, write the next step and stand up.", measure: "Switches where you left on time" }
     : { text: "I think one focus session before noon each day helps the rest of the day.", measure: "Days with a focus session before noon" };
@@ -125,18 +131,19 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
   const now = (deps.now ?? (() => new Date()))();
   if (request.method === "GET" && url.pathname === "/api/review") {
     const stats = await weekStats(env, now);
-    const [r, list, lastExp, prev, skill, curve] = await Promise.all([
+    const [r, list, lastExp, prev, skill, curve, plateau] = await Promise.all([
       row(env, stats.week),
       triageList(env, now),
       env.DB.prepare(`SELECT id, hypothesis, metric, start_at, end_at, verdict FROM experiments ORDER BY id DESC LIMIT 1`).first(),
       env.DB.prepare(`SELECT left_open FROM weekly_reviews WHERE week < ? AND completed_at IS NOT NULL ORDER BY week DESC LIMIT 1`).bind(stats.week).first<{ left_open: string | null }>(),
       skillState(env, now, stats.catches),
       getCurve(env, now).catch(() => null),
+      plateauState(env, now).catch(() => null),
     ]);
     // Section 10.6.3: a thread left undecided at the last closed review must get a call this time. It comes first.
     const second = new Set<number>(prev?.left_open ? (JSON.parse(prev.left_open) as number[]) : []);
     const triage = list.map((t) => ({ ...t, second: second.has(t.id) })).sort((a, b) => Number(b.second) - Number(a.second));
-    return json({ ...stats, triage, read: r?.read ? JSON.parse(r.read) : null, read_source: r?.read_source ?? null, done: !!r?.completed_at, last_experiment: lastExp ?? null, skill, curve: curve ? { total: curve.total, this_week: curve.this_week, line: curve.line } : null });
+    return json({ ...stats, triage, read: r?.read ? JSON.parse(r.read) : null, read_source: r?.read_source ?? null, done: !!r?.completed_at, last_experiment: lastExp ?? null, skill, curve: curve ? { total: curve.total, this_week: curve.this_week, line: curve.line } : null, plateau: plateau ? plateauView(plateau) : null });
   }
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
@@ -177,13 +184,14 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
     }
     if (url.pathname === "/api/review/read") {
       const stats = await weekStats(env, now);
+      const plateau = await plateauState(env, now).catch(() => null);
       await ensureRow(env, stats.week, stats);
       let read: ReviewRead | null = null;
       let source: "coach" | "plain" = "plain";
       let notice: string | null = null;
       try {
         const { pack } = await coachContext(env, now, deps.calendarFetch);
-        const r = await callClaude(env, { job: "weekly_review", system: REVIEW_JOB, cachedContext: pack, messages: [{ role: "user", content: `His week in numbers:\n${JSON.stringify(stats)}` }], fetchImpl: deps.fetchImpl, now: deps.now });
+        const r = await callClaude(env, { job: "weekly_review", system: REVIEW_JOB, cachedContext: pack, messages: [{ role: "user", content: `His week in numbers:\n${JSON.stringify({ ...stats, plateau: plateau ? { state: plateau.state, line: plateau.line, signals: plateau.signals, proposal: plateau.proposal, choice: plateau.choice?.choice ?? null } : null })}` }], fetchImpl: deps.fetchImpl, now: deps.now });
         const parsed = parseReviewRead(r.text);
         if (parsed === "crisis") { await logCrisis(env); return json({ crisis: CRISIS_MESSAGE }); }
         if (parsed) { read = parsed; source = "coach"; } else notice = "The coach's reply was not usable. Here is a plain read.";
@@ -191,7 +199,7 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
         notice = e instanceof ConfigError ? "The coach needs the Claude API key. Here is a plain read."
           : e instanceof BudgetExceededError ? "This month's API budget is used up. Here is a plain read." : "The coach did not answer. Here is a plain read.";
       }
-      read ??= plainRead(stats);
+      read ??= plainRead(stats, plateau?.state === "plateau" && !plateau.choice ? plateau.line : null);
       await env.DB.prepare(`UPDATE weekly_reviews SET read = ?, read_source = ?, updated_at = ? WHERE week = ?`).bind(JSON.stringify(read), source, now.toISOString(), stats.week).run();
       if (read.notebook) await env.DB.prepare(`INSERT INTO coach_notebook (week, notes) VALUES (?, ?)`).bind(stats.week, read.notebook).run();
       return json({ read, source, notice });
@@ -240,8 +248,14 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
         try { ruleId = await addRule(env, { rule: pr.rule, category: pr.category, experiment_id: body.last_experiment_id }, now); }
         catch (e) { if (!(e instanceof RuleError)) throw e; if (e.message === "crisis") await logCrisis(env); }
       }
+      // M5 item 2: his answer to a plateau (change, rest or keep). Only when this week shows one and no answer holds yet.
+      let plateauChoice: string | null = null;
+      if (body.plateau !== undefined) {
+        const p = await plateauState(env, now).catch(() => null);
+        if (p?.state === "plateau" && !p.choice) plateauChoice = await applyPlateauChoice(env, body.plateau, stats.week, p.state, now);
+      }
       // M4 item 9: skill of the week (keep, graduate, switch or start). Checked at the top, before anything is written.
-      return json({ ok: true, experiment_id: expId, cut, playbook_rule_id: ruleId, skill: await applySkillChoice(env, body.skill, stats.week, now) });
+      return json({ ok: true, experiment_id: expId, cut, playbook_rule_id: ruleId, plateau: plateauChoice, skill: await applySkillChoice(env, body.skill, stats.week, now) });
     }
     return json({ error: "not_found" }, 404);
   } catch (e) {

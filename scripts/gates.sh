@@ -46,6 +46,7 @@ step rsd 60 node scripts/rsd-check.mjs
 step lift 60 node scripts/lift-check.mjs
 step summary 0 node scripts/summary-check.mjs
 step curve 0 node scripts/curve-check.mjs
+step plateau 0 node scripts/plateau-check.mjs
 step stalls 0 node scripts/stalls-check.mjs
 step paste 0 node scripts/paste-check.mjs
 step playbook 0 node scripts/playbook-check.mjs

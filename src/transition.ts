@@ -6,6 +6,7 @@
 //   POST /api/transitions/left     { id, breath_used? }             actual time and delta
 //   POST /api/transitions/after    { id, tags, fix? }               "What slowed you?"
 // Cron (every 5 minutes, with the evening ping): "Wrap up" at leave_by - 20, "Walk out" at leave_by - 5.
+import { restUntil } from "./plateau";
 import type { Env } from "./env";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { calendarDay, type Fetcher } from "./morning";
@@ -100,6 +101,7 @@ export async function runTransitionPushes(env: Env, now = new Date(), fetchImpl:
   if (!v) return "not_configured";
   const off = await env.DB.prepare(`SELECT value FROM app_settings WHERE key = 'transition_push'`).first<{ value: string }>().catch(() => null);
   if (off?.value === "off") return "off";
+  if (await restUntil(env, now)) return "resting";
   if (!(await activeSubscriptions(env.DB)).length) return "no_subscription";
   const { items, tz } = await upcoming(env, now, calFetch);
   for (const u of items) {

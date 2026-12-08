@@ -80,7 +80,7 @@ export async function sendToAll(env: Env, v: VapidKeys, payload: unknown, ttl: n
   return { sent, failed, errors };
 }
 
-export type EveningRunResult = "off" | "bad_settings" | "not_yet" | "window_passed" | "already_handled" | "review_done" | "not_configured" | "no_subscription" | "sent" | "failed";
+export type EveningRunResult = "off" | "resting" | "bad_settings" | "not_yet" | "window_passed" | "already_handled" | "review_done" | "not_configured" | "no_subscription" | "sent" | "failed";
 
 /**
  * Cron job. Sends at most one evening ping per local day.
@@ -91,6 +91,9 @@ export async function runEveningPush(env: Env, now: Date = new Date(), fetchImpl
   const settings = await getEveningSettings(env.DB);
   const d = eveningDecision(now, settings);
   if (!d.send) return d.reason;
+  // M5 item 2: a rest week he chose after a plateau. No ping until it ends (local date, exclusive).
+  const rest = await env.DB.prepare(`SELECT value FROM app_settings WHERE key = 'rest_until'`).first<{ value: string }>().catch(() => null);
+  if (rest?.value && d.localDate < rest.value) return "resting";
 
   const claim = await env.DB.prepare(`INSERT OR IGNORE INTO push_log (kind, local_date) VALUES ('evening', ?)`).bind(d.localDate).run();
   if (!claim.meta.changes) return "already_handled";

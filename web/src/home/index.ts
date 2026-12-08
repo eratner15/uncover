@@ -126,6 +126,21 @@ function homeScreen(d: api.HomeData): HTMLElement {
     skill.hidden = false;
   }).catch(() => undefined);
 
+  // Rest week (M5 item 2): chosen in the weekly review after a plateau. One quiet line; ending it early is one tap.
+  const rest = h("div", { class: "row rest-line", hidden: true, style: "gap:8px;flex-wrap:wrap;align-items:center" });
+  void fetch("/api/plateau/rest", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((k: { rest_until: string | null } | null) => {
+    if (!k?.rest_until) return;
+    const until = new Date(`${k.rest_until}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+    const end = h("button", { class: "btn text small", onclick: async () => {
+      end.setAttribute("disabled", "");
+      const r = await fetch("/api/plateau/end-rest", { method: "POST", credentials: "same-origin" }).catch(() => null);
+      if (r?.ok) rest.replaceChildren(h("p", { class: "small muted", role: "status" }, "Rest week ended. Pings are back on."));
+      else end.removeAttribute("disabled");
+    } }, "End it now");
+    rest.replaceChildren(h("p", { class: "small muted", style: "flex:1;min-width:200px" }, `Rest week until ${until}. No pings. Nothing is lost.`), end);
+    rest.hidden = false;
+  }).catch(() => undefined);
+
   const reset = h("button", { class: "btn reset-btn", onclick: () => { location.hash = "#reset/home"; } },
     h("span", { class: "breath-ring mini", "aria-hidden": "true" }, h("span", { class: "breath-orb" })),
     h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
@@ -228,6 +243,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
     stepCard,
     snap,
     skill,
+    rest,
     coach,
     reset,
     focusSlot,
