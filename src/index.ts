@@ -29,6 +29,7 @@ import { handleSummary } from "./summary";
 import { handleCurve } from "./curve";
 import { handlePlateau } from "./plateau";
 import { handleRituals } from "./rituals";
+import { handleRetro } from "./retro";
 import { detectStalls, handleStalls } from "./stall";
 import { syncRepoActivity } from "./repoActivity";
 import { syncNotion } from "./notion";
@@ -129,6 +130,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (plateau) return plateau;
   const rituals = await handleRituals(request, env, url);
   if (rituals) return rituals;
+  const retro = await handleRetro(request, env, url);
+  if (retro) return retro;
 
   const stalls = await handleStalls(request, env, url);
   if (stalls) return stalls;

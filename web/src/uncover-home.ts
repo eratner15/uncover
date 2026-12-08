@@ -24,6 +24,7 @@ export function renderUncover(host: UncoverHost): boolean {
   const stalls = door("Where things stall", "Stalled threads by stage", go("#stalls"));
   const playbook = door("Your playbook", "Rules that work for you", go("#playbook"));
   const curve = door("Compounding Curve", "Real outcomes so far. It only goes up", go("#curve/uncover"));
+  const retro = door("Monthly retro", "What compounds, what leveled off, what to remove", go("#retro/uncover"));
   const serving = door("Still serving you?", "Keep, change or drop each ritual", go("#serving/uncover"));
   const map = door("Your map", "All your threads, and what I see", () => void openMap({ show: host.show, back: () => void renderUncover(host) }));
   host.show(h("div", { class: "app-col" },
@@ -37,7 +38,7 @@ export function renderUncover(host: UncoverHost): boolean {
       h("h1", { class: "serif", style: "font-size:30px;line-height:1.1" }, "Build path"),
       h("p", { class: "muted" }, "Your ideas and threads, and what to build next. Fewer, bigger, finished."),
       host.firstUncoverOpen() ? h("button", { class: "btn primary", onclick: host.resume }, "Continue First Uncover") : null,
-      paths.el, merge.el, restart.el, stalls.el, playbook.el, curve.el, serving.el, map.el)));
+      paths.el, merge.el, restart.el, stalls.el, playbook.el, curve.el, retro.el, serving.el, map.el)));
   void get<{ plan: { paths: Array<{ name: string }> } | null }>("/api/paths").then((p) => {
     const first = p?.plan?.paths[0];
     if (first) paths.sub.textContent = `Path A: ${first.name}`;

@@ -135,6 +135,15 @@ function homeScreen(d: api.HomeData): HTMLElement {
     if (k?.due) serving.hidden = false;
   }).catch(() => undefined);
 
+  // Monthly retro (M5 item 4): the first 7 days of a month, until he opens last month's retro.
+  const retro = h("button", { class: "btn card-btn retro-btn", hidden: true, style: "justify-content:flex-start;text-align:left", onclick: () => { location.hash = "#retro/home"; } },
+    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
+      h("span", { style: "font-weight:600" }, "Your month in review"),
+      h("span", { class: "small muted" }, "What compounds, what leveled off, what to remove")));
+  void fetch("/api/retro/due", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((k: { due: boolean } | null) => {
+    if (k?.due) retro.hidden = false;
+  }).catch(() => undefined);
+
   // Rest week (M5 item 2): chosen in the weekly review after a plateau. One quiet line; ending it early is one tap.
   const rest = h("div", { class: "row rest-line", hidden: true, style: "gap:8px;flex-wrap:wrap;align-items:center" });
   void fetch("/api/plateau/rest", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((k: { rest_until: string | null } | null) => {
@@ -249,6 +258,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
     switchSlot,
     lift, // a low-mood offer shows even while First Uncover is open
     ctx.firstUncoverOpen ? null : review,
+    retro, // due only after a month of use, so it shows even while First Uncover is open
     serving, // due only after 4 weeks of use, so it shows even while First Uncover is open
     stepCard,
     snap,
