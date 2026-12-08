@@ -7,6 +7,7 @@
 import type { Env } from "./env";
 import { skillContextLine } from "./skills";
 import { plateauContext } from "./plateau";
+import { ritualContextLine } from "./rituals";
 import { BudgetExceededError, callClaude, ConfigError } from "./llm";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { decryptField, encryptField, importKey } from "./crypto";
@@ -51,8 +52,9 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
   ]);
   const fmt = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
   const skillLine = await skillContextLine(env, now);
-  const [plateauLine, experiment] = await Promise.all([
+  const [plateauLine, ritualLine, experiment] = await Promise.all([
     plateauContext(env, now),
+    ritualContextLine(env, now),
     env.DB.prepare(`SELECT hypothesis, metric, end_at FROM experiments WHERE verdict IS NULL AND end_at >= ? ORDER BY id DESC LIMIT 1`).bind(now.toISOString())
       .first<{ hypothesis: string; metric: string | null; end_at: string }>().catch(() => null),
   ]);
@@ -75,7 +77,7 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
     confirmed_beliefs_top: beliefs.filter((b) => b.status === "confirmed" || b.status === "corrected").slice(0, 15).map((b) => `- ${b.statement}${correction(b.evidence)}`).join("\n"),
     open_inferences: beliefs.filter((b) => b.status === "unconfirmed" && b.confidence === "inferred").slice(0, 5).map((b) => `- I think: ${b.statement}`).join("\n"),
     top_playbook_rules: [...playbook.map((p) => `- ${p.category}: ${p.rule}${p.graduated ? " (graduated: automatic now, do not prompt for it)" : ""}`), skillLine].filter(Boolean).join("\n"),
-    active_experiment: [experiment ? `- ${experiment.hypothesis}${experiment.metric ? ` (measure: ${experiment.metric})` : ""}, until ${experiment.end_at.slice(0, 10)}` : "", plateauLine].filter(Boolean).join("\n"),
+    active_experiment: [experiment ? `- ${experiment.hypothesis}${experiment.metric ? ` (measure: ${experiment.metric})` : ""}, until ${experiment.end_at.slice(0, 10)}` : "", plateauLine, ritualLine].filter(Boolean).join("\n"),
     last_7_checkins_and_evening_reviews: [
       ...checkins.map((c) => `- ${c.date} morning: energy ${c.energy ?? "?"}/5, sleep ${c.sleep_hours ?? "?"} h, top three ${c.top_three ?? "[]"}`),
       ...evenings.map((e) => `- ${e.date} evening: win "${e.biggest_win ?? ""}", thorn "${e.thorn ?? ""}", tomorrow first "${e.tomorrow_first_step ?? ""}"`),

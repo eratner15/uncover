@@ -126,6 +126,15 @@ function homeScreen(d: api.HomeData): HTMLElement {
     skill.hidden = false;
   }).catch(() => undefined);
 
+  // "Is this still serving you?" (M5 item 3): every 4 weeks, until answered or "Not now".
+  const serving = h("button", { class: "btn card-btn serving-btn", hidden: true, style: "justify-content:flex-start;text-align:left", onclick: () => { location.hash = "#serving/home"; } },
+    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
+      h("span", { style: "font-weight:600" }, "Is this still serving you?"),
+      h("span", { class: "small muted" }, "Keep, change or drop each ritual. About 1 minute")));
+  void fetch("/api/rituals", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((k: { due: boolean } | null) => {
+    if (k?.due) serving.hidden = false;
+  }).catch(() => undefined);
+
   // Rest week (M5 item 2): chosen in the weekly review after a plateau. One quiet line; ending it early is one tap.
   const rest = h("div", { class: "row rest-line", hidden: true, style: "gap:8px;flex-wrap:wrap;align-items:center" });
   void fetch("/api/plateau/rest", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((k: { rest_until: string | null } | null) => {
@@ -152,8 +161,8 @@ function homeScreen(d: api.HomeData): HTMLElement {
     h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
       h("span", { style: "font-weight:600" }, "Launch your day"),
       h("span", { class: "small", style: "opacity:.8" }, "60 seconds: calendar, top three, first step")));
-  void fetch("/api/morning", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((m: { launched: boolean; hour: number } | null) => {
-    if (m && !m.launched && m.hour >= 4 && m.hour < 14) morning.hidden = false;
+  void fetch("/api/morning", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((m: { launched: boolean; hour: number; ritual_off?: boolean } | null) => {
+    if (m && !m.launched && !m.ritual_off && m.hour >= 4 && m.hour < 14) morning.hidden = false;
   }).catch(() => undefined);
 
   // Transition coach (M2 item 2): the next switch in the next 3 hours, or the one question after the last one.
@@ -240,6 +249,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
     switchSlot,
     lift, // a low-mood offer shows even while First Uncover is open
     ctx.firstUncoverOpen ? null : review,
+    serving, // due only after 4 weeks of use, so it shows even while First Uncover is open
     stepCard,
     snap,
     skill,

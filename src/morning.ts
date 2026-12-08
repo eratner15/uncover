@@ -4,6 +4,7 @@
 // Calendar: private iCal feed URLs in the Worker secret CALENDAR_ICS_URLS (one per line, Google and
 // Outlook). Read only. Events are fetched per request and never stored (MASTER_PROMPT.md rule:
 // calendar metadata for workload context only). The URLs are never logged or returned.
+import { ritualOff } from "./rituals";
 import type { Env } from "./env";
 import { encryptField, importKey } from "./crypto";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
@@ -125,6 +126,7 @@ export async function getMorning(env: Env, now: Date, get?: Fetcher) {
     timezone: tz,
     hour: Math.floor(local.minutes / 60),
     launched: row?.completion_seconds != null,
+    ritual_off: await ritualOff(env, "morning"),
     checkin: row ? { energy: row.energy, sleep: sleepKey(row.sleep_hours), mood_saved: !!row.mood_enc, top_three: saved } : null,
     suggested,
     focus,
