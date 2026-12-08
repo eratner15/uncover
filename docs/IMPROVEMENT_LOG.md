@@ -97,3 +97,18 @@ over-time guard). Screens: `docs/screens/focus-*.png`.
 ## Iteration 12 — Uncover build path (2026-12-06)
 - Change: Coach and Uncover are two spaces in one app. Uncover finds threads to merge and gives 3 paths with master prompts for Claude Code.
 - Tests: test/build.test.ts, scripts/build-check.mjs, audits cover #uncover, #merge, #paths.
+
+## Self-improvement run 2026-12-08 (first run, nightly)
+
+**Signals.** Preview D1 `uncover-preview`, read through the Cloudflare connector, 2026-12-02 to 2026-12-08.
+Daily-flow runs: 0 (0 morning check-ins, 0 evening reviews, 0 friction rows, 0 calm sessions, 0 switches; 1 focus
+session and 1 captured idea in total). Plateau: too new. Open feedback: 0. Active push subscriptions: 0. The preview
+D1 has migrations through 0027 only (the 2026-12-07 nightly work is not deployed yet).
+
+**Changes.** None.
+
+**Notes.**
+- No phone is subscribed to push, so the evening ping cannot reach Evan. Setup, not code (Needs Evan 6).
+- No daily-flow runs in 7 days. Not enough real use to change anything. The next run reads the signals again.
+
+**Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only (guard: `npm run guard`).

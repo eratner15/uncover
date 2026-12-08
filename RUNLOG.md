@@ -302,3 +302,16 @@ M5 item 1: Compounding Curve (`#curve`), never drops.
 **Deploy.** None: no Cloudflare credentials. Command at the top of Needs Evan.
 **Cost.** App API spend: $0 (model calls mocked in tests; local dev has no key). Build session: one Opus session, about 2 hours.
 **Needs Evan.** New: F (3 threat phrases pass the crisis word check; proposed one extra pattern, needs your yes because it changes the protocol). Deploy the preview. Still open: C (calendar links), D (mail), E (Notion), 3 (GITHUB_TOKEN).
+
+## 2026-12-08 (build/loop, nightly scheduled session, about 06:15 to 06:50 UTC)
+**Did.** Feedback (`app_feedback` on the preview D1 through the Cloudflare connector): 0 open notes. Finished M5 "Compounding" (items 2 to 6):
+2. Plateau detector: steady use and flat benefit for 3 weeks shows in the weekly review and the coach context; "Try the change", "Take a rest week" (no pings for 7 days, Home can end it) or "Keep going as is".
+3. "Is this still serving you?" (`#serving`): every 4 weeks, keep, change or drop each ritual; dropping turns it off in the app and is celebrated; dropped ones can come back.
+4. Monthly retro (`#retro`): this month against the three before it; what compounds, what leveled off, what to remove, one change; Opus `monthly_retro` or a plain read.
+5. Clinician summary as a text file download, and the optional ASRS v1.1 Part A screener (`#asrs`), encrypted, "Screener, not a diagnosis" everywhere.
+6. Self-improvement job: signals reader, planner (at most 2 changes with evidence and a metric), `npm run improve`, `npm run guard`, `docs/SELF_IMPROVEMENT.md`. First run on real data: no change (0 daily-flow runs in 7 days, 0 push subscriptions).
+Also: the coach context's `active_experiment` section is now filled (running experiment, plateau, ritual changes); before it was always "(none yet)".
+**Tests.** Vitest 572/572 (+39: plateau 9, rituals 7, retro 9, asrs 6, improve 8). Typecheck and check:gen clean. `OUT=docs/screens npm run gates` 36/36 pass (new steps plateau, serving, retro, asrs). Tap, contrast and a11y audits 0/0/0 with `#serving`, `#retro`, `#asrs`. Migrations 0032 to 0035 apply on local D1. Only the new screens are committed (plateau, serving, retro, asrs).
+**Deploy.** None: no Cloudflare credentials (the connector reads D1 only). The preview D1 is at migration 0027; command at the top of Needs Evan.
+**Cost.** App API spend: $0 (model calls mocked in tests; local dev has no key). Build session: one Opus session, about 35 minutes.
+**Needs Evan.** New: G (check the ASRS wording), H (no push subscription, so the evening ping cannot reach you), I (what to build after M5). Still open: deploy, F (3 threat phrases), C (calendar links), D (mail), E (Notion), 3 (GITHUB_TOKEN).

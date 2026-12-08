@@ -19,7 +19,9 @@
     "icons": "node --experimental-strip-types scripts/icons.ts",
     "vapid:secrets": "node --experimental-strip-types scripts/vapid.ts",
     "feedback": "node --experimental-strip-types scripts/feedback.ts",
-    "gates": "bash scripts/gates.sh"
+    "gates": "bash scripts/gates.sh",
+    "improve": "vite-node scripts/improve.ts --",
+    "guard": "node --experimental-strip-types scripts/improve-guard.ts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261203.1",
