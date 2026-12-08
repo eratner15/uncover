@@ -95,3 +95,14 @@ export function buildSummary(s: SummaryInput): SummarySection[] {
 
   return out;
 }
+
+/** The page as a plain text file (M5 item 5): same sections, the screener if one exists, and the note. */
+export function summaryText(s: { from: string; to: string; sections: SummarySection[]; note: string; complete: boolean; screener: string | null }): string {
+  const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const out = ["Patterns for a clinician", `${fmt(s.from)} to ${fmt(s.to)}`, ""];
+  for (const sec of s.sections) out.push(sec.title, ...sec.lines.map((l) => `- ${l}`), "");
+  if (s.screener) out.push("Screener", `- ${s.screener}`, "");
+  if (!s.complete) out.push("Some patterns are missing: the app had no encryption key, so it could not read the catch log, mood or feelings.", "");
+  out.push(s.note, "");
+  return out.join("\n");
+}

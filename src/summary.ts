@@ -9,7 +9,8 @@ import { localNow, validTimeZone } from "./push/schedule";
 import { shiftDay } from "./shared/activation";
 import { isCatchDay } from "./shared/snap";
 import { cleanTags } from "./shared/thought";
-import { buildSummary, isSummaryPeriod, SHORT_SLEEP_HOURS, SUMMARY_NOTE, type Counts, type SummaryInput } from "./shared/summary";
+import { buildSummary, isSummaryPeriod, SHORT_SLEEP_HOURS, SUMMARY_NOTE, summaryText, type Counts, type SummaryInput } from "./shared/summary";
+import { latestAsrs } from "./asrs";
 import { skillState } from "./skills";
 
 const json = (data: unknown, status = 200): Response =>
@@ -111,11 +112,21 @@ export async function gatherSummary(env: Env, now: Date, days: number): Promise<
 }
 
 export async function handleSummary(request: Request, env: Env, url: URL, deps: { now?: () => Date } = {}): Promise<Response | null> {
-  if (!/^\/api\/summary\/?$/.test(url.pathname)) return null;
+  const m = /^\/api\/summary(\/export)?\/?$/.exec(url.pathname);
+  if (!m) return null;
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
   const q = url.searchParams.get("days") ?? "30";
   if (!isSummaryPeriod(q)) return json({ error: "bad_request", reason: "days must be 30 or 90" }, 400);
   const days = Number(q);
-  const g = await gatherSummary(env, (deps.now ?? (() => new Date()))(), days);
-  return json({ from: g.from, to: g.to, days, sections: buildSummary(g.input), note: SUMMARY_NOTE, complete: g.complete });
+  const [g, asrs] = await Promise.all([gatherSummary(env, (deps.now ?? (() => new Date()))(), days), latestAsrs(env)]);
+  const page = { from: g.from, to: g.to, days, sections: buildSummary(g.input), note: SUMMARY_NOTE, complete: g.complete, screener: asrs?.line ?? null };
+  if (!m[1]) return json(page);
+  // M5 item 5: the same page as a plain text file he downloads. Nothing is sent anywhere.
+  return new Response(summaryText(page), {
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      "content-disposition": `attachment; filename="uncover-clinician-summary-${g.to}.txt"`,
+      "cache-control": "no-store",
+    },
+  });
 }

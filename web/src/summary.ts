@@ -4,7 +4,7 @@
 import { h } from "./dom";
 
 export interface SummaryHost { show: (el: HTMLElement) => void; feedback: () => HTMLElement }
-type Summary = { from: string; to: string; days: number; sections: Array<{ title: string; lines: string[] }>; note: string; complete: boolean };
+type Summary = { from: string; to: string; days: number; sections: Array<{ title: string; lines: string[] }>; note: string; complete: boolean; screener?: string | null };
 
 const leave = () => { location.hash = ""; };
 const PRINT_CSS = `@media print {
@@ -32,6 +32,11 @@ async function load(host: SummaryHost, days: number): Promise<void> {
       ...r.sections.map((s) => h("section", { class: "card", style: "padding:14px;display:flex;flex-direction:column;gap:6px" },
         h("h2", { style: "font-size:17px;font-weight:600;margin:0" }, s.title),
         h("ul", { style: "margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px" }, ...s.lines.map((l) => h("li", {}, l))))),
+      r.screener
+        ? h("section", { class: "card", style: "padding:14px;display:flex;flex-direction:column;gap:6px" },
+            h("h2", { style: "font-size:17px;font-weight:600;margin:0" }, "Screener"),
+            h("ul", { style: "margin:0;padding-left:18px" }, h("li", {}, r.screener)))
+        : h("button", { class: "btn text small no-print", style: "align-self:flex-start;text-align:left", onclick: () => { location.hash = "#asrs/summary"; } }, "Optional: take the 6-question ADHD screener"),
       r.complete ? null : h("p", { class: "small", style: "color:var(--amber)" }, "Some patterns are missing: the app has no encryption key yet, so it cannot read the catch log, mood or feelings."),
       h("p", { class: "small muted" }, r.note),
     ];
@@ -48,6 +53,7 @@ async function load(host: SummaryHost, days: number): Promise<void> {
       period,
       ...body,
       h("button", { class: "btn primary no-print", onclick: () => window.print() }, "Print or save as PDF"),
+      h("a", { class: "btn no-print", href: `/api/summary/export?days=${days}`, download: "", style: "display:flex;align-items:center;justify-content:center;text-decoration:none" }, "Download as a text file"),
       h("button", { class: "btn no-print", onclick: leave }, "Back to Home"))));
 }
 
