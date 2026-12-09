@@ -112,3 +112,21 @@ D1 has migrations through 0027 only (the 2026-12-07 nightly work is not deployed
 - No daily-flow runs in 7 days. Not enough real use to change anything. The next run reads the signals again.
 
 **Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only (guard: `npm run guard`).
+
+## Self-improvement run 2026-12-09 (nightly)
+
+**Signals.** Preview D1 `uncover-preview`, read through the Cloudflare connector, 2026-12-03 to 2026-12-09.
+Daily-flow runs: 0 (0 morning check-ins, 0 evening reviews, 0 friction rows in 14 days, 0 calm sessions, 0 switches;
+1 focus session). Plateau: too new. Open feedback: 0. Active push subscriptions: 0. Evening ping setting: on. The
+preview D1 is still at migration 0027 (the 2026-12-07 and 2026-12-08 work is not deployed).
+
+**Changes.** None (planner: not enough real use).
+
+**Notes.**
+- Same as 2026-12-08: no phone is subscribed to push, so the evening ping cannot reach Evan (Needs Evan H).
+- Found and fixed a test time bomb (not a product change): `test/rituals.test.ts` failed from 2026-12-09 on. The
+  "Is this still serving you?" check stored its time from the database clock, not the `now` the code was given.
+  The check now stores `now`. New `npm run test:clock` runs the tests with the clock 20, 45 and 120 days ahead
+  (libfaketime) to find more of these; it found no others.
+
+**Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only (guard: `npm run guard`).

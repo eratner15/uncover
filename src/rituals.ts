@@ -121,10 +121,12 @@ export async function applyRitualAnswers(env: Env, body: Record<string, unknown>
   if (!Object.keys(clean).length && !backs.length) throw new RitualError("answer at least one ritual");
   // Dropping the evening review also turns its ping off, so a "keep" on the ping in the same check does nothing.
   const stmts: D1PreparedStatement[] = [];
+  // The check time comes from the caller's clock, not the database clock, so "next check in 4 weeks" follows `now`.
+  const at = now.toISOString();
   for (const [k, v] of Object.entries(clean) as Array<[RitualKey, Verdict]>) {
-    stmts.push(env.DB.prepare(`INSERT INTO ritual_checks (ritual, verdict) VALUES (?, ?)`).bind(k, v), ...effects(env, k, v, now));
+    stmts.push(env.DB.prepare(`INSERT INTO ritual_checks (ritual, verdict, created_at, updated_at) VALUES (?, ?, ?, ?)`).bind(k, v, at, at), ...effects(env, k, v, now));
   }
-  for (const k of backs) stmts.push(env.DB.prepare(`INSERT INTO ritual_checks (ritual, verdict) VALUES (?, 'back')`).bind(k), ...effects(env, k, "back", now));
+  for (const k of backs) stmts.push(env.DB.prepare(`INSERT INTO ritual_checks (ritual, verdict, created_at, updated_at) VALUES (?, 'back', ?, ?)`).bind(k, at, at), ...effects(env, k, "back", now));
   stmts.push(setting(env, "serving_snooze_until", null));
   await env.DB.batch(stmts);
   const backLine = backs.length ? ` Back on: ${backs.map((k) => ritualOf(k).label).join(", ")}.` : "";

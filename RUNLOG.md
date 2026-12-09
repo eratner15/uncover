@@ -315,3 +315,11 @@ Also: the coach context's `active_experiment` section is now filled (running exp
 **Deploy.** None: no Cloudflare credentials (the connector reads D1 only). The preview D1 is at migration 0027; command at the top of Needs Evan.
 **Cost.** App API spend: $0 (model calls mocked in tests; local dev has no key). Build session: one Opus session, about 35 minutes.
 **Needs Evan.** New: G (check the ASRS wording), H (no push subscription, so the evening ping cannot reach you), I (what to build after M5). Still open: deploy, F (3 threat phrases), C (calendar links), D (mail), E (Notion), 3 (GITHUB_TOKEN).
+
+## 2026-12-09 (build/loop, nightly scheduled session, about 06:15 to 06:50 UTC)
+**Did.** Feedback (`app_feedback` on the preview D1 through the Cloudflare connector): 0 open notes. No M6 exists (Needs Evan I has no answer), so this run did only the self-improvement job (docs/SELF_IMPROVEMENT.md). Signals for 2026-12-03 to 2026-12-09: 0 daily-flow runs, 0 push subscriptions, preview D1 still at migration 0027. Planner: no change. Logged in `docs/IMPROVEMENT_LOG.md`.
+**Fixed.** `test/rituals.test.ts` failed on a clean checkout from today on: `ritual_checks` rows took their time from the database clock, not the `now` passed in, so "next check in 4 weeks" moved with the real date. `src/rituals.ts` now binds `created_at` from `now` (same result in production). Added `npm run test:clock` (`scripts/clock-check.sh`): the tests with the clock 20, 45 and 120 days ahead; the old code fails it, the fix passes, no other time bombs found.
+**Tests.** Vitest 572/572 (also at +20, +45, +120 days). Typecheck, check:gen and `npm run guard` clean. `npm run gates` 36/36 pass (screens to a temp folder; none committed).
+**Deploy.** None: no Cloudflare credentials. The deploy command at the top of Needs Evan still applies.
+**Cost.** App API spend: $0. Build session: one Opus session, about 35 minutes.
+**Needs Evan.** New: J (December retro file, no action now). Still open: I (what to build after M5; the nightly runs are idle until you answer), deploy, H (push subscription), G (ASRS wording), F (3 threat phrases), C (calendar links), D (mail), E (Notion), 3 (GITHUB_TOKEN).
