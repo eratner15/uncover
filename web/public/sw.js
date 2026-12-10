@@ -4,10 +4,10 @@
 importScripts("/sw-outbox.js");
 
 // Bump on every release that changes the shell files, so old caches are removed.
-var VERSION = "uncover-v1";
+var VERSION = "uncover-v2";
 var SHELL_CACHE = VERSION + "-shell";
 var ASSET_CACHE = VERSION + "-assets";
-var SHELL = ["/", "/offline", "/manifest.webmanifest", "/app.css", "/js/app.js", "/js/pwa.js", "/sw-outbox.js", "/icons/icon-192.png", "/apple-touch-icon.png"];
+var SHELL = ["/", "/offline", "/manifest.webmanifest", "/app.css", "/js/app.js", "/js/pwa.js", "/sw-outbox.js", "/icons/icon-192.png", "/apple-touch-icon.png", "/breathe", "/js/breathe.js"];
 var EVENING_URL = "/evening?mic=1";
 var NAV_TIMEOUT_MS = 4000;
 
