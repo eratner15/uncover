@@ -30,6 +30,8 @@ const shot = async (name) => {
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
 const btn = (name) => page.getByRole("button", { name, exact: true }).first();
+// Buttons inside the calm overlay only (the screen behind it can have its own Start or Done).
+const calmBtn = (name) => page.locator(".uc-calm").getByRole("button", { name, exact: true }).first();
 const waitLogs = async (n) => { for (let i = 0; i < 40 && logs.length < n; i++) await page.waitForTimeout(100); };
 
 await page.clock.install();
@@ -41,10 +43,10 @@ await btn("Settle first: 3 minute meditation").click();
 await page.getByText("Three minutes to let your body slow down. Nothing to fix. Only notice.").waitFor();
 check("lift: settle opens with no chips", await page.locator(".uc-calm__chips").count() === 0);
 await shot("lift-settle");
-await btn("Okay").click();
+await calmBtn("Okay").click();
 await page.clock.runFor(181_000);
 await page.getByText("Finished.").waitFor();
-await btn("Good").click();
+await calmBtn("Good").click();
 await waitLogs(1);
 check("lift: settle logged with trigger low_mood and both moods", logs[0]?.protocol === "meditation" && logs[0]?.variant === "settle_3" && logs[0]?.trigger === "low_mood" && logs[0]?.mood_before === 3 && logs[0]?.mood_after === 4, JSON.stringify(logs[0]));
 check("lift: the offer is still open after the settle", await page.getByRole("heading", { name: "One small thing." }).isVisible());
@@ -62,6 +64,7 @@ check("lift: the offer is still open after the settle", await page.getByRole("he
   // A review may already exist today (other checks); its screen offers the same wind-down.
   await ev.getByRole("textbox").or(evBtn("Wind down: 5-minute settle")).first().waitFor();
   if (await ev.getByRole("textbox").count()) {
+    await ev.waitForTimeout(800); // the evening screen ignores taps for a short settle time after it changes (ghost-tap guard)
     const skipRes = ev.waitForResponse((r) => r.url().includes("/api/evening/skip")).catch(() => null);
     await evBtn("Rough day, skip").click();
     const sr = await skipRes;
@@ -105,10 +108,10 @@ if (hard && easy) {
   await shot("focus-offer");
   await btn("90 s reset first").click();
   await page.getByText("A short reset before you go back in. Follow the circle and the words.").waitFor();
-  await btn("Start").click();
+  await calmBtn("Start").click();
   await page.clock.runFor(91_000);
   await page.getByText("Finished.").waitFor();
-  await btn("Skip").click();
+  await calmBtn("Skip").click();
   await waitLogs(3);
   check("focus: reset logged with trigger hard_thread", logs[2]?.variant === "reset_90" && logs[2]?.trigger === "hard_thread", JSON.stringify(logs[2]));
   check("focus: back on the start screen after the reset", await page.getByRole("heading", { name: hard.name }).isVisible());

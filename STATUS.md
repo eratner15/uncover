@@ -13,14 +13,25 @@ Previous: M6 (the gaps from the uploaded master prompt v1) is done and deployed 
 
 **Read BUILD_LOOP.md next. It sets the milestones (M1 to M5) and the loop rules.**
 
-## Current milestone: M8 "Travel day mode" (nightly 2026-12-10; MASTER_PROMPT.md section 10.3 and 9.2.2; Needs Evan I option (c))
-Technical decision: option (b) push inline reply cannot be built for the iPhone (see Needs Evan K), so the run takes (c). Calendar links are not connected yet (Needs Evan C), so a manual "Travel today" switch comes first and calendar detection works as soon as the feeds exist.
-- [ ] 1. Travel day: detect a flight in today's calendar events (title or location patterns; titles never stored) or a manual "Travel today" on Home. `travel_days` table (date, source, departure time, stages done). Home shows a travel card.
-- [ ] 2. `#travel` stage checklist: Home, Car, Security, Gate, Board, Arrive, Hotel. One line per stage, one-pocket rule reminders, leave-by for the airport, box breath offer at the gate (trigger `travel`, section 9.2.2).
-- [ ] 3. Lower the daily task target on a travel day: Home top three shows one item; the morning launch pre-fills one.
-- [ ] 4. M8 gates: `scripts/travel-check.mjs`, `#travel` in the audits, `npm run gates` green.
+## Current milestone: M9 "First Uncover: the chapters not built" (nightly 2026-12-10; MASTER_PROMPT.md section 7.3 chapters 5 and 6; Needs Evan I option (d))
+Technical decision: Evan finished First Uncover on 2026-12-05, so these chapters open as their own screens from the Uncover home, not inside the onboarding flow. Chapter 2 (Connect the sources) already exists as Settings > Connections (M3 item 7); it is not rebuilt.
+- [ ] 1. Chapter 6 "What success looks like" (`#northstar`): four voice or text prompts (LCS, Cafecito, joy and revenue in 12 months; "What would you want to stop feeling?"), Opus (`onboarding_interviewer`, coach rules first) or a plain draft turns them into 3 to 5 north star statements, Evan edits and saves. Saved as confirmed, stated `self` beliefs (group "North star"), so the coach context reads them first. His raw answers are never stored. Crisis words stop.
+- [ ] 2. Chapter 5 cards (`#brain`): transition cards (multi-select), behavior cards 1 to 5 (time blindness, hyperfocus, working memory leaks, task paralysis, novelty chase, emotional surge, "just one more thing"), tools sweep to `tools_registry`, link to the ASRS screener.
+- [ ] 3. Chapter 5 Day Ring (typical weekday and travel day arcs) and energy curve (one finger).
+- [ ] 4. M9 gates.
 
-In progress: M8 item 1 (nightly 2026-12-10).
+In progress: M9 item 1 (nightly 2026-12-10).
+
+## Milestone M8 "Travel day mode" (nightly 2026-12-10; MASTER_PROMPT.md section 10.3 and 9.2.2; Needs Evan I option (c))
+Technical decision: option (b) push inline reply cannot be built for the iPhone (see Needs Evan K), so the run takes (c). Calendar links are not connected yet (Needs Evan C), so a manual "Travel today" switch comes first and calendar detection works as soon as the feeds exist.
+- [x] 1. Travel day detection and switch (nightly 2026-12-10). `GET /api/travel` reads today's calendar while no decision exists for the date: a flight (`looksLikeFlight`: an airline flight number such as "AA 1234" or "B6 55", an airport pair such as "MIA-LGA" or "MIA to LGA", "flight", "fly to", "boarding", or an airport location with a trip title; never all-day events or airport errands such as "Pick up Ana at the airport") turns the day on with its departure time. Titles are never stored or returned. Home: "Travel today?" next to "Plan my next switch" opens `#travel`: optional flight time, drive to the airport (15, 30, 45, 60 min), "Start travel day" or "Not a travel day" (sticks for the date, also against the calendar). When on, Home shows a "Travel day" card (next stage and the leave-by line) and hides the door. Migration 0039 (`travel_days`: date, source, departure, drive minutes, stages, on or off). `src/shared/travel.ts`, `src/travel.ts`, `web/src/travel.ts`.
+- [x] 2. Stage checklist (nightly 2026-12-10). Leave-by: at the airport 90 min before departure (`AIRPORT_BUFFER_MINUTES`), then the section 10.3 formula with the airport as the event (drive x 1.5 + 15), rounded down to the minute: "Leave by 11:12 AM. Be at the airport by 12:35 PM. Flight at 2:05 PM." No flight time: one field to add it. Stages Leave home, Car, Security, Gate, Board, Arrive, Hotel; the current one shows its line and "One-pocket check" (home, car, security, board, arrive); tap to tick or untick. Under the Gate stage: "Box breath at the gate (2 min)" (section 9.2.2, trigger `travel`). All done: "You made it. That was a hard day for routines. Rest counts today." "End travel day" any time; a finished trip turned on again starts fresh (same-day return).
+- [x] 3. Lower daily target (nightly 2026-12-10). On a travel day `GET /api/home` returns one item ("Today's one thing"; `top_three.travel`), the saved list keeps all three; the morning launch pre-fills one. Toast on that one: "Done. On a travel day, that is enough." Tests `test/travel.test.ts` (11).
+- [x] 4. M8 gates (nightly 2026-12-10). Browser `scripts/travel-check.mjs` (gate step `travel`, 60 s limit; turn on and reach the gate in 3 s); `#travel` in the tap, contrast and a11y audits. `npm run gates` 40/40 pass. Screens `docs/screens/travel-*.png`.
+
+**M8 done (nightly 2026-12-10).** Not deployed (no credentials); migrations 0038 and 0039 wait. Calendar detection runs live only after Needs Evan C.
+
+
 
 ## Milestone M7 "Calm layer v2" (nightly 2026-12-10; MASTER_PROMPT.md section 9; Needs Evan I option (a), the session's own suggested order)
 Technical decision: M6 was done with no new answer to Needs Evan I, so the nightly run takes the order it proposed there: (a) Calm layer v2, then (b) push inline reply. Section 9.1 and 9.2 parts not built in v1.
