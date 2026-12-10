@@ -6,7 +6,8 @@ export interface HomeData {
   date: string;
   one_thing: { thread_id: number; name: string; next_step: string | null; why?: string | null } | null;
   now_state?: { energy: "low" | "medium" | "high" | null; minutes: number | null } | null;
-  top_three: { items: TopItem[]; saved: boolean };
+  top_three: { items: TopItem[]; saved: boolean; travel?: boolean };
+  travel?: boolean;
   outcomes: { on_time_exits: number; threads_closed: number; wins: number; first_steps: number; line: string | null };
   ideas_cooling: number;
   focus_seconds: number;

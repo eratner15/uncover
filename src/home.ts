@@ -19,6 +19,8 @@ import {
   isEnergy, isMinutes, pickOneThing, type NowState,
 } from "./shared/home";
 import type { Env } from "./env";
+import { travelOn } from "./travel";
+import { TRAVEL_TOP_TARGET } from "./shared/travel";
 
 const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), {
@@ -104,6 +106,8 @@ export async function getHome(env: Env, now: Date): Promise<Record<string, unkno
   const now_state = await nowState(env, date);
   const { thread: first, why } = pickOneThing(active, now_state);
   const counts = await outcomes(env, now);
+  const travel = await travelOn(env, date);
+  const tops = await topThree(env, date, active);
   const cooling = await env.DB.prepare(`SELECT COUNT(*) n FROM idea_inbox WHERE outcome IS NULL AND cooling_until > ?`)
     .bind(now.toISOString())
     .first<{ n: number }>();
@@ -111,7 +115,9 @@ export async function getHome(env: Env, now: Date): Promise<Record<string, unkno
     date,
     one_thing: first ? { thread_id: first.id, name: first.name, next_step: first.next_step, why } : null,
     now_state,
-    top_three: await topThree(env, date, active),
+    // M8 (section 10.3): a travel day lowers the target to one thing. The saved list keeps all three.
+    top_three: travel ? { ...tops, items: tops.items.slice(0, TRAVEL_TOP_TARGET), travel: true } : tops,
+    travel,
     outcomes: { ...counts, line: outcomeLine(counts) },
     ideas_cooling: cooling?.n ?? 0,
     focus_seconds: FOCUS_SECONDS,

@@ -6,6 +6,8 @@
 // calendar metadata for workload context only). The URLs are never logged or returned.
 import { ritualOff } from "./rituals";
 import type { Env } from "./env";
+import { travelOn } from "./travel";
+import { TRAVEL_TOP_TARGET } from "./shared/travel";
 import { encryptField, importKey } from "./crypto";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { localNow, validTimeZone } from "./push/schedule";
@@ -119,7 +121,10 @@ export async function getMorning(env: Env, now: Date, get?: Fetcher) {
   const fmt = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
   const longest = free.reduce<(typeof free)[number] | null>((b, x) => (!b || x.minutes > b.minutes ? x : b), null);
   const saved = row?.top_three ? (JSON.parse(row.top_three) as string[]) : [];
-  const suggested = prefillTopThree(yesterday?.tomorrow_first_step ?? null, focus);
+  // M8 (section 10.3): on a travel day the morning pre-fills one thing, not three.
+  const travel = await travelOn(env, day);
+  const prefill = prefillTopThree(yesterday?.tomorrow_first_step ?? null, focus);
+  const suggested = travel ? prefill.slice(0, TRAVEL_TOP_TARGET) : prefill;
   const top = saved.length ? saved : suggested;
   return {
     date: day,
@@ -127,6 +132,7 @@ export async function getMorning(env: Env, now: Date, get?: Fetcher) {
     hour: Math.floor(local.minutes / 60),
     launched: row?.completion_seconds != null,
     ritual_off: await ritualOff(env, "morning"),
+    travel,
     checkin: row ? { energy: row.energy, sleep: sleepKey(row.sleep_hours), mood_saved: !!row.mood_enc, top_three: saved } : null,
     suggested,
     focus,

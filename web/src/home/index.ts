@@ -133,7 +133,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
 
   const tops = d.top_three.items.length
     ? h("div", { class: "tops" },
-        h("span", { class: "kicker" }, "Top three"),
+        h("span", { class: "kicker" }, d.top_three.travel ? "Today's one thing" : "Top three"),
         d.top_three.items.map((t, i) => topButton(t, i)))
     : null;
 
@@ -233,6 +233,30 @@ function homeScreen(d: api.HomeData): HTMLElement {
     }
   }).catch(() => undefined);
 
+  // Travel day (M8, section 10.3): a flight in today's calendar or "Travel today?" turns it on. One stage at a
+  // time, and one thing today, not three. /api/travel also runs the calendar flight check.
+  const travelSlot = h("div", { hidden: true });
+  const travelDoor = h("button", { class: "btn text small", style: "align-self:center", onclick: () => { location.hash = "#travel/home"; } }, "Travel today?");
+  void fetch("/api/travel", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((t: {
+    on: boolean; line: string | null; next: { title: string; line: string } | null; top_target: number;
+  } | null) => {
+    if (!t?.on) return;
+    travelDoor.remove();
+    travelSlot.replaceChildren(h("button", { class: "btn card-btn travel-btn", style: "justify-content:flex-start;text-align:left;border-color:var(--amber)", onclick: () => { location.hash = "#travel/home"; } },
+      h("span", { style: "display:flex;flex-direction:column;gap:2px;min-width:0" },
+        h("span", { class: "kicker amber" }, "Travel day"),
+        h("span", { style: "font-weight:600" }, t.next ? `Next: ${t.next.title}` : "Landed. Rest counts today."),
+        t.line ? h("span", { style: "color:var(--amber)" }, t.line) : null,
+        h("span", { class: "small muted" }, "One thing today is enough."))));
+    travelSlot.hidden = false;
+    // The first Home load of the day may come before the calendar check turned travel on: trim here too.
+    if (tops && !d.top_three.travel) {
+      tops.querySelectorAll(".top3").forEach((b, i) => { if (i >= t.top_target) b.remove(); });
+      const k = tops.querySelector(".kicker");
+      if (k) k.textContent = "Today's one thing";
+    }
+  }).catch(() => undefined);
+
   // Weekly review (M2 item 3): Friday to Monday, until this week is closed.
   const review = h("button", { class: "btn card-btn review-btn", hidden: true, style: "justify-content:flex-start;text-align:left", onclick: () => { location.hash = "#review"; } },
     h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
@@ -287,6 +311,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
     fixesSlot,
     ctx.firstUncoverOpen ? h("button", { class: "btn primary", onclick: ctx.resume }, "Continue First Uncover") : null,
     ctx.firstUncoverOpen ? null : morning,
+    travelSlot,
     switchSlot,
     lift, // a low-mood offer shows even while First Uncover is open
     ctx.firstUncoverOpen ? null : review,
@@ -303,7 +328,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
     tops,
     captureSlot,
     links,
-    planSwitch,
+    h("div", { class: "row", style: "justify-content:center;gap:8px;flex-wrap:wrap" }, planSwitch, travelDoor),
     uncover,
     foot);
 }
@@ -320,7 +345,9 @@ function topButton(t: api.TopItem, i: number): HTMLElement {
     tick();
     try {
       const r = await api.setTop(i, done, t.text);
-      if (r.items.length && r.items.every((x) => x.done) && done) toast("All three done. Go live your day.");
+      const travelDay = !!document.querySelector(".travel-btn"); // M8: one thing is the whole target today
+      if (travelDay && done && i === 0) toast("Done. On a travel day, that is enough.");
+      else if (r.items.length && r.items.every((x) => x.done) && done) toast("All three done. Go live your day.");
     } catch (e) {
       done = !done;
       b.setAttribute("aria-pressed", String(done));

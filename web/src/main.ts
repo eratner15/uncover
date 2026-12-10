@@ -20,6 +20,7 @@ import { renderFacts } from "./facts";
 import { renderThought } from "./thought";
 import { renderRsd } from "./rsd";
 import { renderLift } from "./lift";
+import { renderTravel } from "./travel";
 import { renderSummary } from "./summary";
 import { renderCurve } from "./curve";
 import { renderServing } from "./serving";
@@ -204,6 +205,7 @@ const factsHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbac
 const thoughtHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "thought", context: {} })) };
 const rsdHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "rsd", context: {} })) };
 const liftHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "lift", context: {} })) };
+const travelHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "travel", context: {} })) };
 const summaryHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "summary", context: {} })) };
 const asrsHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "asrs", context: {} })) };
 const retroHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "retro", context: {} })) };
@@ -224,6 +226,7 @@ window.addEventListener("hashchange", () => {
   if (renderThought(thoughtHost)) return;
   if (renderRsd(rsdHost)) return;
   if (renderLift(liftHost)) return;
+  if (renderTravel(travelHost)) return;
   if (renderSummary(summaryHost)) return;
   if (renderCurve(curveHost)) return;
   if (renderServing(servingHost)) return;
@@ -260,6 +263,7 @@ async function boot(): Promise<void> {
     if (renderThought(thoughtHost)) return;
     if (renderRsd(rsdHost)) return;
     if (renderLift(liftHost)) return;
+    if (renderTravel(travelHost)) return;
     if (renderSummary(summaryHost)) return;
     if (renderCurve(curveHost)) return;
     if (renderServing(servingHost)) return;
