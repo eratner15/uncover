@@ -42,7 +42,7 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
   const [threads, beliefs, playbook, checkins, evenings, notebook, session, cal] = await Promise.all([
     q<T>(`SELECT id, name, domain, status, focus_slot, rank_position, next_step, stall_reason, why_it_matters, definition_of_done FROM threads
           WHERE domain != 'Self' AND status NOT IN ('done','killed') ORDER BY focus_slot IS NULL, focus_slot, rank_position IS NULL, rank_position, id LIMIT 40`),
-    q<{ statement: string; confidence: string; status: string; evidence: string }>(`SELECT statement, confidence, status, evidence FROM beliefs WHERE status != 'rejected' ORDER BY (status IN ('confirmed','corrected')) DESC, value_score DESC LIMIT 30`),
+    q<{ statement: string; confidence: string; status: string; evidence: string; group_label: string | null }>(`SELECT statement, confidence, status, evidence, group_label FROM beliefs WHERE status != 'rejected' ORDER BY (status IN ('confirmed','corrected')) DESC, value_score DESC LIMIT 30`),
     q<{ category: string; rule: string; graduated: number }>(`SELECT category, rule, graduated FROM playbook WHERE dropped_at IS NULL ORDER BY graduated, evidence_count DESC LIMIT 8`),
     q<{ date: string; energy: number | null; sleep_hours: number | null; top_three: string | null }>(`SELECT date, energy, sleep_hours, top_three FROM checkins WHERE type = 'morning' ORDER BY date DESC LIMIT 7`),
     q<{ date: string; rose: string | null; thorn: string | null; bud: string | null; biggest_win: string | null; tomorrow_first_step: string | null }>(`SELECT date, rose, thorn, bud, biggest_win, tomorrow_first_step FROM evening_reviews WHERE skipped = 0 ORDER BY date DESC LIMIT 7`),
@@ -74,7 +74,7 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
       .filter(Boolean).join("\n"),
     active_threads: active.slice(0, 15).map(line).join("\n"),
     stalled_threads: threads.filter((t) => t.status === "stalled").slice(0, 10).map(line).join("\n"),
-    confirmed_beliefs_top: beliefs.filter((b) => b.status === "confirmed" || b.status === "corrected").slice(0, 15).map((b) => `- ${b.statement}${correction(b.evidence)}`).join("\n"),
+    confirmed_beliefs_top: beliefs.filter((b) => b.status === "confirmed" || b.status === "corrected").slice(0, 15).map((b) => `- ${b.group_label === "North star" ? "North star: " : ""}${b.statement}${correction(b.evidence)}`).join("\n"),
     open_inferences: beliefs.filter((b) => b.status === "unconfirmed" && b.confidence === "inferred").slice(0, 5).map((b) => `- I think: ${b.statement}`).join("\n"),
     top_playbook_rules: [...playbook.map((p) => `- ${p.category}: ${p.rule}${p.graduated ? " (graduated: automatic now, do not prompt for it)" : ""}`), skillLine].filter(Boolean).join("\n"),
     active_experiment: [experiment ? `- ${experiment.hypothesis}${experiment.metric ? ` (measure: ${experiment.metric})` : ""}, until ${experiment.end_at.slice(0, 10)}` : "", plateauLine, ritualLine].filter(Boolean).join("\n"),

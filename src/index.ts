@@ -26,6 +26,7 @@ import { handleThought } from "./thought";
 import { handleRsd } from "./rsd";
 import { handleActivation } from "./activation";
 import { handleTravel } from "./travel";
+import { handleNorthStar } from "./northstar";
 import { handleSkill } from "./skills";
 import { handleSummary } from "./summary";
 import { handleCurve } from "./curve";
@@ -125,6 +126,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (activation) return activation;
   const travel = await handleTravel(request, env, url);
   if (travel) return travel;
+  const north = await handleNorthStar(request, env, url);
+  if (north) return north;
   const skill = await handleSkill(request, env, url);
   if (skill) return skill;
   const summary = await handleSummary(request, env, url);
