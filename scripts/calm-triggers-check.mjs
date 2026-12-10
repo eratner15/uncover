@@ -52,7 +52,9 @@ check("lift: the offer is still open after the settle", await page.getByRole("he
 // ---- 9.2.5 evening: the guided wind-down after the review. Own page on the real clock (the review's
 // save and screen change do not run under the fake clock).
 {
-  const ev = await ctx.newPage();
+  // Own context: the fake clock belongs to the whole context of `page`.
+  const evCtx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: Number(process.env.SCALE ?? 1), timezoneId: "America/New_York", reducedMotion: "reduce", serviceWorkers: "block" });
+  const ev = await evCtx.newPage();
   ev.on("pageerror", (e) => errors.push(String(e)));
   ev.on("request", (r) => { if (r.method() === "POST" && r.url().endsWith("/api/calm/sessions")) logs.push(JSON.parse(r.postData() ?? "{}")); });
   const evBtn = (name) => ev.getByRole("button", { name, exact: true }).first();
@@ -60,8 +62,16 @@ check("lift: the offer is still open after the settle", await page.getByRole("he
   // A review may already exist today (other checks); its screen offers the same wind-down.
   await ev.getByRole("textbox").or(evBtn("Wind down: 5-minute settle")).first().waitFor();
   if (await ev.getByRole("textbox").count()) {
+    const skipRes = ev.waitForResponse((r) => r.url().includes("/api/evening/skip")).catch(() => null);
     await evBtn("Rough day, skip").click();
-    await ev.getByText("Rough day noted.", { exact: false }).waitFor();
+    const sr = await skipRes;
+    const ok = await ev.getByText("Rough day noted.", { exact: false }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+    if (!ok) {
+      // Seen once in a full gates run, never alone: print what the server said, then reload. The saved skip
+      // shows the "already" screen, which offers the same wind-down. scripts/evening-screens.mjs owns the skip flow.
+      console.log("DIAG skip", sr?.status(), await sr?.text().catch(() => ""), "|", (await ev.locator("body").innerText()).replace(/\s+/g, " "));
+      await ev.reload();
+    }
   }
   await evBtn("Wind down: 5-minute settle").click();
   await ev.getByText("Five minutes to close the day. The day is done. You can put it down.").waitFor();
@@ -76,7 +86,7 @@ check("lift: the offer is still open after the settle", await page.getByRole("he
   await evBtn("Skip").click();
   await waitLogs(2);
   check("evening: logged as wind_down_5 with trigger evening", logs[1]?.variant === "wind_down_5" && logs[1]?.trigger === "evening" && logs[1]?.duration_seconds >= 1, JSON.stringify(logs[1]));
-  await ev.close();
+  await evCtx.close();
 }
 
 // ---- 9.2.6 hard thread: the 90 s reset before a focus block.

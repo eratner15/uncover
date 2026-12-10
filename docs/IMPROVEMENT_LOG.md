@@ -130,3 +130,18 @@ preview D1 is still at migration 0027 (the 2026-12-07 and 2026-12-08 work is not
   (libfaketime) to find more of these; it found no others.
 
 **Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only (guard: `npm run guard`).
+
+## Self-improvement run 2026-12-10 (nightly)
+
+**Signals.** Preview D1 `uncover-preview`, read through the Cloudflare connector, 2026-12-04 to 2026-12-10.
+Daily-flow runs: 0 (0 morning check-ins, 0 evening reviews, 0 friction rows in 14 days, 0 calm sessions, 0 switches).
+Open feedback: 0. Active push subscriptions: 0. Evening ping setting: on. The preview D1 is at migration 0037
+(M6 deployed; M7 migration 0038 is not deployed yet).
+
+**Changes.** None (planner: fewer than 5 daily-flow runs in 7 days).
+
+**Notes.**
+- Third run in a row with no real use. The build continues with M7 (Calm layer v2); there is nothing to tune yet.
+- Same as before: no phone is subscribed to push, so the evening ping cannot reach Evan (Needs Evan H).
+
+**Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only (guard: `npm run guard`).
