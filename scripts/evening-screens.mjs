@@ -99,6 +99,8 @@ await page.getByRole("radio", { name: /^Cafecito/ }).click();
 await page.waitForTimeout(300);
 await shot("wins-cafecito");
 
+// M6 item 5: one thread touched today, so the card asks for one line about it.
+sql(`UPDATE threads SET last_activity_at = '${new Date().toISOString()}' WHERE id = (SELECT id FROM threads WHERE domain != 'Self' ORDER BY id LIMIT 1)`);
 // ---- Already done tonight, then the text path (no voice in local dev) ----
 await page.goto(BASE + "/evening");
 await page.getByRole("heading", { name: "Tonight's review is done." }).waitFor();
@@ -122,6 +124,10 @@ check("catch tap toggles off", (await radio("Snapped").getAttribute("aria-checke
 await radio("Caught it").click();
 check("catch tap is on", (await radio("Caught it").getAttribute("aria-checked")) === "true");
 check("no score or streak words on the card", !/streak|score|points|badge/i.test(await page.locator("body").innerText()));
+{ const line = page.locator("[data-thread-line]").first();
+  check("card lists a thread touched today", await line.isVisible());
+  await line.fill("Slide one is done.");
+}
 await shot("card-text");
 const catchPost = page.waitForRequest((r) => r.url().endsWith("/api/catch") && r.method() === "POST");
 await tap("Looks right");
@@ -131,6 +137,22 @@ timings.text_ms = Date.now() - t0;
   const res = await req.response();
   check("catch tap posts the picked day", req.postDataJSON()?.day === "caught", req.postData() ?? "");
   check("catch reply is ok", res?.status() === 200 && (await res.json()).ok === true, String(res?.status())); }
+
+{ const r = JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "uncover", "--local", "--json", "--command", "SELECT COUNT(*) AS n FROM thread_events WHERE source = 'evening' AND summary = 'Evening update: Slide one is done.'"], { stdio: "pipe" }).toString())[0].results[0];
+  check("thread line saved as one evening event", r.n === 1, JSON.stringify(r)); }
+
+// ---- M6 item 5: a thorn about a snap offers the chain analysis and a repair line ----
+sql(`DELETE FROM evening_reviews`);
+await page.goto(BASE + "/evening");
+await page.getByRole("textbox").waitFor();
+await page.getByRole("textbox").fill("Rose was the walk. Thorn: I snapped at Sam at dinner. Biggest win: shipped the fix.");
+await tap("Read it");
+await page.getByRole("heading", { name: "Here is your day." }).waitFor();
+await tap("Looks right");
+await page.getByRole("heading", { name: /Done/ }).waitFor();
+check("anger thorn offers the chain analysis", await page.locator("[data-anger='chain']").isVisible());
+check("anger thorn offers a repair line", await page.getByRole("link", { name: "Draft a repair line" }).isVisible());
+await shot("done-anger");
 
 // ---- Rough day, skip ----
 sql(`DELETE FROM evening_reviews`);

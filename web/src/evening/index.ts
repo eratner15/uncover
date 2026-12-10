@@ -5,7 +5,8 @@ import { h, micIcon } from "../dom";
 import { feedbackButton, type Where } from "../feedback";
 import { openProtocol } from "../calm";
 import * as api from "./api";
-import { CATCH_DAYS } from "../../../src/shared/snap";
+import { CATCH_DAYS, isAngerThorn } from "../../../src/shared/snap";
+import { suggestsCrisis } from "../../../src/shared/crisis";
 import {
   COLOR, COPY, DOMAINS, LABEL, MAX_RECORD_MS, QUESTION,
   applyFix, cardRows, clock, doneLine, elapsedSeconds, hasContent, ideaLine, pickMime, shortDate, withSuggestedWin,
@@ -30,7 +31,8 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
   let screen = "loading";
   let card: Card | null = null;
   let topDone: boolean[] = [];
-  let catchDay: string | null = null; // M4 item 2: one optional tap, saved with the review
+  let catchDay: string | null = null;
+  const threadLines = new Map<number, string>(); // M6 item 5: one optional line per thread touched today // M4 item 2: one optional tap, saved with the review
   let busy = false;
   let readyAt = 0;
   let recorder: { stop: () => void; cancel: () => void } | null = null;
@@ -233,6 +235,17 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
               (b as HTMLElement).style.color = on ? "var(--amber)" : "";
             }
           } }, d.label))));
+    // M6 item 5: threads touched today, one optional line each ("where it stands").
+    const touched = state?.touched ?? [];
+    const threadRows = picking || !touched.length ? null : h("div", { class: "ev-top" },
+      h("p", { class: "kicker" }, "Threads you touched today"),
+      ...touched.map((t) => {
+        const box = h("input", { type: "text", "aria-label": `Where ${t.name} stands`, placeholder: "Where it stands, one line (optional)", maxlength: "200", "data-thread-line": String(t.id),
+          style: "width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit" }) as HTMLInputElement;
+        box.value = threadLines.get(t.id) ?? "";
+        box.addEventListener("input", () => threadLines.set(t.id, box.value));
+        return h("label", { style: "display:flex;flex-direction:column;gap:4px" }, h("span", { style: "font-weight:600" }, t.name), box);
+      }));
     const actions = picking
       ? h("button", { class: "btn text", style: "align-self:center", onclick: () => renderCard() }, "Back")
       : h("div", { class: "ev-actions", style: "display:grid;gap:10px" + (c.fixed ? "" : ";grid-template-columns:repeat(2,minmax(0,1fr))") },
@@ -246,6 +259,7 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
       ideas && !picking ? h("p", { class: "muted small" }, ideas) : null,
       picking ? null : top,
       catchRow,
+      threadRows,
       message ? note(message, "error") : null,
       actions);
   }
@@ -274,6 +288,8 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
   async function confirm(): Promise<void> {
     const c = card!;
     if (!hasContent(c.fields)) return renderCard(false, COPY.empty);
+    const lines = [...threadLines].map(([thread_id, line]) => ({ thread_id, line: line.trim() })).filter((u) => u.line);
+    if (lines.some((u) => suggestsCrisis(u.line))) return crisis();
     try {
       const r = await api.saveReview({
         fields: c.fields, ideas: c.ideas, win_domain: c.winDomain, voice_note_id: c.voiceNoteId,
@@ -281,7 +297,11 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
         top_three_done: state?.top_three ? topDone : null,
       });
       if (catchDay) await api.saveCatch(catchDay).catch(() => undefined); // the review saved; a lost tap is not worth an error
-      done(doneLine({ skipped: false, win: r.win_id !== null, tomorrow: r.tomorrow_first_step }));
+      if (lines.length) {
+        const t = await api.saveThreadLines(lines).catch(() => null);
+        if (t && "crisis" in t) return crisis();
+      }
+      done(doneLine({ skipped: false, win: r.win_id !== null, tomorrow: r.tomorrow_first_step }), false, isAngerThorn(c.fields.thorn) || catchDay === "snapped");
     } catch {
       renderCard(false, COPY.saveFail);
     }
@@ -312,10 +332,15 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
       h("a", { class: "btn text ev-a", href: "/" }, COPY.close)));
   }
 
-  function done(line: string, skipped = false): void {
+  function done(line: string, skipped = false, anger = false): void {
     show("done", h("div", { class: "ev-center fade" },
       h("h1", { class: "ev-title" }, "Done.", h("br"), "Go live your ", h("em", { class: "gold" }, "night.")),
       h("p", { class: "muted", style: "font-size:15px;line-height:1.5;max-width:30ch" }, line),
+      // M6 item 5: a thorn about a snap gets one calm next step, never a lecture.
+      anger ? h("p", { style: "font-size:15px;line-height:1.5;max-width:32ch" }, "Your thorn sounds like a snap. When you have 2 minutes, look at what led to it.") : null,
+      anger ? h("div", { class: "ev-stack" },
+        h("a", { class: "btn ev-a", href: "/#chain/evening", "data-anger": "chain" }, "Look at the chain (2 min)"),
+        h("a", { class: "btn text ev-a", href: "/#repair/evening" }, "Draft a repair line")) : null,
       h("div", { class: "ev-stack" },
         h("button", { class: "btn", onclick: () => void windDown() }, COPY.windDown),
         skipped ? null : h("a", { class: "btn text ev-a", href: "/wins" }, COPY.winsWall),

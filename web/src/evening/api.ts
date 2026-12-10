@@ -7,6 +7,7 @@ export interface EveningState {
   top_three: { items: string[]; done: boolean[] } | null;
   suggested_win: string | null;
   voice: boolean;
+  touched?: Array<{ id: number; name: string; next_step: string | null }>;
 }
 
 export type Parsed =
@@ -38,6 +39,7 @@ export const sendVoice = (blob: Blob) =>
 export const saveReview = (data: {
   fields: Fields; ideas: string[]; win_domain: string | null; voice_note_id: number | null; completion_seconds: number; top_three_done: boolean[] | null;
 }) => postJson<{ ok: true; win_id: number | null; tomorrow_first_step: string | null }>("/api/evening", data);
+export const saveThreadLines = (updates: Array<{ thread_id: number; line: string }>) => postJson<{ ok: true; saved: number } | { crisis: true }>("/api/evening/threads", { updates });
 export const saveCatch = (day: string) => postJson<{ ok: true; saved: boolean }>("/api/catch", { day });
 export const skipReview = (completion_seconds: number) => postJson<{ ok: true; already: boolean }>("/api/evening/skip", { completion_seconds });
 export const getWins = (domain: string | null) =>

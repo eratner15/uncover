@@ -66,3 +66,8 @@ export function catchSummary(c: CatchCounts): string {
   if (c.snapped) parts.push(c.snapped === 1 ? "1 day you snapped" : `${c.snapped} days you snapped`);
   return `${parts.join(", ")}.`;
 }
+
+/** M6 item 5: an evening thorn about a snap or anger. The done screen then offers the chain analysis and a repair line. */
+export function isAngerThorn(thorn: string | null | undefined): boolean {
+  return !!thorn && /\b(snap|snapped|snapping|yell|yelled|yelling|angry|anger|temper|blew up|raised my voice|shouted|mad at|lost it)\b/i.test(thorn);
+}

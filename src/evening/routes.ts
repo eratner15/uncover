@@ -16,6 +16,7 @@ import { writeRunLog } from "../runlog";
 import { getEveningSettings } from "../push/evening";
 import { localNow } from "../push/schedule";
 import type { Env } from "../env";
+import { suggestsCrisis } from "../shared/crisis";
 import {
   EVENING_FIELDS, MAIN_FIELDS, MAX_IDEAS, MAX_IDEA_CHARS, MAX_NOTE_CHARS, WIN_DOMAINS,
   cleanText, emptyFields, isWinDomain, parseEvening,
@@ -148,7 +149,48 @@ export async function eveningState(env: Env, now: Date) {
     top_three: await topThreeFor(env, date),
     suggested_win: await suggestedWin(env, date),
     voice: voiceReady(env),
+    touched: await touchedToday(env, now),
   };
+}
+
+// ---- Threads touched today (M6 item 5) -------------------------------------------
+export const TOUCHED_HOURS = 18;
+export const TOUCHED_MAX = 5;
+export const THREAD_LINE_MAX = 200;
+
+/** Threads with activity in the last 18 hours (an evening review sees "today" without time zone math). */
+export async function touchedToday(env: Env, now: Date): Promise<Array<{ id: number; name: string; next_step: string | null }>> {
+  const since = new Date(now.getTime() - TOUCHED_HOURS * 3600_000).toISOString();
+  const { results } = await env.DB.prepare(
+    `SELECT id, name, next_step FROM threads
+     WHERE status NOT IN ('killed','done') AND domain != 'Self' AND merged_into IS NULL
+       AND (last_activity_at >= ? OR id IN (SELECT thread_id FROM thread_events WHERE occurred_at >= ? AND source != 'evening'))
+     ORDER BY last_activity_at DESC LIMIT ?`).bind(since, since, TOUCHED_MAX).all<{ id: number; name: string; next_step: string | null }>();
+  return results;
+}
+
+/** One line per touched thread. Empty lines are skipped. A crisis line stops everything and stores nothing. */
+export async function saveThreadLines(env: Env, body: unknown, now: Date): Promise<{ ok: true; saved: number } | { crisis: true }> {
+  const raw = (body && typeof body === "object" && Array.isArray((body as Record<string, unknown>).updates) ? (body as { updates: unknown[] }).updates : null);
+  if (!raw) throw new HttpError(400, "bad_request", "updates is required");
+  const ups = raw.slice(0, TOUCHED_MAX).flatMap((u) => {
+    const o = (u ?? {}) as Record<string, unknown>;
+    const line = typeof o.line === "string" ? o.line.replace(/\s*\u2014\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, THREAD_LINE_MAX) : "";
+    return Number.isInteger(o.thread_id) && line ? [{ id: o.thread_id as number, line }] : [];
+  });
+  if (ups.some((u) => suggestsCrisis(u.line))) { await logCrisis(env, now); return { crisis: true }; }
+  const stamp = now.toISOString();
+  let saved = 0;
+  for (const u of ups) {
+    const t = await env.DB.prepare(`SELECT id FROM threads WHERE id = ?`).bind(u.id).first();
+    if (!t) continue;
+    await env.DB.batch([
+      env.DB.prepare(`UPDATE threads SET last_heard = ?, last_noted_at = ?, updated_at = ? WHERE id = ?`).bind(u.line, stamp, stamp, u.id),
+      env.DB.prepare(`INSERT INTO thread_events (thread_id, source, summary, occurred_at) VALUES (?, 'evening', ?, ?)`).bind(u.id, `Evening update: ${u.line}`, stamp),
+    ]);
+    saved++;
+  }
+  return { ok: true, saved };
 }
 
 // ---- Validation -------------------------------------------------------------
@@ -403,6 +445,7 @@ export async function handleEvening(request: Request, env: Env, url: URL, deps: 
       }
       return json(publicParse(parsed));
     }
+    if (p === "/api/evening/threads") return json(await saveThreadLines(env, await readJson(request), now));
     if (p === "/api/evening/skip") return json(await skipReview(env, await readJson(request).catch(() => ({})), now));
     return json({ error: "not_found" }, 404);
   } catch (e) {
