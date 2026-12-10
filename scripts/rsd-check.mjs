@@ -79,6 +79,16 @@ check("no score, percent or streak", !/%|score|streak|points/i.test(done));
 check("therapist line once", (done.match(/therapist/g) ?? []).length === 1);
 check("only the app's own API was called", posts.every((u) => u.startsWith(BASE + "/api/rsd")), posts.join(" "));
 await shot("done");
+// M7 item 3 (section 9.2.3): the done screen offers 4-7-8; it opens the breath with no chips, logged as trigger rsd.
+await page.getByRole("button", { name: "Calm the sting: 4-7-8 breath (1 min)" }).click();
+await page.getByText("In for 4. Hold for 7. Out slowly for 8.").waitFor();
+check("4-7-8 offer opens the 4-7-8 breath only", (await page.locator(".uc-calm__chips").isHidden()) && (await page.locator(".uc-calm__more").isHidden()));
+const calmLog = page.waitForRequest((r) => r.url().endsWith("/api/calm/sessions"));
+await page.getByRole("button", { name: "Okay", exact: true }).click();
+await page.getByRole("button", { name: "Done", exact: true }).click();
+await page.getByRole("button", { name: "Skip", exact: true }).click();
+const calmBody = JSON.parse((await calmLog).postData() ?? "{}");
+check("4-7-8 logged with trigger rsd", calmBody.protocol === "4-7-8" && calmBody.trigger === "rsd", JSON.stringify(calmBody));
 
 await page.goto(BASE + "/?fresh=1#rsd");
 await page.getByRole("heading", { name: "That stung." }).waitFor();

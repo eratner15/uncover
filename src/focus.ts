@@ -35,7 +35,7 @@ async function threads(env: Env): Promise<T[]> {
   return results;
 }
 
-const view = (t: T) => ({ id: t.id, name: t.name, domain: t.domain, next_step: t.next_step, rating: t.sweep_rating, rank: t.rank_position, slot: t.focus_slot });
+const view = (t: T) => ({ id: t.id, name: t.name, domain: t.domain, status: t.status, next_step: t.next_step, rating: t.sweep_rating, rank: t.rank_position, slot: t.focus_slot });
 
 /** First visit after a ranking exists: suggest the top 3 live threads as the focus set. */
 async function seedFocus(env: Env, all: T[]): Promise<boolean> {

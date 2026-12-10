@@ -6,8 +6,10 @@ import { h } from "./dom";
 import { sayMore } from "./voice";
 import { careCard } from "./care";
 import { suggestsCrisis } from "../../src/shared/crisis";
+import { isHardThread } from "../../src/shared/calmTools";
+import { openMeditation } from "./calm/tools";
 
-type Th = { id: number; name: string; domain: string; next_step: string | null; rating: string | null; rank: number | null; slot: number | null };
+type Th = { id: number; name: string; domain: string; status?: string; next_step: string | null; rating: string | null; rank: number | null; slot: number | null };
 type Session = { id: number; thread_id: number; thread_name: string; step: string; planned_minutes: number; started_at: string; parked_thoughts: number; in_focus: number };
 export type FocusState = { cap: number; focus: Th[]; others: Th[]; touched_today: Array<{ id: number; name: string }>; active: Session | null };
 
@@ -186,6 +188,12 @@ function startScreen(f: FocusState, host: FocusHost, threadId: number): HTMLElem
             h("span", { class: "kicker", style: "color:var(--stuck)" }, "Before you start"),
             warnings.map((w) => h("p", { style: "margin-top:6px" }, w)),
             h("p", { class: "muted small", style: "margin-top:8px" }, "You can start anyway. It is your call."))
+        : null,
+      // Section 9.2.6: before a work block on a stuck or stalled thread, offer a 90 s reset. Offer, never force.
+      isHardThread(t)
+        ? h("div", { class: "note", role: "note" },
+            h("p", {}, "This one has been stuck. A 90 second reset first can make the start easier."),
+            h("button", { class: "btn", style: "margin-top:10px", onclick: () => void openMeditation("reset", { trigger: "hard_thread", allowSwitch: false }).catch(() => undefined) }, "90 s reset first"))
         : null,
       h("p", { style: "font-size:15px" }, "The one step for this session:"),
       step,

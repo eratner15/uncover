@@ -3,6 +3,7 @@
 //   2. "Go. 10 minutes." then "I did it" or "Not today". No follow-up, no nag, no score.
 // The words of an own action stay on the phone. The app never sends anything to anyone.
 import { h } from "./dom";
+import { openMeditation } from "./calm/tools";
 import { careCard } from "./care";
 import { suggestsCrisis } from "../../src/shared/crisis";
 import type { ActivityKey } from "../../src/shared/activation";
@@ -54,6 +55,8 @@ async function stepPick(host: LiftHost): Promise<void> {
       stepGo(host, choice);
     } }, "I will do it now"),
     h("button", { class: "btn", onclick: () => { void send({ status: "skipped" }); leave(); } }, "Not today"),
+    // Section 9.2.4: low mood two days in a row, offer the settle. It does not answer the offer; he stays here.
+    h("button", { class: "btn text", onclick: () => void openMeditation("settle", { trigger: "low_mood", allowSwitch: false }).catch(() => undefined) }, "Settle first: 3 minute meditation"),
     h("p", { class: "small muted" }, "If low days keep coming, tell someone you trust, or a clinician. That is a strong move, not a weak one.")));
 }
 

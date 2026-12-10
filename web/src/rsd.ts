@@ -3,6 +3,7 @@
 //   to mean (story); pick the most generous reading.  3. One action, or no action; rate the sting again.
 // Specific, private, no sarcasm. Stored only encrypted. The app never sends anything to anyone.
 import { h } from "./dom";
+import { openProtocol } from "./calm";
 import { careCard, type Care } from "./care";
 import { sayMore } from "./voice";
 import { suggestsCrisis } from "../../src/shared/crisis";
@@ -129,7 +130,9 @@ function stepDone(host: RsdHost, s: State, actionKey: RsdActionKey, action: stri
     h("p", {}, action),
     h("p", { style: "color:var(--amber);font-weight:600" }, line),
     h("p", { class: "small muted" }, "A therapist who knows ADHD can help with rejection sensitivity, if you ever want that."),
-    h("button", { class: "btn primary", onclick: leave }, "Back to Home")));
+    h("button", { class: "btn primary", onclick: leave }, "Back to Home"),
+    // Section 9.2.3: after an RSD reframe, offer 4-7-8. Offer, never force.
+    h("button", { class: "btn", onclick: () => void openProtocol("4-7-8", { trigger: "rsd", allowSwitch: false }).catch(() => undefined) }, "Calm the sting: 4-7-8 breath (1 min)")));
 }
 
 export function renderRsd(host: RsdHost): boolean {

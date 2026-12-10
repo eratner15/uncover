@@ -3,7 +3,7 @@
 // "Rough day, skip" is one tap and has no follow-up. No streaks, points or badges anywhere.
 import { h, micIcon } from "../dom";
 import { feedbackButton, type Where } from "../feedback";
-import { openProtocol } from "../calm";
+import { openMeditation } from "../calm/tools";
 import * as api from "./api";
 import { CATCH_DAYS, isAngerThorn } from "../../../src/shared/snap";
 import { suggestsCrisis } from "../../../src/shared/crisis";
@@ -348,8 +348,8 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
   }
 
   async function windDown(): Promise<void> {
-    // Section 9.2.5: offer the wind-down after the review. Evening wind-down logs trigger "manual".
-    await openProtocol("coherent", { trigger: "manual", allowSwitch: true }).catch(() => undefined);
+    // Section 9.2.5: offer the wind-down after the review (M7: the 5 min guided wind-down, trigger "evening").
+    await openMeditation("winddown", { trigger: "evening" }).catch(() => undefined);
   }
 
   function already(r: NonNullable<api.EveningState["review"]>): void {

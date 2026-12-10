@@ -54,6 +54,8 @@ step stalls 0 node scripts/stalls-check.mjs
 step paste 0 node scripts/paste-check.mjs
 step playbook 0 node scripts/playbook-check.mjs
 step m6 90 node scripts/m6-check.mjs
+step calm 0 node scripts/calm-check.mjs
+step calm-triggers 0 node scripts/calm-triggers-check.mjs
 fresh; step flow-edges 0 node scripts/flow-check.mjs
 fresh; step iphone 0 node scripts/iphone-check.mjs
 fresh; step evening 60 node scripts/evening-screens.mjs

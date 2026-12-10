@@ -5,7 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { handle } from "../src/index";
 import {
   BODY_ZONES, CARDS, ENERGY_AREAS, GROUNDING, GROUNDING_TOTAL, MEDITATIONS, MEDITATION_ORDER, PAUSE_CHOICES,
-  calmHelps, calmHelpsLine, calmLabel, lowestEnergy, meditationAt, resolveMeditation, whyPrompt,
+  calmHelps, calmHelpsLine, calmLabel, isHardThread, lowestEnergy, meditationAt, resolveMeditation, whyPrompt,
 } from "../src/shared/calmTools";
 import { makeD1 } from "./d1";
 import type { Env } from "../src/env";
@@ -97,6 +97,16 @@ describe("grounding, cards and 5 Whys", () => {
       expect(line).not.toMatch(/!|amazing|awesome|great job|crush/i);
       for (const sentence of line.split(/(?<=[.?])\s+/)) expect(sentence.split(/\s+/).length).toBeLessThanOrEqual(20);
     }
+  });
+});
+
+describe("smart trigger rules", () => {
+  it("a hard thread is stalled or rated Stuck (section 9.2.6)", () => {
+    expect(isHardThread({ status: "stalled", rating: "alive" })).toBe(true);
+    expect(isHardThread({ status: "active", rating: "stuck" })).toBe(true);
+    expect(isHardThread({ status: "active", rating: "alive" })).toBe(false);
+    expect(isHardThread({ status: "unknown", rating: null })).toBe(false);
+    expect(isHardThread({})).toBe(false);
   });
 });
 

@@ -259,6 +259,13 @@ export function whyPrompt(round: number, previous: string): string {
   return `Why does "${short}" matter to you?`;
 }
 
+// ---------------------------------------------------------------- smart triggers (section 9.2)
+
+/** Section 9.2.6: a thread is "hard" before a work block when the detector or Evan stalled it, or he rated it Stuck. */
+export function isHardThread(t: { status?: string | null; rating?: string | null }): boolean {
+  return t.status === "stalled" || t.rating === "stuck";
+}
+
 // ---------------------------------------------------------------- labels and what helps most
 
 export function calmLabel(protocol: string, variant: string | null | undefined): string {
