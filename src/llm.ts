@@ -22,6 +22,11 @@ import type { Env } from "./env";
 
 export const BUDGET_STOP_FRACTION = 0.8;
 
+/** No em dashes in any model output (master prompt v1 rule 8). " a — b " and "a—b" become "a, b". JSON stays valid. */
+export function noEmDash(text: string): string {
+  return text.replace(/\s*\u2014\s*/g, ", ");
+}
+
 export interface Usage {
   input_tokens?: number;
   output_tokens?: number;
@@ -182,10 +187,10 @@ export async function callClaude(env: Env, opts: CallOptions): Promise<CallResul
     throw new Error(msg);
   }
 
-  const text = (json.content ?? [])
+  const text = noEmDash((json.content ?? [])
     .filter((b) => b.type === "text" && typeof b.text === "string")
     .map((b) => b.text)
-    .join("");
+    .join(""));
 
   await writeRunLog(env.DB, { ...base, ...tokenFields, status: "ok", finishedAt: now().toISOString() });
   return { text, model: route.model, usage, costUsd, raw: json };

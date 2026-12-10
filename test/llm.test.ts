@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { BudgetExceededError, buildSystem, callClaude, ConfigError, costFor } from "../src/llm";
+import { BudgetExceededError, buildSystem, callClaude, ConfigError, costFor, noEmDash } from "../src/llm";
 import { ROUTES } from "../src/config/models";
 import { makeD1 } from "./d1";
 import type { Env } from "../src/env";
@@ -122,5 +122,17 @@ describe("callClaude", () => {
     await e.DB.prepare("INSERT INTO run_log (job, cost_usd, status, started_at) VALUES ('x', 50, 'ok', '2026-11-30T23:59:59Z')").run();
     const f = okFetch({ input_tokens: 1, output_tokens: 1 });
     await expect(callClaude(e, { job: "classify", messages: [{ role: "user", content: "x" }], fetchImpl: f as never, now: () => NOW })).resolves.toBeTruthy();
+  });
+});
+
+describe("no em dashes in model output (M6 item 1)", () => {
+  it("strips them in plain text and inside JSON strings", async () => {
+    expect(noEmDash("Ship it — today.")).toBe("Ship it, today.");
+    expect(noEmDash("a—b")).toBe("a, b");
+    expect(JSON.parse(noEmDash('{"x": "one — two"}'))).toEqual({ x: "one, two" });
+    const env: Env = { DB: makeD1(), ENVIRONMENT: "local", ANTHROPIC_API_KEY: "sk-ant-test" };
+    const f = (async () => Response.json({ content: [{ type: "text", text: "Pick one — then start." }], usage: { input_tokens: 10, output_tokens: 5 } })) as unknown as typeof fetch;
+    const r = await callClaude(env, { job: "coach_chat", messages: [{ role: "user", content: "hi" }], fetchImpl: f });
+    expect(r.text).toBe("Pick one, then start.");
   });
 });
