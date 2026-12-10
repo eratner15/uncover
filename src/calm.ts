@@ -2,7 +2,8 @@
 // Mood before and after is encrypted (AES-GCM, src/crypto.ts). Without ENCRYPTION_KEY the session
 // is still logged, but mood is dropped, never stored in plain text.
 import { encryptField, importKey } from "./crypto";
-import { PROTOCOLS, PROTOCOL_ORDER, isMood, isProtocolId, isTrigger, totalSeconds } from "./shared/breath";
+import { PROTOCOLS, PROTOCOL_ORDER, isMood, totalSeconds } from "./shared/breath";
+import { isCalmKind, isCalmTrigger, isCardId, isMeditationId, type CalmKind, type CalmTriggerV2 } from "./shared/calmTools";
 import type { Env } from "./env";
 
 const json = (data: unknown, status = 200): Response =>
@@ -16,6 +17,8 @@ const MAX_DURATION_SECONDS = 60 * 60;
 
 export interface CalmSessionInput {
   protocol: string;
+  /** Which meditation or card (required for those two kinds; ignored for the rest). */
+  variant?: string | null;
   trigger?: string;
   duration_seconds: number;
   mood_before?: number | null;
@@ -23,8 +26,9 @@ export interface CalmSessionInput {
 }
 
 export type ValidCalmSession = {
-  protocol: keyof typeof PROTOCOLS;
-  trigger: "manual" | "transition" | "rsd" | "low_mood" | "travel";
+  protocol: CalmKind;
+  variant: string | null;
+  trigger: CalmTriggerV2;
   duration_seconds: number;
   mood_before: number | null;
   mood_after: number | null;
@@ -33,9 +37,17 @@ export type ValidCalmSession = {
 export function validateCalmSession(body: unknown): { ok: true; value: ValidCalmSession } | { ok: false; error: string } {
   if (!body || typeof body !== "object") return { ok: false, error: "body must be a JSON object" };
   const b = body as Record<string, unknown>;
-  if (!isProtocolId(b.protocol)) return { ok: false, error: "unknown protocol" };
+  if (!isCalmKind(b.protocol)) return { ok: false, error: "unknown protocol" };
+  let variant: string | null = null;
+  if (b.protocol === "meditation") {
+    if (!isMeditationId(b.variant)) return { ok: false, error: "unknown meditation" };
+    variant = b.variant;
+  } else if (b.protocol === "card") {
+    if (!isCardId(b.variant)) return { ok: false, error: "unknown card" };
+    variant = b.variant;
+  }
   const trigger = b.trigger ?? "manual";
-  if (!isTrigger(trigger)) return { ok: false, error: "unknown trigger" };
+  if (!isCalmTrigger(trigger)) return { ok: false, error: "unknown trigger" };
   const d = b.duration_seconds;
   if (typeof d !== "number" || !Number.isFinite(d) || d < 0 || d > MAX_DURATION_SECONDS) {
     return { ok: false, error: "duration_seconds must be 0 to 3600" };
@@ -47,6 +59,7 @@ export function validateCalmSession(body: unknown): { ok: true; value: ValidCalm
     ok: true,
     value: {
       protocol: b.protocol,
+      variant,
       trigger,
       duration_seconds: Math.round(d),
       mood_before: (b.mood_before as number | null | undefined) ?? null,
@@ -67,9 +80,9 @@ export async function saveCalmSession(env: Env, s: ValidCalmSession): Promise<{ 
     moodSaved = true;
   }
   const r = await env.DB.prepare(
-    `INSERT INTO calm_sessions (protocol, trigger, duration_seconds, mood_before_enc, mood_after_enc) VALUES (?, ?, ?, ?, ?)`,
+    `INSERT INTO calm_sessions (protocol, variant, trigger, duration_seconds, mood_before_enc, mood_after_enc) VALUES (?, ?, ?, ?, ?, ?)`,
   )
-    .bind(s.protocol, s.trigger, s.duration_seconds, before, after)
+    .bind(s.protocol, s.variant, s.trigger, s.duration_seconds, before, after)
     .run();
   return { id: Number(r.meta.last_row_id), mood_saved: moodSaved };
 }

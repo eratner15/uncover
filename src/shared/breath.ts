@@ -189,8 +189,8 @@ export function isMood(v: unknown): v is Mood {
   return typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 5;
 }
 
-/** Triggers match the calm_sessions.trigger CHECK constraint. */
-export const TRIGGERS = ["manual", "transition", "rsd", "low_mood", "travel"] as const;
+/** Triggers match the calm_sessions.trigger CHECK constraint (migration 0038 added evening and hard_thread). */
+export const TRIGGERS = ["manual", "transition", "rsd", "low_mood", "travel", "evening", "hard_thread"] as const;
 export type CalmTrigger = (typeof TRIGGERS)[number];
 
 export function isTrigger(v: unknown): v is CalmTrigger {

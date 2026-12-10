@@ -1,8 +1,10 @@
 // Client for the calm sessions API. Mood is sent over HTTPS and encrypted by the Worker before D1.
-import type { CalmTrigger, Mood, ProtocolId } from "../../../src/shared/breath";
+import type { CalmTrigger, Mood } from "../../../src/shared/breath";
+import type { CalmKind } from "../../../src/shared/calmTools";
 
 export interface CalmSessionLog {
-  protocol: ProtocolId;
+  protocol: CalmKind;
+  variant?: string | null;
   trigger: CalmTrigger;
   duration_seconds: number;
   mood_before: Mood | null;

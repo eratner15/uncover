@@ -11,10 +11,14 @@ import {
   MOODS, PROTOCOLS, PROTOCOL_ORDER, resolveProtocol, stateAt,
   type BreathProtocol, type CalmTrigger, type Mood, type ProtocolId,
 } from "../../../src/shared/breath";
+import type { CalmKind } from "../../../src/shared/calmTools";
 import { logCalmSession } from "./api";
 import { injectCalmStyles } from "./styles";
+import { closeCalmTool, openCards, openGrounding, openMeditation, openToolByName, type ToolOptions, type ToolResult } from "./tools";
 
 export { PROTOCOLS, PROTOCOL_ORDER, resolveProtocol };
+export { closeCalmTool, openCards, openGrounding, openMeditation, openToolByName };
+export type { ToolOptions, ToolResult };
 export type { ProtocolId, CalmTrigger, Mood };
 
 export interface OpenProtocolOptions {
@@ -39,7 +43,8 @@ export interface OpenProtocolOptions {
 }
 
 export interface CalmResult {
-  protocol: ProtocolId;
+  /** The breathing protocol, or the v2 tool Evan switched to from the breathe screen. */
+  protocol: CalmKind;
   /** True if Evan closed it before the breath started. Nothing is logged then. */
   cancelled: boolean;
   /** True if the full protocol ran to the end. */
@@ -169,7 +174,25 @@ export function openProtocol(name: string, opts: OpenProtocolOptions = {}): Prom
   secondary.type = "button";
   actions.append(primary, secondary);
 
-  root.append(top, chips, stageEl, cue, meta, mood, actions);
+  // Calm layer v2: other tools, only before the breath starts and only where switching is allowed.
+  const more = el("div", "uc-calm__more");
+  more.append(el("p", "uc-calm__ask", "Or try another calm tool"));
+  const moreRow = el("div", "uc-calm__morerow");
+  const tools: [string, (o: ToolOptions) => Promise<ToolResult>][] = [
+    ["Grounding", (o) => openGrounding(o)],
+    ["Meditate", (o) => openMeditation("reset", o)],
+    ["Cards", (o) => openCards(o)],
+  ];
+  for (const [text, open] of tools) {
+    const b = el("button", "uc-calm__chip", text);
+    b.type = "button";
+    b.addEventListener("click", () => void switchTo(open));
+    moreRow.append(b);
+  }
+  more.append(moreRow);
+  more.hidden = !allowSwitch;
+
+  root.append(top, chips, stageEl, cue, meta, mood, actions, more);
   (opts.parent ?? document.body).append(root);
 
   let resolveFn!: (r: CalmResult) => void;
@@ -208,6 +231,7 @@ export function openProtocol(name: string, opts: OpenProtocolOptions = {}): Prom
   function renderRunning(): void {
     stage = "running";
     chips.hidden = true;
+    more.hidden = true;
     ring.dataset.idle = "false";
     mood.hidden = true;
     primary.hidden = false;
@@ -219,6 +243,7 @@ export function openProtocol(name: string, opts: OpenProtocolOptions = {}): Prom
   function renderAfter(): void {
     stage = "after";
     chips.hidden = true;
+    more.hidden = true;
     ring.dataset.idle = "true";
     orb.style.transform = reduced ? "scale(0.8)" : "";
     orb.style.opacity = "";
@@ -273,6 +298,16 @@ export function openProtocol(name: string, opts: OpenProtocolOptions = {}): Prom
   }
 
   // ---- Actions
+  /** Leave the breath screen (nothing logged for it) and run another calm tool. Resolves with that tool's result. */
+  async function switchTo(open: (o: ToolOptions) => Promise<ToolResult>): Promise<void> {
+    if (stage !== "ready") return;
+    document.removeEventListener("keydown", onKey);
+    root.remove();
+    if (active === handle) active = null;
+    const r = await open({ trigger, fetchImpl: opts.fetchImpl, parent: opts.parent, now: opts.now });
+    resolveFn({ protocol: r.kind, cancelled: r.cancelled, completed: r.completed, durationSeconds: r.durationSeconds, moodBefore: r.moodBefore, moodAfter: r.moodAfter, logged: r.logged });
+  }
+
   function selectProtocol(id: ProtocolId): void {
     if (stage !== "ready") return;
     protocol = sized(PROTOCOLS[id]);
@@ -373,4 +408,5 @@ export function openProtocol(name: string, opts: OpenProtocolOptions = {}): Prom
 /** Close the open calm overlay, if any. */
 export function closeCalm(): void {
   active?.close();
+  closeCalmTool();
 }

@@ -68,6 +68,6 @@ describe("calm sessions API", () => {
 
   it("defaults the trigger to manual", () => {
     const v = validateCalmSession({ protocol: "4-7-8", duration_seconds: 57 });
-    expect(v).toEqual({ ok: true, value: { protocol: "4-7-8", trigger: "manual", duration_seconds: 57, mood_before: null, mood_after: null } });
+    expect(v).toEqual({ ok: true, value: { protocol: "4-7-8", variant: null, trigger: "manual", duration_seconds: 57, mood_before: null, mood_after: null } });
   });
 });
