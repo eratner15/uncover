@@ -254,8 +254,34 @@ function readView(host: ReviewHost, s: ReviewState, read: Read, notice: string |
           h("p", {}, read.experiment.text),
           read.experiment.measure ? h("p", { class: "small muted" }, `Measure: ${read.experiment.measure}`) : null)
       : null,
+    read.notebook ? patternNote(host, read.notebook) : null,
     h("p", { class: "small muted" }, "These are guesses from your own data. You decide."),
     h("button", { class: "btn primary", onclick: () => stepDone(host, s, read) }, "Next")));
+}
+
+/** M6 item 6: the coach's pattern note goes into its memory only after Evan approves it. He can fix the words first. */
+function patternNote(host: ReviewHost, note: string): HTMLElement {
+  const box = h("textarea", { "aria-label": "Pattern note for your coach", rows: "3", maxlength: "600",
+    style: "width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;resize:vertical" }) as HTMLTextAreaElement;
+  box.value = note;
+  const status = h("p", { class: "small", role: "status", style: "color:var(--amber)" });
+  const send = (decision: "approve" | "reject") => async () => {
+    if (decision === "approve" && suggestsCrisis(box.value)) { host.show(frame(host, 2, careCard())); return; }
+    try {
+      const r = await api<{ ok?: true; approved?: boolean; crisis?: Care }>("/api/review/notebook", { decision, notes: decision === "approve" ? box.value : undefined });
+      if (r.crisis) { host.show(frame(host, 2, careCard(r.crisis))); return; }
+      card.replaceChildren(h("p", { class: "kicker" }, "Pattern note"), h("p", { class: "small" }, r.approved ? "Saved. Your coach uses it from now on." : "Left out. Your coach does not use it."));
+    } catch (e) { status.textContent = (e as Error).message; }
+  };
+  const card = h("div", { class: "card", "data-pattern-note": "", style: "display:flex;flex-direction:column;gap:8px;padding:14px" },
+    h("p", { class: "kicker" }, "Pattern note for your coach"),
+    h("p", { class: "small muted" }, "Your coach reads this next week, only if you say yes. Fix any word."),
+    box,
+    h("div", { style: "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" },
+      h("button", { class: "btn", onclick: send("approve") }, "Yes, use it"),
+      h("button", { class: "btn", onclick: send("reject") }, "Leave it out")),
+    status);
+  return card;
 }
 
 async function stepRead(host: ReviewHost, s: ReviewState): Promise<void> {

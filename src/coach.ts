@@ -46,7 +46,7 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
     q<{ category: string; rule: string; graduated: number }>(`SELECT category, rule, graduated FROM playbook WHERE dropped_at IS NULL ORDER BY graduated, evidence_count DESC LIMIT 8`),
     q<{ date: string; energy: number | null; sleep_hours: number | null; top_three: string | null }>(`SELECT date, energy, sleep_hours, top_three FROM checkins WHERE type = 'morning' ORDER BY date DESC LIMIT 7`),
     q<{ date: string; rose: string | null; thorn: string | null; bud: string | null; biggest_win: string | null; tomorrow_first_step: string | null }>(`SELECT date, rose, thorn, bud, biggest_win, tomorrow_first_step FROM evening_reviews WHERE skipped = 0 ORDER BY date DESC LIMIT 7`),
-    q<{ week: string; notes: string }>(`SELECT week, notes FROM coach_notebook ORDER BY id DESC LIMIT 1`),
+    q<{ week: string; notes: string }>(`SELECT week, notes FROM coach_notebook WHERE approved_at IS NOT NULL AND rejected_at IS NULL ORDER BY id DESC LIMIT 1`),
     q<{ thread_name: string; step: string; started_at: string; planned_minutes: number }>(`SELECT t.name AS thread_name, s.step, s.started_at, s.planned_minutes FROM focus_sessions s JOIN threads t ON t.id = s.thread_id WHERE s.ended_at IS NULL ORDER BY s.id DESC LIMIT 1`),
     calendarDay(env, local.date, zone, calendarFetch).catch(() => null),
   ]);

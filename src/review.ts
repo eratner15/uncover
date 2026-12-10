@@ -206,6 +206,21 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
       if (read.notebook) await env.DB.prepare(`INSERT INTO coach_notebook (week, notes) VALUES (?, ?)`).bind(stats.week, read.notebook).run();
       return json({ read, source, notice });
     }
+    // M6 item 6: the pattern note is used by the coach only after Evan approves it (he can fix the words first).
+    if (url.pathname === "/api/review/notebook") {
+      const stats = await weekStats(env, now);
+      const n = await env.DB.prepare(`SELECT id FROM coach_notebook WHERE week = ? ORDER BY id DESC LIMIT 1`).bind(stats.week).first<{ id: number }>();
+      if (!n) throw new ReviewError("no pattern note this week");
+      if (body.decision === "reject") {
+        await env.DB.prepare(`UPDATE coach_notebook SET rejected_at = ?, approved_at = NULL, updated_at = ? WHERE id = ?`).bind(now.toISOString(), now.toISOString(), n.id).run();
+        return json({ ok: true, approved: false });
+      }
+      if (body.decision !== "approve") throw new ReviewError("decision must be approve or reject");
+      const notes = typeof body.notes === "string" ? body.notes.replace(/\s*\u2014\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, 600) : "";
+      if (notes && suggestsCrisis(notes)) { await logCrisis(env); return json({ crisis: CRISIS_MESSAGE }); }
+      await env.DB.prepare(`UPDATE coach_notebook SET notes = COALESCE(NULLIF(?, ''), notes), approved_at = ?, rejected_at = NULL, updated_at = ? WHERE id = ?`).bind(notes, now.toISOString(), now.toISOString(), n.id).run();
+      return json({ ok: true, approved: true });
+    }
     if (url.pathname === "/api/review/done") {
       checkSkillChoice(body.skill);
       const stats = await weekStats(env, now);
