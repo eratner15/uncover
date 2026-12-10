@@ -323,3 +323,13 @@ Also: the coach context's `active_experiment` section is now filled (running exp
 **Deploy.** None: no Cloudflare credentials. The deploy command at the top of Needs Evan still applies.
 **Cost.** App API spend: $0. Build session: one Opus session, about 35 minutes.
 **Needs Evan.** New: J (December retro file, no action now). Still open: I (what to build after M5; the nightly runs are idle until you answer), deploy, H (push subscription), G (ASRS wording), F (3 threat phrases), C (calendar links), D (mail), E (Notion), 3 (GITHUB_TOKEN).
+
+## 2026-12-10 (build/loop, daytime cloud session, M6 from the uploaded master prompt v1)
+**Input.** Evan uploaded UNCOVER_MASTER_PROMPT.md (v1). Read as the answer to Needs Evan I. Audited its definition of done and phases A to F against the app; the repo spec v2.2 and stack stay.
+**Built (M6, 7 items).** Central em dash strip on all model output; `/breathe` precached for offline use; "Too big" on Home; coach chat park, kill, next step and new thread after one confirm tap; evening one-line updates for threads touched today and the anger thorn offer (chain, repair); weekly pattern note approval before the coach uses it; Home energy and time taps that change the pick.
+**Method.** Built in a side git worktree while the baseline gates ran in the main folder, then cherry-picked.
+**Tests.** Vitest 591/591 (+19). `npm run gates` 37/37 (new step `m6`; evening checks extended).
+**Deploy.** Preview, version 85deaa61. Migrations 0028 to 0037 applied (this includes the nightly M4 and M5 work that had no credentials).
+**Cost.** App API spend: $0 in tests (model calls mocked).
+**Needs Evan.** No new questions. Open: 0 (APP_PASSWORD), F (3 threat phrases), G (ASRS wording), H (push), C, D, E, 3.
+
