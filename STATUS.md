@@ -1,26 +1,24 @@
 # STATUS
 
-Last updated: 2026-12-10 (daytime cloud session: M6 done, 7/7; gates 37/37; deployed to the preview, version 85deaa61)
+Last updated: 2026-12-10 (nightly scheduled session: M7 and M8 done, M9 item 1 done; gates 41/41 pass; not deployed, no Cloudflare credentials)
 
-Previous: M6 (the gaps from the uploaded master prompt v1) is done and deployed with all the nightly M4 and M5 work (migrations 0028 to 0037).
-
-**Session end (uploaded master prompt v1, section 10).**
-1. What works now: everything in M1 to M6 at https://uncover.ratlinks.com (preview Worker `uncover-api-preview`, version 85deaa61). New today: Home energy and time taps, "Too big", coach chat thread changes with a confirm tap, evening thread lines and the anger thorn offer, pattern note approval, offline breathing.
-2. Incomplete: auth gate waits on `APP_PASSWORD` (Needs Evan 0); the 60/25/15 time split does not yet weigh the Home pick; a real model reply for the new coach actions is untested (local dev has no key; replies were mocked).
-3. Open decisions: Needs Evan 0, F, G, H, C, D, E and 3 below. I is answered (this upload).
-4. First step next session: read this file, then run `npm run gates`; if your answers to F or 0 are in, do those first; else pick the next spec part from Needs Evan I (a) to (d).
-5. Test first: on your phone, tap Energy "Low" and Time "15m" on Home, then "Too big", and tell me if the step you get is small enough to start.
+**Session end (nightly 2026-12-10).**
+1. What works now (local and in `build/loop`, not yet on the preview): M7 Calm layer v2 (grounding 5-4-3-2-1, three guided meditations, calm cards and 5 Whys, smart triggers, "Calm that helps you" in the weekly review), M8 Travel day mode (`#travel`, flight detection from the calendar, stage checklist with the one-pocket rule, one thing on travel days), M9 item 1 "What success looks like" (`#northstar`, north stars the coach reads first). On the preview (version 85deaa61): everything through M6.
+2. Incomplete: M9 items 2 to 4 (Chapter 5 cards, Day Ring and energy curve, gates). The "Calm that helps you" card and the Opus north star draft are untested with real data (local dev has no key; model replies were mocked in tests). Calendar flight detection needs Needs Evan C.
+3. Open decisions: Needs Evan 0, F, G, H, K (FYI), C, D, E and 3 below.
+4. First step next session: read this file, run `npm run gates`, then deploy the preview (`npm run deploy:preview:full` applies migrations 0038 and 0039), then claim M9 item 2.
+5. Test first, after the deploy: on your phone, Breathe > "Meditate" (90 s reset), then Uncover > "What success looks like". Tell me if the north stars sound like you.
 
 **Read BUILD_LOOP.md next. It sets the milestones (M1 to M5) and the loop rules.**
 
 ## Current milestone: M9 "First Uncover: the chapters not built" (nightly 2026-12-10; MASTER_PROMPT.md section 7.3 chapters 5 and 6; Needs Evan I option (d))
 Technical decision: Evan finished First Uncover on 2026-12-05, so these chapters open as their own screens from the Uncover home, not inside the onboarding flow. Chapter 2 (Connect the sources) already exists as Settings > Connections (M3 item 7); it is not rebuilt.
-- [ ] 1. Chapter 6 "What success looks like" (`#northstar`): four voice or text prompts (LCS, Cafecito, joy and revenue in 12 months; "What would you want to stop feeling?"), Opus (`onboarding_interviewer`, coach rules first) or a plain draft turns them into 3 to 5 north star statements, Evan edits and saves. Saved as confirmed, stated `self` beliefs (group "North star"), so the coach context reads them first. His raw answers are never stored. Crisis words stop.
+- [x] 1. Chapter 6 "What success looks like" (nightly 2026-12-10). `#northstar` (Uncover home door "What success looks like"; its line shows the first north star once saved). Four prompts, one per screen, voice or text, each can be skipped: a 12-month win at LCS, at Cafecito, in joy and revenue, and "What would you want to stop feeling?". "Draft": Opus (`onboarding_interviewer`, high effort, coach rules first, JSON contract, crisis flag) turns them into 3 to 5 north stars ("stop feeling" becomes the positive opposite); without a key, over budget or on a bad reply, a plain draft from his own words with a notice. He edits, removes or adds (1 to 5), then "Save my north stars": saved as confirmed, stated `self` beliefs in the "North star" group (value 10, so the coach context lists them first as "North star: ..."); a new save replaces the set. His answers are never stored and never logged. Crisis words stop on the phone and the server. No migration. `src/shared/northstar.ts`, `src/northstar.ts` (`GET /api/northstar`, `POST /api/northstar/draft`, `/save`), `web/src/northstar.ts`. Tests `test/northstar.test.ts` (8); browser `scripts/northstar-check.mjs` (gate step `northstar`); `#northstar` in the tap, contrast and a11y audits. Not in v1: the Map and the weekly review do not show the north stars yet.
 - [ ] 2. Chapter 5 cards (`#brain`): transition cards (multi-select), behavior cards 1 to 5 (time blindness, hyperfocus, working memory leaks, task paralysis, novelty chase, emotional surge, "just one more thing"), tools sweep to `tools_registry`, link to the ASRS screener.
 - [ ] 3. Chapter 5 Day Ring (typical weekday and travel day arcs) and energy curve (one finger).
 - [ ] 4. M9 gates.
 
-In progress: M9 item 1 (nightly 2026-12-10).
+In progress: none. Next: M9 item 2 (unclaimed).
 
 ## Milestone M8 "Travel day mode" (nightly 2026-12-10; MASTER_PROMPT.md section 10.3 and 9.2.2; Needs Evan I option (c))
 Technical decision: option (b) push inline reply cannot be built for the iPhone (see Needs Evan K), so the run takes (c). Calendar links are not connected yet (Needs Evan C), so a manual "Travel today" switch comes first and calendar detection works as soon as the feeds exist.
@@ -175,6 +173,7 @@ Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-i
 - Focus timer outcome: `POST /api/home/frozen/done` logs `friction_metrics` (flow `frozen`, or `focus` for Start on the next step line, `skipped` = stopped) and, when he started on a thread, a `thread_events` row and `threads.last_activity_at`. Outcome counts on Home (last 7 days, only counts above zero): on-time exits (`transitions.delta_minutes <= 0`), threads closed (`done` or `killed`), first steps taken, wins.
 
 ## Needs Evan
+**Deploy the nightly 2026-12-10 work (about 2 minutes, on your PC).** On `build/loop`: `git pull && npm ci && npm run gates`, then `npm run deploy:preview:full`. It applies migrations 0038 (calm_sessions rebuilt with `variant`; rows and encrypted moods kept) and 0039 (`travel_days`) to the preview D1 and deploys the Worker.
 ~~Deploy the nightly M4 and M5 work~~ Done 2026-12-10 by the daytime cloud session: `npm run gates` 37/37, then `deploy:preview:full` applied migrations 0028 to 0037 (version 85deaa61).
 K. **Push inline reply (Needs Evan I option b): not possible on your iPhone (no action needed, FYI).** Web push has no inline text reply in any browser. iPhone web push (iOS 16.4 and later) also shows no action buttons; a tap only opens the app. The app already does the best iPhone path: the evening ping opens the review with the mic ready. On Android or desktop Chrome, buttons such as "Skip tonight" are possible. Reply "add Android buttons" if you ever use Uncover there; otherwise I leave it.
 J. **Monthly retro file (no action now).** `docs/retro-2026-12.md` is due in the first 7 days of January (docs/SELF_IMPROVEMENT.md step 7). It needs real use in December to say anything; with none, the run writes a short "no data" retro.

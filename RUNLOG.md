@@ -333,3 +333,16 @@ Also: the coach context's `active_experiment` section is now filled (running exp
 **Cost.** App API spend: $0 in tests (model calls mocked).
 **Needs Evan.** No new questions. Open: 0 (APP_PASSWORD), F (3 threat phrases), G (ASRS wording), H (push), C, D, E, 3.
 
+
+## 2026-12-10 (build/loop, nightly scheduled session, about 01:13 to 04:40 UTC)
+**Did.** Feedback (`app_feedback` on the preview D1 through the Cloudflare connector): 0 open notes. M6 was done with no new answer to Needs Evan I, so the run took the order proposed there.
+- M7 "Calm layer v2" (done, 5 items): grounding 5-4-3-2-1; guided meditations (90 s reset, 3 min settle, 5 min wind-down) with timed cues and an optional device voice guide (off by default); calm cards (Decision Pause, Energy Audit, Body Scan) and 5 Whys (words stay on the phone, crisis-checked); smart triggers (4-7-8 after an RSD reframe, settle for low mood, guided wind-down after the evening review, 90 s reset before a stuck thread); weekly review "Calm that helps you (last 4 weeks)". Migration 0038.
+- M8 "Travel day mode" (done, 4 items): flight detection from today's calendar (titles never stored) or "Travel today?"; `#travel` stages home to hotel with the one-pocket rule and a box breath at the gate; leave-by from the flight time; Home and the morning launch ask for one thing. Migration 0039.
+- M9 item 1: "What success looks like" (`#northstar`): four prompts, Opus or a plain draft, 1 to 5 north stars saved as confirmed beliefs that the coach reads first. Answers never stored.
+- Needs Evan I option (b) push inline reply: not possible on iPhone web push (no text reply in any browser, no action buttons on iOS). Written as Needs Evan K (FYI).
+- Self-improvement job: no change (0 daily-flow runs in 7 days). Logged in `docs/IMPROVEMENT_LOG.md`.
+**Fixed.** The new calm-triggers browser check was flaky in full gate runs: Playwright's fake clock covers the whole browser context, and the evening screen ignores taps for 300 ms after it changes (ghost-tap guard). The check now uses its own context, waits out the guard, scopes overlay buttons, and prints diagnostics if the skip does not land.
+**Tests.** Vitest 627/627 (+36: calmTools 15, review calm 2, travel 11, northstar 8). Typecheck, check:gen and `npm run guard` clean. `npm run gates` 41/41 (new steps calm, calm-triggers, travel, northstar; tap, contrast and a11y audits cover `/breathe?p=ground|settle|cards|whys`, `#travel`, `#northstar`). Migrations 0038 and 0039 apply on local D1 (0038 keeps old rows and ciphertext; tested).
+**Deploy.** None: no Cloudflare credentials (the connector reads D1 only). Command at the top of Needs Evan.
+**Cost.** App API spend: $0 (model calls mocked in tests; local dev has no key). Build session: one Opus session, about 3.5 hours (most of it full gate runs).
+**Needs Evan.** New: deploy the preview (migrations 0038, 0039); K (FYI: no inline reply on iPhone). Still open: 0 (APP_PASSWORD), F (3 threat phrases), G (ASRS wording), H (push subscription), C (calendar links, also turns on flight detection), D (mail), E (Notion), 3 (GITHUB_TOKEN).
