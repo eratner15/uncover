@@ -243,6 +243,20 @@ describe("I'm frozen", () => {
     expect(body.threads.map((t: any) => t.id)).toEqual([5, 3, 8]);
   });
 
+  it("Too big: shrinks the step he named into its first 2 minutes (M6 item 3)", async () => {
+    const e = env({ ANTHROPIC_API_KEY: "test-key" });
+    await seedActive(e);
+    const f = fakeClaude("Open the deck and write slide one's title.");
+    const r = await post(e, "/api/home/frozen", { thread_id: 5, too_big: "Finish the whole pitch deck" }, { ...deps, fetchImpl: f as never });
+    expect(r.body).toMatchObject({ step: "Open the deck and write slide one's title.", source: "coach", thread: { id: 5 } });
+    const sent = JSON.parse((f.mock.calls[0]![1] as RequestInit).body as string);
+    expect(sent.messages[0].content).toMatch(/feels too big to start: "Finish the whole pitch deck"/);
+    const plain = await post(env(), "/api/home/frozen", { thread_id: 5, too_big: "Finish the deck" });
+    expect(plain.body.source).toBe("fallback");
+    const c = await post(env({ ANTHROPIC_API_KEY: "test-key" }), "/api/home/frozen", { thread_id: 5, too_big: "I want to end my life" });
+    expect(c.body.crisis).toBe(true);
+  });
+
   it("gets a 2-minute first step from Sonnet with the coach and safety rules", async () => {
     const e = env({ ANTHROPIC_API_KEY: "test-key" });
     await seedActive(e);

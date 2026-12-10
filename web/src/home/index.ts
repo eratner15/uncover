@@ -90,13 +90,30 @@ function homeScreen(d: api.HomeData): HTMLElement {
       ? h("p", { class: "one" }, "Today's one thing: ", h("b", {}, `${one.name}.`))
       : h("p", { class: "one" }, ctx.firstUncoverOpen ? "Finish First Uncover and I will pick today's one thing." : "No active thread yet. Tap I'm frozen to find a first step."));
 
+  // "Too big" (M6 item 3): one tap turns the next step into its first 2 minutes. Start then uses the small step.
+  let shownStep: string | null = null;
+  const tooBig = one ? h("button", { class: "btn text small", "data-too-big": "", style: "min-height:44px", onclick: async () => {
+    tooBig!.setAttribute("disabled", "");
+    try {
+      const r = await api.frozenStep({ thread_id: one.thread_id, too_big: one.next_step ?? `Find the next step for ${one.name}.` });
+      if ("crisis" in r) { stepCard?.replaceWith(careCard(r)); return; }
+      shownStep = r.step;
+      const line = stepCard?.querySelector(".txt span:last-child");
+      if (line) line.textContent = r.step;
+      const kicker = stepCard?.querySelector(".txt .kicker");
+      if (kicker) kicker.textContent = "First 2 minutes";
+      tooBig!.remove();
+    } catch { tooBig!.removeAttribute("disabled"); }
+  } }, "Too big") : null;
   const stepCard = one
     ? h("div", { class: "card stepcard" },
         h("div", { class: "breath-ring mini", "aria-hidden": "true" }, h("div", { class: "breath-orb" })),
         h("div", { class: "txt" },
           h("span", { class: "kicker" }, "Next step"),
           h("span", {}, one.next_step ?? "No next step yet. Tap Start and spend 2 minutes to find it.")),
-        h("button", { class: "btn start", onclick: () => focus({ step: one.next_step ?? `Find the next step for ${one.name}.`, threadId: one.thread_id, from: "next_step" }) }, "Start"))
+        h("div", { style: "display:flex;flex-direction:column;gap:6px;flex:none" },
+          h("button", { class: "btn start", onclick: () => focus({ step: shownStep ?? one.next_step ?? `Find the next step for ${one.name}.`, threadId: one.thread_id, from: "next_step" }) }, "Start"),
+          tooBig))
     : null;
 
   const tops = d.top_three.items.length

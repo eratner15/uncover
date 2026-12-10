@@ -25,7 +25,7 @@ const post = <T>(path: string, body: unknown): Promise<T> =>
 export const getHome = (): Promise<HomeData> => call("/api/home");
 export const setTop = (index: number, done: boolean, text: string) => post<{ items: TopItem[] }>("/api/home/top", { index, done, text });
 export const getFrozen = (): Promise<{ question: string; threads: Array<{ id: number; name: string; domain: string }> }> => call("/api/home/frozen");
-export const frozenStep = (pick: { thread_id: number } | { text: string }): Promise<FrozenStep | Crisis> => post("/api/home/frozen", pick);
+export const frozenStep = (pick: { thread_id: number; too_big?: string } | { text: string }): Promise<FrozenStep | Crisis> => post("/api/home/frozen", pick);
 export const focusDone = (body: { thread_id: number | null; step: string; seconds: number; started: boolean; from: "frozen" | "next_step" }) =>
   post<{ ok: true; message: string }>("/api/home/frozen/done", body);
 

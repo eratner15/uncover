@@ -200,7 +200,12 @@ async function frozenStep(env: Env, body: Record<string, unknown>, deps: HomeDep
     active_threads: active.filter((t) => t.status !== "stalled").slice(0, 7).map((t) => `- ${t.name}${t.next_step ? `: ${t.next_step}` : ""}`).join("\n"),
     stalled_threads: active.filter((t) => t.status === "stalled").slice(0, 7).map((t) => `- ${t.name}${t.next_step ? `: ${t.next_step}` : ""}`).join("\n"),
   });
-  const ask = thread ? `The heaviest thread right now:\n${threadBrief(thread)}` : `The heaviest thing right now, in his words: ${own}`;
+  // "Too big" on Home (M6 item 3): the same 2-minute first step, for the next step he finds too big.
+  const tooBig = typeof body.too_big === "string" ? body.too_big.replace(/\s+/g, " ").trim().slice(0, 300) : "";
+  if (tooBig && suggestsCrisis(tooBig)) { await logCrisis(env); return json({ crisis: true, ...CRISIS_MESSAGE }); }
+  const ask = thread
+    ? `${tooBig ? `This next step feels too big to start: "${tooBig}". Give the first 2 minutes of it.\n` : "The heaviest thread right now:\n"}${threadBrief(thread)}`
+    : `The heaviest thing right now, in his words: ${own}`;
 
   let step = "";
   let source: "coach" | "fallback" = "fallback";
