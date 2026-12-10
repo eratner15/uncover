@@ -4,7 +4,8 @@ import { queuedPost } from "../pwa/core";
 export interface TopItem { text: string; done: boolean }
 export interface HomeData {
   date: string;
-  one_thing: { thread_id: number; name: string; next_step: string | null } | null;
+  one_thing: { thread_id: number; name: string; next_step: string | null; why?: string | null } | null;
+  now_state?: { energy: "low" | "medium" | "high" | null; minutes: number | null } | null;
   top_three: { items: TopItem[]; saved: boolean };
   outcomes: { on_time_exits: number; threads_closed: number; wins: number; first_steps: number; line: string | null };
   ideas_cooling: number;
@@ -23,6 +24,7 @@ const post = <T>(path: string, body: unknown): Promise<T> =>
   call<T>(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 export const getHome = (): Promise<HomeData> => call("/api/home");
+export const saveNow = (b: { energy?: string; minutes?: number }): Promise<HomeData> => post("/api/home/now", b);
 export const setTop = (index: number, done: boolean, text: string) => post<{ items: TopItem[] }>("/api/home/top", { index, done, text });
 export const getFrozen = (): Promise<{ question: string; threads: Array<{ id: number; name: string; domain: string }> }> => call("/api/home/frozen");
 export const frozenStep = (pick: { thread_id: number; too_big?: string } | { text: string }): Promise<FrozenStep | Crisis> => post("/api/home/frozen", pick);

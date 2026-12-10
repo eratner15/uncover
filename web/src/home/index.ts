@@ -87,8 +87,23 @@ function homeScreen(d: api.HomeData): HTMLElement {
       feedbackButton(where("home", { one_thing: one?.thread_id ?? null }))),
     h("h1", {}, `Good ${partOfDay(now.getHours())}, `, h("em", { class: "gold" }, "Evan.")),
     one
-      ? h("p", { class: "one" }, "Today's one thing: ", h("b", {}, `${one.name}.`))
+      ? h("p", { class: "one" }, "Today's one thing: ", h("b", {}, `${one.name}.`), one.why ? h("span", { class: "small muted", style: "display:block;margin-top:4px" }, one.why) : null)
       : h("p", { class: "one" }, ctx.firstUncoverOpen ? "Finish First Uncover and I will pick today's one thing." : "No active thread yet. Tap I'm frozen to find a first step."));
+
+  // M6 item 7: energy and time available, one tap each. The pick for right now weighs them.
+  const ns = d.now_state ?? null;
+  const chip = (label: string, on: boolean, body: { energy?: string; minutes?: number }, group: string) => h("button", {
+    class: "btn small", role: "radio", "aria-checked": String(on), [`data-${group}`]: String(body.energy ?? body.minutes),
+    style: `min-height:44px;padding:0 10px;${on ? "border-color:var(--amber);color:var(--amber)" : ""}`,
+    onclick: async () => { try { const nd = await api.saveNow(body); data = nd; ctx.show(homeScreen(nd)); } catch { toast("Not saved. Try again."); } },
+  }, label);
+  const nowRow = one ? h("div", { style: "display:flex;flex-direction:column;gap:6px" },
+    h("div", { role: "radiogroup", "aria-label": "Energy", style: "display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px;align-items:center" },
+      h("span", { class: "kicker", style: "min-width:52px" }, "Energy"),
+      ...(["low", "medium", "high"] as const).map((e) => chip(e === "medium" ? "Med" : e[0]!.toUpperCase() + e.slice(1), ns?.energy === e, { energy: e }, "energy"))),
+    h("div", { role: "radiogroup", "aria-label": "Time available", style: "display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:6px;align-items:center" },
+      h("span", { class: "kicker", style: "min-width:52px" }, "Time"),
+      ...([15, 30, 60, 120] as const).map((m) => chip(m === 120 ? "2h+" : m === 60 ? "1h" : `${m}m`, ns?.minutes === m, { minutes: m }, "minutes")))) : null;
 
   // "Too big" (M6 item 3): one tap turns the next step into its first 2 minutes. Start then uses the small step.
   let shownStep: string | null = null;
@@ -277,6 +292,7 @@ function homeScreen(d: api.HomeData): HTMLElement {
     ctx.firstUncoverOpen ? null : review,
     retro, // due only after a month of use, so it shows even while First Uncover is open
     serving, // due only after 4 weeks of use, so it shows even while First Uncover is open
+    nowRow,
     stepCard,
     snap,
     skill,

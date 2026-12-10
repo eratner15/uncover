@@ -146,3 +146,33 @@ export function focusState(elapsedMs: number, totalSeconds = FOCUS_SECONDS): { r
 export function partOfDay(hour: number): "morning" | "afternoon" | "evening" {
   return hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
 }
+
+// ---- Energy and time on Home (M6 item 7; uploaded master prompt v1 phase B) ----------------------
+export const ENERGY = ["low", "medium", "high"] as const;
+export type Energy = (typeof ENERGY)[number];
+export const MINUTES = [15, 30, 60, 120] as const;
+export interface NowState { energy: Energy | null; minutes: number | null }
+export const isEnergy = (v: unknown): v is Energy => typeof v === "string" && (ENERGY as readonly string[]).includes(v);
+export const isMinutes = (v: unknown): v is number => typeof v === "number" && (MINUTES as readonly number[]).includes(v);
+
+/**
+ * The one thing for right now, from the top 3 active threads (focus first).
+ *  - Nothing tapped, medium energy, or high energy with 30 minutes or more: the top thread.
+ *  - Low energy: the thread he moved most recently (easiest to pick up again).
+ *  - 15 minutes: a thread that already has a next step (no time to find one), else the top thread.
+ * Returns the thread and a plain "why" line when the pick moved off the top thread.
+ */
+export function pickOneThing<T extends HomeThread & { last_activity_at?: string | null }>(active: T[], s: NowState | null): { thread: T | null; why: string | null } {
+  const top = active.slice(0, 3);
+  const first = top[0] ?? null;
+  if (!first || !s) return { thread: first, why: null };
+  if (s.energy === "low") {
+    const recent = [...top].sort((a, b) => (b.last_activity_at ?? "").localeCompare(a.last_activity_at ?? ""))[0]!;
+    if (recent.last_activity_at && recent.id !== first.id) return { thread: recent, why: "Low energy: this is the thread you moved last, so it is the easiest to pick up." };
+  }
+  if (s.minutes === 15) {
+    const ready = top.find((t) => t.next_step);
+    if (ready && ready.id !== first.id) return { thread: ready, why: "15 minutes: this one already has a next step, so you can start now." };
+  }
+  return { thread: first, why: null };
+}

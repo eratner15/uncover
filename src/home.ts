@@ -16,6 +16,7 @@ import {
   FOCUS_SECONDS, FROZEN_BREATH_SECONDS, FROZEN_OPTIONS, MAX_CAPTURE_CHARS,
   activeThreads, captureMessage, cleanStep, coolingUntil, deriveTopThree, fallbackStep, outcomeLine, parseTopThree,
   type HomeThread, type OutcomeCounts, type TopItem,
+  isEnergy, isMinutes, pickOneThing, type NowState,
 } from "./shared/home";
 import type { Env } from "./env";
 
@@ -36,11 +37,12 @@ interface ThreadRow extends HomeThread {
   last_heard: string | null;
   deep_answers: string | null;
   lives_in: string | null;
+  last_activity_at: string | null;
 }
 
 async function threads(env: Env): Promise<ThreadRow[]> {
   const { results } = await env.DB.prepare(
-    `SELECT id, name, domain, status, sweep_rating, rank_position, focus_slot, next_step, description, last_heard, deep_answers, lives_in FROM threads`,
+    `SELECT id, name, domain, status, sweep_rating, rank_position, focus_slot, next_step, description, last_heard, deep_answers, lives_in, last_activity_at FROM threads`,
   ).all<ThreadRow>();
   return results;
 }
@@ -78,17 +80,37 @@ async function outcomes(env: Env, now: Date): Promise<OutcomeCounts> {
   return { on_time_exits, threads_closed, wins, first_steps, focus_sessions };
 }
 
+/** Today's latest energy and time taps, or null when he has not tapped today. */
+async function nowState(env: Env, date: string): Promise<NowState | null> {
+  const r = await env.DB.prepare(`SELECT energy, minutes FROM now_checks WHERE date = ? ORDER BY id DESC LIMIT 1`).bind(date).first<{ energy: string | null; minutes: number | null }>().catch(() => null);
+  return r ? { energy: isEnergy(r.energy) ? r.energy : null, minutes: r.minutes } : null;
+}
+
+/** POST /api/home/now { energy?, minutes? }: one tap each. Keeps the other value from earlier today. */
+async function saveNow(env: Env, now: Date, body: Record<string, unknown>): Promise<Response> {
+  if (body.energy !== undefined && !isEnergy(body.energy)) throw new Bad("energy must be low, medium or high");
+  if (body.minutes !== undefined && !isMinutes(body.minutes)) throw new Bad("minutes must be 15, 30, 60 or 120");
+  const date = await today(env, now);
+  const prev = await nowState(env, date);
+  const energy = (body.energy as string | undefined) ?? prev?.energy ?? null;
+  const minutes = (body.minutes as number | undefined) ?? prev?.minutes ?? null;
+  await env.DB.prepare(`INSERT INTO now_checks (date, energy, minutes, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`).bind(date, energy, minutes, now.toISOString(), now.toISOString()).run();
+  return json(await getHome(env, now));
+}
+
 export async function getHome(env: Env, now: Date): Promise<Record<string, unknown>> {
   const date = await today(env, now);
   const active = activeThreads(await threads(env));
-  const first = active[0] ?? null;
+  const now_state = await nowState(env, date);
+  const { thread: first, why } = pickOneThing(active, now_state);
   const counts = await outcomes(env, now);
   const cooling = await env.DB.prepare(`SELECT COUNT(*) n FROM idea_inbox WHERE outcome IS NULL AND cooling_until > ?`)
     .bind(now.toISOString())
     .first<{ n: number }>();
   return {
     date,
-    one_thing: first ? { thread_id: first.id, name: first.name, next_step: first.next_step } : null,
+    one_thing: first ? { thread_id: first.id, name: first.name, next_step: first.next_step, why } : null,
+    now_state,
     top_three: await topThree(env, date, active),
     outcomes: { ...counts, line: outcomeLine(counts) },
     ideas_cooling: cooling?.n ?? 0,
@@ -259,9 +281,9 @@ export async function handleHome(request: Request, env: Env, url: URL, deps: Hom
       const active = activeThreads(await threads(env));
       return json({ question: "Which thread feels heaviest right now?", threads: frozenOptions(active) });
     }
-    const writes = ["POST /api/home/top", "POST /api/home/capture", "POST /api/home/frozen", "POST /api/home/frozen/done"];
+    const writes = ["POST /api/home/top", "POST /api/home/capture", "POST /api/home/frozen", "POST /api/home/frozen/done", "POST /api/home/now"];
     if (!writes.includes(route)) {
-      const known = ["/api/home", "/api/home/frozen", "/api/home/top", "/api/home/capture", "/api/home/frozen/done"];
+      const known = ["/api/home", "/api/home/frozen", "/api/home/top", "/api/home/capture", "/api/home/frozen/done", "/api/home/now"];
       return json({ error: known.includes(url.pathname) ? "method_not_allowed" : "not_found" }, known.includes(url.pathname) ? 405 : 404);
     }
     if (!(request.headers.get("content-type") ?? "").startsWith("application/json")) return json({ error: "json_required" }, 415);
@@ -274,6 +296,7 @@ export async function handleHome(request: Request, env: Env, url: URL, deps: Hom
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_request", reason: "body must be a JSON object" }, 400);
     if (route === "POST /api/home/top") return json(await setTopDone(env, now, body));
     if (route === "POST /api/home/capture") return await capture(env, now, body);
+    if (route === "POST /api/home/now") return await saveNow(env, now, body);
     if (route === "POST /api/home/frozen") return await frozenStep(env, body, deps);
     return await frozenDone(env, now, body);
   } catch (e) {

@@ -111,7 +111,7 @@ describe("GET /api/home", () => {
     const { status, body } = await get(e, "/api/home");
     expect(status).toBe(200);
     expect(body.date).toBe("2026-12-05");
-    expect(body.one_thing).toEqual({ thread_id: 5, name: await name(e, 5), next_step: "Ship the sample report" });
+    expect(body.one_thing).toEqual({ thread_id: 5, name: await name(e, 5), next_step: "Ship the sample report", why: null });
     expect(body.top_three.saved).toBe(false);
     expect(body.top_three.items.map((x: any) => x.text)).toEqual([`${await name(e, 5)}: Ship the sample report`, `${await name(e, 3)}: Write the intro`, await name(e, 8)]);
     expect(body.outcomes.line).toBeNull();
