@@ -18,6 +18,7 @@ import { ritualOff } from "./rituals";
 import { applySkillChoice, checkSkillChoice, SkillError, skillState } from "./skills";
 import { RuleError } from "./shared/playbook";
 import { FRICTION_TAGS } from "./shared/transition";
+import { calmHelps, calmHelpsLine, type CalmMoodRow } from "./shared/calmTools";
 import { decisionSummary, PARK_DAYS, suggestDecision, validAnswers } from "./shared/decision";
 import { allocation, allocationLine, DECISIONS, FRICTION_VERDICTS, frictionReview, reviewWeek, lastSevenDays, needsTriage, parseReviewRead, REVIEW_JOB, type FrictionRow, type ReviewRead } from "./shared/review";
 
@@ -51,6 +52,7 @@ export async function weekStats(env: Env, now: Date) {
     q<FrictionRow>(`SELECT flow, skipped, date, completion_seconds FROM friction_metrics WHERE date >= ?`, since14),
   ]);
   const catches = await catchCounts(env, days, since);
+  const helps = await calmHelpsFor(env, now);
   const minutes: Record<string, number> = {};
   const outcomes = { done: 0, moved: 0, stuck: 0, switched: 0 };
   let focusMinutes = 0;
@@ -87,10 +89,39 @@ export async function weekStats(env: Env, now: Date) {
     catches: { ...catches, line: catchSummary(catches) },
     resets: resets[0]?.n ?? 0,
     calm: calm[0]?.n ?? 0,
+    calm_helps: helps,
     mood_avg: moodAvg,
     allocation: { ...alloc, line: allocationLine(alloc) },
     friction: frictionReview(friction, today),
   };
+}
+
+/** Days of calm sessions read for "which calm tool helps most" (one week is often too few sessions). */
+export const CALM_HELPS_DAYS = 28;
+
+/**
+ * M7 item 4 (section 9.2): which calm protocols help Evan most, from mood before and after over 28 days.
+ * Moods are decrypted in memory only; only the per-protocol averages leave this function. Without the key: null.
+ */
+export async function calmHelpsFor(env: Env, now: Date): Promise<{ line: string; rows: Array<{ label: string; lift: number; rated: number }> } | null> {
+  if (!env.ENCRYPTION_KEY) return null;
+  const since = new Date(now.getTime() - CALM_HELPS_DAYS * 86400000).toISOString();
+  const rows = await env.DB.prepare(`SELECT protocol, variant, mood_before_enc AS b, mood_after_enc AS a FROM calm_sessions WHERE created_at >= ?`)
+    .bind(since).all<{ protocol: string; variant: string | null; b: string | null; a: string | null }>().then((r) => r.results).catch(() => []);
+  if (!rows.length) return null;
+  const key = await importKey(env.ENCRYPTION_KEY);
+  const dec = async (v: string | null) => (v ? Number(await decryptField(key, v).catch(() => "NaN")) : null);
+  const moods: CalmMoodRow[] = [];
+  for (const r of rows) {
+    const before = await dec(r.b);
+    const after = await dec(r.a);
+    const ok = (n: number | null) => (n !== null && n >= 1 && n <= 5 ? n : null);
+    moods.push({ protocol: r.protocol, variant: r.variant, before: ok(before), after: ok(after) });
+  }
+  const helps = calmHelps(moods);
+  const line = calmHelpsLine(helps);
+  if (!line) return null;
+  return { line, rows: helps.filter((h) => h.lift !== null && h.rated >= 2).slice(0, 3).map((h) => ({ label: h.label, lift: h.lift!, rated: h.rated })) };
 }
 
 /** What the review screen needs: the state, plain lines and the proposal. Weekly numbers stay on the server. */

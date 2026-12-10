@@ -167,3 +167,38 @@ describe("weekly review API", () => {
     expect((await call(e, "/api/review")).body.done).toBe(true);
   });
 });
+
+describe("calm that helps (M7 item 4)", () => {
+  async function seed(e: Env, rows: Array<[string, string | null, number | null, number | null, string]>) {
+    const key = await importKey(KEY);
+    for (const [protocol, variant, b, a, at] of rows) {
+      await e.DB.prepare(`INSERT INTO calm_sessions (protocol, variant, trigger, duration_seconds, mood_before_enc, mood_after_enc, created_at) VALUES (?, ?, 'manual', 60, ?, ?, ?)`)
+        .bind(protocol, variant, b === null ? null : await encryptField(key, String(b)), a === null ? null : await encryptField(key, String(a)), at).run();
+    }
+  }
+  it("names the calm tool that lifts his mood most over 4 weeks, averages only", async () => {
+    const e = env({ ENCRYPTION_KEY: KEY });
+    await seed(e, [
+      ["physiological_sigh", null, 2, 4, "2026-12-03T10:00:00.000Z"],
+      ["physiological_sigh", null, 3, 4, "2026-11-20T10:00:00.000Z"],
+      ["meditation", "settle_3", 2, 3, "2026-12-01T10:00:00.000Z"],
+      ["meditation", "settle_3", 3, 3, "2026-11-25T10:00:00.000Z"],
+      ["box", null, 1, 5, "2026-10-01T10:00:00.000Z"], // older than 28 days: left out
+      ["box", null, 1, 5, "2026-10-02T10:00:00.000Z"],
+    ]);
+    const r = await call(e, "/api/review");
+    expect(r.body.calm_helps).toEqual({
+      line: "Physiological sigh helps you most: mood up 1.5 on average over 2 rated sessions. Next: 3 min settle.",
+      rows: [{ label: "Physiological sigh", lift: 1.5, rated: 2 }, { label: "3 min settle", lift: 0.5, rated: 2 }],
+    });
+    expect(JSON.stringify(r.body.calm_helps)).not.toMatch(/v1:/);
+  });
+  it("shows nothing without the key or with too few rated sessions", async () => {
+    const e = env();
+    await e.DB.prepare(`INSERT INTO calm_sessions (protocol, trigger, duration_seconds, created_at) VALUES ('box','manual',60,'2026-12-03T10:00:00.000Z')`).run();
+    expect((await call(e, "/api/review")).body.calm_helps).toBeNull();
+    const k = env({ ENCRYPTION_KEY: KEY });
+    await seed(k, [["box", null, 2, 4, "2026-12-03T10:00:00.000Z"]]);
+    expect((await call(k, "/api/review")).body.calm_helps).toBeNull();
+  });
+});

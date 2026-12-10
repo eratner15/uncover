@@ -21,6 +21,7 @@ export type ReviewState = {
   focus: { sessions: number; minutes: number; done: number; moved: number; stuck: number; switched: number };
   transitions: { count: number; avg_delta: number | null; tags: Array<{ key: string; label: string; count: number }> };
   resets: number; calm: number; mood_avg: number | null;
+  calm_helps?: { line: string; rows: Array<{ label: string; lift: number; rated: number }> } | null;
   catches?: { caught: number; caught_early: number; snapped: number; calm: number; kit_catches: number; line: string };
   allocation: { total: number; line: string; rows: Array<{ domain: string; minutes: number; pct: number; target: number }> };
   triage: Thread[]; read: Read | null; read_source: string | null; last_experiment: Exp;
@@ -116,7 +117,15 @@ function stepWeek(host: ReviewHost, s: ReviewState): void {
         ...pl.signals.map((x) => h("p", { class: "small" }, x)),
         h("p", { class: "small muted" }, "That is not a failure. At the end you pick a change or a rest."))
     : null;
-  host.show(frame(host, 0, grid, plateauCard, catchCard, split, friction,
+  // M7 item 4 (section 9.2): which calm tools lift his mood most, last 4 weeks. Averages only.
+  const ch = s.calm_helps;
+  const calmCard = ch
+    ? h("div", { class: "card", "data-calm-helps": "", style: "display:flex;flex-direction:column;gap:6px;padding:14px" },
+        h("p", { class: "kicker" }, "Calm that helps you (last 4 weeks)"),
+        h("p", { class: "small" }, ch.line),
+        ...ch.rows.map((r) => h("p", { class: "small muted" }, `${r.label}: mood ${r.lift > 0 ? "up" : r.lift < 0 ? "down" : "same"}${r.lift ? ` ${Math.abs(r.lift)}` : ""}, ${r.rated} rated`)))
+    : null;
+  host.show(frame(host, 0, grid, plateauCard, catchCard, calmCard, split, friction,
     tag && tag.key !== "none" ? h("p", { class: "small" }, `Most common thing that slowed a switch: ${tag.label} (${tag.count}).`) : null,
     wins,
     s.curve ? h("button", { class: "btn text small", style: "align-self:flex-start;text-align:left", onclick: () => { location.hash = "#curve/review"; } }, `Compounding Curve: ${s.curve.line}`) : null,
