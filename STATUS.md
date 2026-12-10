@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-10 (daytime cloud session: M6 done, 7/7; gates 37/37; deployed to the preview, version 85deaa61)
 
-In progress: none. M6 (the gaps from the uploaded master prompt v1) is done and deployed with all the nightly M4 and M5 work (migrations 0028 to 0037).
+Previous: M6 (the gaps from the uploaded master prompt v1) is done and deployed with all the nightly M4 and M5 work (migrations 0028 to 0037).
 
 **Session end (uploaded master prompt v1, section 10).**
 1. What works now: everything in M1 to M6 at https://uncover.ratlinks.com (preview Worker `uncover-api-preview`, version 85deaa61). New today: Home energy and time taps, "Too big", coach chat thread changes with a confirm tap, evening thread lines and the anger thorn offer, pattern note approval, offline breathing.
@@ -12,6 +12,16 @@ In progress: none. M6 (the gaps from the uploaded master prompt v1) is done and 
 5. Test first: on your phone, tap Energy "Low" and Time "15m" on Home, then "Too big", and tell me if the step you get is small enough to start.
 
 **Read BUILD_LOOP.md next. It sets the milestones (M1 to M5) and the loop rules.**
+
+## Current milestone: M7 "Calm layer v2" (nightly 2026-12-10; MASTER_PROMPT.md section 9; Needs Evan I option (a), the session's own suggested order)
+Technical decision: M6 was done with no new answer to Needs Evan I, so the nightly run takes the order it proposed there: (a) Calm layer v2, then (b) push inline reply. Section 9.1 and 9.2 parts not built in v1.
+- [ ] 1. Grounding 5-4-3-2-1 and guided meditations (90 s reset, 3 min settle, 5 min wind-down) with timed cues on the breathing circle and an optional device voice guide. Logged to `calm_sessions` (`grounding_54321`, `meditation` + variant). Reachable from the breathe screen.
+- [ ] 2. Protocol cards and 5 Whys (Stillpoint port): Decision Pause, Energy Audit, Body Scan Express, 5 Whys (new). Words stay on the phone, crisis-checked.
+- [ ] 3. Smart triggers (section 9.2): after an RSD reframe offer 4-7-8; low mood offer the settle; evening review offers the wind-down; a stuck or stalled thread offers the 90 s reset before focus. Travel day waits on travel day mode.
+- [ ] 4. Weekly review reports which calm protocols help most (mood lift per protocol, decrypted in memory only).
+- [ ] 5. M7 gates: browser check `scripts/calm-check.mjs` (390 x 844, dark and light), new routes in the tap, contrast and a11y audits, `npm run gates` green.
+
+In progress: M7 item 1 (nightly 2026-12-10).
 
 ## Current milestone: M6 "Master prompt v1 gaps" (Evan uploaded UNCOVER_MASTER_PROMPT.md, 2026-12-10)
 Audit of its section 8 definition of done and phases A to F against the app. Already met: brain dump to a thread board (First Uncover), one next action on Home, the stuck flow (I'm frozen), the evening review with a summary, coach chat with threads and recent reviews, PWA, Playwright for the core flows. Waits on Evan: auth (Needs Evan 0, `APP_PASSWORD`). The repo spec (MASTER_PROMPT.md v2.2) and its stack stay; nothing is removed.
