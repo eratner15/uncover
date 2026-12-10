@@ -5,7 +5,7 @@ import { h } from "./dom";
 import { careCard, type Care } from "./care";
 import { sayMore } from "./voice";
 import { suggestsCrisis } from "../../src/shared/crisis";
-import type { Action } from "../../src/shared/coach";
+import { THREAD_DOMAINS, type Action } from "../../src/shared/coach";
 
 export interface CoachHost {
   show: (el: HTMLElement) => void;
@@ -18,9 +18,63 @@ type CoachState = { starters: Starter[]; conversation: { id: number; messages: M
 
 const leave = () => { location.hash = ""; };
 
+// Thread changes from the chat run only after this tap (M6 item 4). The button names the change in full.
+async function threadPost(body: Record<string, unknown>): Promise<{ ok?: boolean; open?: number; crisis?: unknown; reason?: string } | null> {
+  try {
+    const r = await fetch("/api/coach/thread", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    return (await r.json().catch(() => null)) as { ok?: boolean; open?: number; reason?: string } | null;
+  } catch { return null; }
+}
+
+function confirmChange(label: string, body: Record<string, unknown>, done: string, primary = false): HTMLElement {
+  const box = h("div", { style: "display:flex;flex-direction:column;gap:6px" });
+  const note = h("p", { class: "small", role: "status", style: "color:var(--amber)" });
+  const btn = h("button", { class: primary ? "btn primary" : "btn", "data-thread-change": String(body.kind) }, label);
+  btn.addEventListener("click", async () => {
+    btn.setAttribute("disabled", "");
+    const r = await threadPost(body);
+    if (r?.crisis) { box.replaceChildren(careCard(r.crisis as Care)); return; }
+    if (!r?.ok) { btn.removeAttribute("disabled"); note.textContent = r?.reason ? `Not saved: ${r.reason}.` : "Not saved. Try again."; return; }
+    btn.remove();
+    note.textContent = done;
+  });
+  box.append(btn, note);
+  return box;
+}
+
+function newThread(name: string): HTMLElement {
+  const box = h("div", { class: "card", style: "display:flex;flex-direction:column;gap:8px;padding:12px" });
+  const ask = h("button", { class: "btn", "data-thread-change": "new" }, `Add a thread: ${name}`);
+  ask.addEventListener("click", async () => {
+    const open = await fetch("/api/coach/thread", { credentials: "same-origin" }).then((r) => r.json() as Promise<{ open: number }>).catch(() => ({ open: 0 }));
+    const note = h("p", { class: "small", role: "status", style: "color:var(--amber)" });
+    const pick = (domain: string) => h("button", { class: "btn small", style: "min-height:44px", onclick: async () => {
+      const r = await threadPost({ kind: "new", name, domain });
+      if (r?.crisis) { box.replaceChildren(careCard(r.crisis as Care)); return; }
+      if (!r?.ok) { note.textContent = "Not saved. Try again."; return; }
+      box.replaceChildren(h("p", { class: "small", role: "status", style: "color:var(--amber)" }, `Added to ${domain}. You now have ${r.open} open threads.`));
+    } }, domain);
+    const inbox = h("button", { class: "btn text small", onclick: async () => {
+      const r = await fetch("/api/home/capture", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: name }) }).catch(() => null);
+      box.replaceChildren(h("p", { class: "small", role: "status", style: "color:var(--amber)" }, r?.ok ? "In the idea inbox. It cools for 72 hours." : "Not saved. Try again."));
+    } }, "Put it in the idea inbox instead");
+    box.replaceChildren(
+      h("p", {}, `You have ${open.open} open threads. Finishing beats starting. Add it anyway? Pick its area.`),
+      h("div", { style: "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" }, ...THREAD_DOMAINS.map(pick)),
+      inbox, note);
+  });
+  box.append(ask);
+  return box;
+}
+
 function actionButton(a: Action, names: Map<number, string>): HTMLElement {
   const go = (hash: string) => () => { location.hash = hash; };
+  const name = (id: number) => names.get(id) ?? "this thread";
   switch (a.kind) {
+    case "park": return confirmChange(`Park ${name(a.threadId)} for 30 days`, { kind: "park", thread_id: a.threadId }, "Parked. It comes back in 30 days.");
+    case "kill": return confirmChange(`Kill ${name(a.threadId)}`, { kind: "kill", thread_id: a.threadId }, "Killed. Closing a thread is a win.");
+    case "step": return confirmChange(`Set next step for ${name(a.threadId)}: ${a.step}`, { kind: "step", thread_id: a.threadId, step: a.step }, "Saved as the next step.", true);
+    case "new": return newThread(a.name);
     case "reset": return h("button", { class: "btn", onclick: go("#reset/coach") }, "Take the 3-minute reset");
     case "snap": return h("button", { class: "btn", onclick: go("#snap/coach") }, "Open the Snap kit");
     case "facts": return h("button", { class: "btn", onclick: go("#facts/coach") }, "Check the facts (1 min)");

@@ -10,6 +10,7 @@ import { handleSayMoreVoice } from "./voice";
 import { feedName, handleMorning } from "./morning";
 import { CONNECTORS, healthLine, type HealthRow } from "./shared/connectors";
 import { handleCoach } from "./coach";
+import { handleCoachThread } from "./coachThread";
 import { handleTransitions, runTransitionPushes } from "./transition";
 import { handleReview } from "./review";
 import { handleRestart } from "./restart";
@@ -141,6 +142,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   const transitions = await handleTransitions(request, env, url);
   if (transitions) return transitions;
+
+  const coachThread = await handleCoachThread(request, env, url);
+  if (coachThread) return coachThread;
 
   const coach = await handleCoach(request, env, url);
   if (coach) return coach;

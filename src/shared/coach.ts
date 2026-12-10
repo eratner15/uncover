@@ -1,3 +1,4 @@
+import { suggestsCrisis } from "./crisis";
 // Coach in a box: pure parts shared by the Worker, the phone and tests.
 
 export const MAX_TURN_CHARS = 4000;
@@ -26,7 +27,25 @@ export type Action =
   | { kind: "rsd" }
   | { kind: "capture" }
   | { kind: "morning" }
-  | { kind: "focus"; threadId: number };
+  | { kind: "focus"; threadId: number }
+  | { kind: "park"; threadId: number }
+  | { kind: "kill"; threadId: number }
+  | { kind: "step"; threadId: number; step: string }
+  | { kind: "new"; name: string };
+
+// Thread changes from the chat (M6 item 4). The coach proposes; Evan confirms with one tap; /api/coach/thread applies.
+export const THREAD_DOMAINS = ["LCS", "Cafecito", "Joy+Revenue", "Personal"] as const;
+export const PARK_DAYS_COACH = 30;
+const oneLine = (v: unknown, max: number): string | null => {
+  if (typeof v !== "string") return null;
+  let t = v.replace(/\s*[\u2013\u2014]\s*/g, ", ").replace(/\s+/g, " ").trim().replace(/^["“]|["”]$/g, "").trim();
+  if (!t) return null;
+  if (t.length > max) t = `${t.slice(0, max - 1).trimEnd()}…`;
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+export const cleanThreadStep = (v: unknown): string | null => oneLine(v, 140);
+export const cleanThreadName = (v: unknown): string | null => oneLine(v, 80);
+export const slugFor = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "thread";
 
 export const COACH_JOB = `Job: Coach in a box. Evan opens this when he needs guidance during the day.
 - You know his threads, focus, beliefs, recent days and calendar from the context pack. Use them by name.
@@ -45,9 +64,13 @@ export const COACH_JOB = `Job: Coach in a box. Evan opens this when he needs gui
   ACTION: capture
   ACTION: morning
   ACTION: focus <thread id from the context pack>
+  ACTION: park <thread id>   (only when he decided to park it; he confirms with a tap)
+  ACTION: kill <thread id>   (only when he decided to stop it; killing a thread is a win, never a failure)
+  ACTION: step <thread id> <the new next step, a physical action, 12 words or less>
+  ACTION: new <thread name>   (only after you named his open threads and asked which one the new idea replaces)
   Use at most one ACTION line. Leave it out when no action fits.`;
 
-const ACTION_LINE = /\n?[ \t]*ACTION:[ \t]*(reset|breathe|snap|facts|thought|rsd|capture|morning|focus[ \t]+(\d+))[ \t]*$/i;
+const ACTION_LINE = /\n?[ \t]*ACTION:[ \t]*(reset|breathe|snap|facts|thought|rsd|capture|morning|(focus|park|kill)[ \t]+(\d+)|step[ \t]+(\d+)[ \t]+([^\n]{3,160}?)|new[ \t]+([^\n]{2,100}?))[ \t]*$/i;
 
 /** Splits the reply into text and one optional action. Unknown or malformed action lines are dropped. */
 export function parseReply(raw: string, threadIds: ReadonlySet<number>): { text: string; action: Action | null } {
@@ -57,9 +80,16 @@ export function parseReply(raw: string, threadIds: ReadonlySet<number>): { text:
   if (m) {
     text = text.slice(0, m.index).trim();
     const kind = m[1]!.toLowerCase();
-    if (kind.startsWith("focus")) {
-      const id = Number(m[2]);
-      if (threadIds.has(id)) action = { kind: "focus", threadId: id };
+    if (m[2]) {
+      const id = Number(m[3]);
+      if (threadIds.has(id)) action = { kind: m[2].toLowerCase() as "focus" | "park" | "kill", threadId: id };
+    } else if (m[4]) {
+      const id = Number(m[4]);
+      const step = cleanThreadStep(m[5]);
+      if (threadIds.has(id) && step && !suggestsCrisis(step)) action = { kind: "step", threadId: id, step };
+    } else if (m[6]) {
+      const name = cleanThreadName(m[6]);
+      if (name && !suggestsCrisis(name)) action = { kind: "new", name };
     } else action = { kind: kind as "reset" | "breathe" | "snap" | "facts" | "thought" | "rsd" | "capture" | "morning" };
   }
   text = text.replace(/^ACTION:.*$/gim, "").replace(/\s*\u2014\s*/g, ", ").trim(); // no stray action lines, no em dashes
@@ -67,13 +97,22 @@ export function parseReply(raw: string, threadIds: ReadonlySet<number>): { text:
 }
 
 export function actionKey(a: Action | null): string | null {
-  return a ? (a.kind === "focus" ? `focus:${a.threadId}` : a.kind) : null;
+  if (!a) return null;
+  switch (a.kind) {
+    case "focus": case "park": case "kill": return `${a.kind}:${a.threadId}`;
+    case "step": return `step:${a.threadId}:${a.step}`;
+    case "new": return `new:${a.name}`;
+    default: return a.kind;
+  }
 }
 
 export function actionFromKey(k: string | null): Action | null {
   if (!k) return null;
-  const m = /^focus:(\d+)$/.exec(k);
-  if (m) return { kind: "focus", threadId: Number(m[1]) };
+  const m = /^(focus|park|kill):(\d+)$/.exec(k);
+  if (m) return { kind: m[1] as "focus" | "park" | "kill", threadId: Number(m[2]) };
+  const st = /^step:(\d+):(.+)$/.exec(k);
+  if (st) return { kind: "step", threadId: Number(st[1]), step: st[2]! };
+  if (k.startsWith("new:") && k.length > 4) return { kind: "new", name: k.slice(4) };
   return ["reset", "breathe", "snap", "facts", "thought", "rsd", "capture", "morning"].includes(k) ? ({ kind: k } as Action) : null;
 }
 
