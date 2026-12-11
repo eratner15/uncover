@@ -2,11 +2,15 @@
 //   GET  /api/brain                 -> { can_save, profile, tools, lines }
 //   PUT  /api/brain/<part> { data } -> { saved, profile, lines }   part: weekday_ring, travel_ring, energy, transitions, behaviors
 //   POST /api/brain/tools { tools } -> { tools } or { crisis }
+//   GET  /api/brain/today           -> { planned, actual, travel, weekend, ...compareDay }  (M11 item 2, read only)
 // Each part is health data, stored only encrypted. Without ENCRYPTION_KEY nothing is stored ({ saved: false }).
 // Tools go to tools_registry (plain names, like the other tools there).
 import type { Env } from "./env";
 import { decryptField, encryptField, importKey } from "./crypto";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
+import { localNow, validTimeZone } from "./push/schedule";
+import { travelOn } from "./travel";
+import { actualRing, compareDay, type Span } from "./shared/dayActual";
 import { PARTS, TOOL_PURPOSE, brainLines, cleanTools, emptyProfile, validPart, type BrainProfile, type Part } from "./shared/brain";
 
 const json = (data: unknown, status = 200): Response =>
@@ -41,6 +45,38 @@ async function startedTools(env: Env): Promise<string[]> {
   return results.map((r) => r.name);
 }
 
+/** Longest focus session counted, as in the weekly review. */
+const MAX_SESSION_MIN = 180;
+
+/**
+ * M11 item 2: today's focus sessions as local spans, against the planned ring (travel ring on a travel day).
+ * Read only. Without a key the plan is unknown (planned: null); the actual ring still shows.
+ */
+export async function brainToday(env: Env, now: Date) {
+  const tzRow = await env.DB.prepare(`SELECT value FROM app_settings WHERE key = 'timezone'`).first<{ value: string }>().catch(() => null);
+  const tz = tzRow?.value && validTimeZone(tzRow.value) ? tzRow.value : "America/New_York";
+  const here = localNow(now, tz);
+  const since = new Date(now.getTime() - 36 * 3600000).toISOString();
+  const { results } = await env.DB.prepare(`SELECT started_at, ended_at FROM focus_sessions WHERE started_at >= ? ORDER BY started_at`).bind(since)
+    .all<{ started_at: string; ended_at: string | null }>().catch(() => ({ results: [] as Array<{ started_at: string; ended_at: string | null }> }));
+  const spans: Span[] = [];
+  for (const r of results) {
+    const a = Date.parse(r.started_at);
+    if (!Number.isFinite(a)) continue;
+    const endMs = Math.min(r.ended_at ? Date.parse(r.ended_at) : now.getTime(), now.getTime(), a + MAX_SESSION_MIN * 60000);
+    if (!(endMs > a)) continue;
+    const s = localNow(new Date(a), tz), e = localNow(new Date(endMs), tz);
+    if (e.date < here.date || s.date > here.date) continue;
+    spans.push({ from: s.date < here.date ? 0 : s.minutes, to: e.date > here.date ? 1440 : e.minutes });
+  }
+  const travel = await travelOn(env, here.date).catch(() => false);
+  const dow = new Date(`${here.date}T12:00:00Z`).getUTCDay();
+  const weekend = dow === 0 || dow === 6;
+  const profile = await brainProfile(env);
+  const planned = travel ? profile.travel_ring : profile.weekday_ring;
+  return { date: here.date, now_min: here.minutes, travel, weekend, planned, actual: actualRing(spans), ...compareDay(planned, spans, here.minutes, { weekend, travel }) };
+}
+
 export async function handleBrain(request: Request, env: Env, url: URL, deps: { now?: () => Date } = {}): Promise<Response | null> {
   const m = /^\/api\/brain(?:\/([a-z_]+))?\/?$/.exec(url.pathname);
   if (!m) return null;
@@ -49,6 +85,10 @@ export async function handleBrain(request: Request, env: Env, url: URL, deps: { 
     if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
     const profile = await brainProfile(env);
     return json({ can_save: !!env.ENCRYPTION_KEY, profile, tools: await startedTools(env), lines: brainLines(profile) });
+  }
+  if (m[1] === "today") {
+    if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+    return json(await brainToday(env, now));
   }
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (m[1] === "tools") {

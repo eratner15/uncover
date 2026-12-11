@@ -71,6 +71,7 @@ function hub(host: BrainHost, st: State, note: string | null = null): void {
     h("p", { class: "muted" }, "Short parts. Do any of them, in any order. Each part saves on its own. The coach reads what you save."),
     note ? h("p", { class: "small", role: "status" }, note) : null,
     st.can_save ? null : h("p", { class: "error", role: "alert" }, "The app has no encryption key yet, so nothing saves."),
+    todayCard(),
     door("Your typical weekday", ringDoorLine(p.weekday_ring, "Paint it on a 24-hour ring"), () => ringEditor(host, st, "weekday_ring")),
     door("A travel day", ringDoorLine(p.travel_ring, "The same ring, for a day you fly"), () => ringEditor(host, st, "travel_ring")),
     door("Your energy across the day", p.energy ? (energyLine(p.energy) ?? "Saved") : "Draw it with one finger", () => energyEditor(host, st)),
@@ -80,6 +81,41 @@ function hub(host: BrainHost, st: State, note: string | null = null): void {
     door("ADHD screener (optional)", "6 questions. A screener, not a diagnosis", () => { location.hash = "#asrs/brain"; })));
 }
 
+// ---------- Today against the plan (M11 item 2) ----------
+
+type Today = { travel: boolean; weekend: boolean; now_min: number; planned: Ring | null; actual: Ring; actual_min: number; line: string };
+
+/** Outer ring: the plan (deep work bright, the rest faint). Inner ring: today's focus sessions. A hand marks now. */
+function todayRing(t: Today): SVGElement {
+  const label = `${t.travel ? "Travel day" : "Today"}: the outer ring is your plan, the inner ring is the deep work you logged.`;
+  const root = svg("svg", { viewBox: "-160 -160 320 320", width: "100%", role: "img", "aria-label": label, style: "display:block;max-width:220px;margin:0 auto" });
+  for (let i = 0; i < SLOTS; i++) {
+    const k = t.planned?.[i] ?? null;
+    root.append(svg("path", { d: segPath(i, 150, 118), fill: kindFill(k), "fill-opacity": k && k !== "deep" ? 0.35 : 1, stroke: "var(--bg)", "stroke-width": 2 }));
+    root.append(svg("path", { d: segPath(i, 110, 82), fill: t.actual[i] === "deep" ? "var(--ring-deep)" : "var(--ring-empty)", stroke: "var(--bg)", "stroke-width": 2 }));
+  }
+  const [x, y] = polar(150, (t.now_min / 1440) * SLOTS);
+  root.append(svg("line", { x1: 0, y1: 0, x2: x.toFixed(1), y2: y.toFixed(1), stroke: "var(--ink)", "stroke-width": 2, "stroke-linecap": "round" }));
+  return root;
+}
+
+/** Loads on its own, so the hub never waits for it. Shows only when there is a plan or logged deep work. */
+function todayCard(): HTMLElement {
+  const card = h("div", { class: "card", "data-brain-today": "", hidden: "", style: "display:flex;flex-direction:column;gap:10px;padding:14px" });
+  void fetch("/api/brain/today", { credentials: "same-origin" })
+    .then((r) => (r.ok ? (r.json() as Promise<Today>) : null))
+    .then((t) => {
+      if (!t || (!t.planned && !t.actual_min)) return;
+      card.replaceChildren(...[
+        h("p", { class: "kicker" }, t.travel ? "Travel day against your plan" : "Today against your plan"),
+        t.planned ? todayRing(t) : null,
+        h("p", { class: "small" }, t.line)].filter((x): x is HTMLElement | SVGElement => !!x));
+      card.hidden = false;
+    })
+    .catch(() => { /* the card is extra; the hub works without it */ });
+  return card;
+}
+
 // ---------- Day Ring ----------
 
 const R_OUT = 140, R_IN = 92;
@@ -87,11 +123,11 @@ const polar = (r: number, slot: number) => {
   const a = (slot / SLOTS) * 2 * Math.PI;
   return [r * Math.sin(a), -r * Math.cos(a)] as const;
 };
-function segPath(slot: number): string {
-  const [x1, y1] = polar(R_OUT, slot), [x2, y2] = polar(R_OUT, slot + 1);
-  const [x3, y3] = polar(R_IN, slot + 1), [x4, y4] = polar(R_IN, slot);
+function segPath(slot: number, rOut = R_OUT, rIn = R_IN): string {
+  const [x1, y1] = polar(rOut, slot), [x2, y2] = polar(rOut, slot + 1);
+  const [x3, y3] = polar(rIn, slot + 1), [x4, y4] = polar(rIn, slot);
   const f = (n: number) => n.toFixed(2);
-  return `M${f(x1)} ${f(y1)}A${R_OUT} ${R_OUT} 0 0 1 ${f(x2)} ${f(y2)}L${f(x3)} ${f(y3)}A${R_IN} ${R_IN} 0 0 0 ${f(x4)} ${f(y4)}Z`;
+  return `M${f(x1)} ${f(y1)}A${rOut} ${rOut} 0 0 1 ${f(x2)} ${f(y2)}L${f(x3)} ${f(y3)}A${rIn} ${rIn} 0 0 0 ${f(x4)} ${f(y4)}Z`;
 }
 const kindFill = (k: RingKind | null) => (k ? `var(--ring-${k})` : "var(--ring-empty)");
 

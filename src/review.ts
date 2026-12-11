@@ -6,6 +6,7 @@
 //   POST /api/review/pattern  { kind: thorn|rose, word } one tap: a repeated thorn starts an experiment, a repeated rose a playbook rule
 //   POST /api/review/change   { flow } one tap: start the experiment a "change" friction verdict suggests
 //   GET  /api/review/decisions the decision log, newest first (read only)
+//   GET  /api/review/report   ?week=YYYY-Www&download=1  the week as one HTML page (section 10.6.7), read only
 import type { Env } from "./env";
 import { BudgetExceededError, callClaude, ConfigError } from "./llm";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
@@ -25,6 +26,7 @@ import { calmHelps, calmHelpsLine, type CalmMoodRow } from "./shared/calmTools";
 import { decisionSummary, PARK_DAYS, suggestDecision, validAnswers } from "./shared/decision";
 import { allocation, allocationLine, DECISIONS, flowChangeExperiment, flowLabel, FRICTION_VERDICTS, frictionReview, reviewWeek, lastSevenDays, needsTriage, parseReviewRead, patternCandidates, PATTERN_DAYS, REVIEW_JOB, type FrictionRow, type PatternCandidate, type PatternRow, type ReviewRead } from "./shared/review";
 import { northStars } from "./northstar";
+import { reviewReportHtml, WEEK_RE, type ReportDecision, type ReportStats } from "./shared/reviewReport";
 
 export class ReviewError extends Error {}
 const json = (data: unknown, status = 200): Response =>
@@ -209,6 +211,44 @@ export function plainRead(s: Awaited<ReturnType<typeof weekStats>>, plateauLine:
   return { observations: obs, experiment: exp, notebook: "" };
 }
 
+/** The day after `day` (YYYY-MM-DD). */
+const nextDay = (day: string) => new Date(Date.parse(`${day}T12:00:00Z`) + 86400000).toISOString().slice(0, 10);
+
+/**
+ * M11 item 1 (section 10.6.7): the week as one HTML page. The current week uses live numbers; a past week uses the
+ * numbers saved when it was closed. Read only: nothing is written, nothing is sent. Null for an unknown past week.
+ */
+export async function reviewReport(env: Env, now: Date, week: string | null): Promise<{ week: string; html: string } | null> {
+  const live = await weekStats(env, now);
+  const target = week ?? live.week;
+  const r = await env.DB.prepare(`SELECT stats, read, read_source, experiment_id, completed_at FROM weekly_reviews WHERE week = ?`).bind(target)
+    .first<{ stats: string | null; read: string | null; read_source: "coach" | "plain" | null; experiment_id: number | null; completed_at: string | null }>();
+  let stats: ReportStats;
+  if (target === live.week && !r?.completed_at) stats = live;
+  else {
+    if (!r?.stats) return null;
+    try { stats = JSON.parse(r.stats) as ReportStats; } catch { return null; }
+    if (!Array.isArray(stats.days) || !stats.allocation) return null;
+  }
+  const first = stats.days[0], last = stats.days[stats.days.length - 1];
+  let decisions: ReportDecision[] = [];
+  if (first && last) {
+    const { results } = await env.DB.prepare(`SELECT e.summary, e.occurred_at, t.name FROM thread_events e LEFT JOIN threads t ON t.id = e.thread_id
+      WHERE e.source = 'weekly_review' AND e.occurred_at >= ? AND e.occurred_at < ? ORDER BY e.occurred_at, e.id LIMIT 60`)
+      .bind(first, nextDay(last)).all<{ summary: string; occurred_at: string; name: string | null }>().catch(() => ({ results: [] as Array<{ summary: string; occurred_at: string; name: string | null }> }));
+    decisions = results.map((d) => ({ thread: d.name, summary: d.summary, date: d.occurred_at.slice(0, 10) }));
+  }
+  let read: ReviewRead | null = null;
+  try { read = r?.read ? (JSON.parse(r.read) as ReviewRead) : null; } catch { read = null; }
+  let experiment: { text: string; started: boolean } | null = null;
+  if (r?.completed_at) {
+    const e = r.experiment_id ? await env.DB.prepare(`SELECT hypothesis FROM experiments WHERE id = ?`).bind(r.experiment_id).first<{ hypothesis: string }>() : null;
+    experiment = e ? { text: e.hypothesis.replace(/^I think /, ""), started: true } : { text: "", started: false };
+  }
+  const html = reviewReportHtml({ stats, read, readSource: r?.read_source ?? null, decisions, experiment, northStars: await northStars(env), closed: !!r?.completed_at });
+  return { week: target, html };
+}
+
 export async function handleReview(request: Request, env: Env, url: URL, deps: { now?: () => Date; fetchImpl?: typeof fetch; calendarFetch?: Parameters<typeof coachContext>[2] } = {}): Promise<Response | null> {
   if (!url.pathname.startsWith("/api/review")) return null;
   const now = (deps.now ?? (() => new Date()))();
@@ -234,6 +274,22 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
     return json({ ...stats, triage, read: r?.read ? JSON.parse(r.read) : null, read_source: r?.read_source ?? null, done: !!r?.completed_at, last_experiment: lastExp ?? null, skill: skillOff ? null : skill, curve: curve ? { total: curve.total, this_week: curve.this_week, line: curve.line } : null, plateau: plateau ? plateauView(plateau) : null, north_stars: stars, patterns, changes });
   }
   if (request.method === "GET" && url.pathname === "/api/review/decisions") return json({ decisions: await decisionLog(env) });
+  if (request.method === "GET" && url.pathname === "/api/review/report") {
+    const week = url.searchParams.get("week");
+    if (week !== null && !WEEK_RE.test(week)) return json({ error: "bad_request", reason: "week must look like 2026-W50" }, 400);
+    const rep = await reviewReport(env, now, week);
+    if (!rep) return json({ error: "not_found", reason: "no saved review for that week" }, 404);
+    const headers: Record<string, string> = {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      // The page has no script and loads nothing from outside.
+      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+    };
+    if (url.searchParams.get("download") === "1") headers["content-disposition"] = `attachment; filename="uncover-week-${rep.week}.html"`;
+    return new Response(rep.html, { headers });
+  }
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   if (typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_request" }, 400);

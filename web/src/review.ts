@@ -440,6 +440,7 @@ function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
         r.skill?.started ? h("p", { class: "small" }, `Skill of the week: ${label(r.skill.started)}. It shows on Home.`) : null,
         ...(r.changes ?? []).map((c) => changeCard(host, 3, c)),
         r.cut?.length ? h("p", { class: "small" }, `Cut: ${flagged.filter((f) => r.cut!.includes(f.flow)).map((f) => f.label).join(", ")}. Less app is progress.${r.cut.includes("evening_review") ? " The evening ping is off. Settings can turn it back on." : ""}`) : null,
+        reportLinks(s.week),
         h("button", { class: "btn primary", onclick: leave }, "Back to Home")));
     } catch (e) { msg.textContent = (e as Error).message; finish.removeAttribute("disabled"); }
   });
@@ -457,6 +458,16 @@ function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
     skillCard,
     read.experiment ? pills("Try the new experiment for 7 days?", [["yes", "Yes, start it"], ["no", "Not this week"]], (v) => { accept = v === "yes"; }, "yes") : null,
     finish, msg));
+}
+
+/** M11 item 1 (section 10.6.7): the week as one HTML page. He opens, prints or saves it; the app sends it nowhere. */
+function reportLinks(week?: string): HTMLElement {
+  const q = week ? `?week=${encodeURIComponent(week)}` : "";
+  const link = (href: string, text: string, extra: Record<string, string>) =>
+    h("a", { class: "btn", href, style: "display:flex;align-items:center;justify-content:center;text-decoration:none", ...extra }, text);
+  return h("div", { "data-review-report": "", style: "display:flex;flex-direction:column;gap:8px" },
+    link(`/api/review/report${q}`, "Open the week as a page", { target: "_blank", rel: "noopener" }),
+    link(`/api/review/report${q}${q ? "&" : "?"}download=1`, "Save the page", { download: "" }));
 }
 
 /** M10 item 4c: the decision log. Read only, newest first. */
@@ -500,6 +511,7 @@ export function renderReview(host: ReviewHost): boolean {
           ...(s.changes ?? []).map((c) => changeCard(host, 3, c)),
           s.read ? h("div", { style: "display:flex;flex-direction:column;gap:8px" }, ...s.read.observations.map((o) => h("p", { class: "small" }, o))) : null,
           h("button", { class: "btn", onclick: () => stepWeek(host, s) }, "See the numbers again"),
+          reportLinks(s.week),
           h("button", { class: "btn primary", onclick: leave }, "Back to Home")));
         return;
       }

@@ -43,6 +43,27 @@ for (const d of [/^Your typical weekday/, /^A travel day/, /^Your energy across 
 check("hub: no sideways scroll", !(await overflow()));
 await shot("hub");
 
+// M11 item 2: today against the plan. No plan and no focus today: no card. With a plan (mocked: local dev has no key): two rings and a line.
+await page.waitForTimeout(400);
+check("today card hidden with no plan and no focus", !(await page.locator("[data-brain-today]").isVisible()));
+{
+  const planned = Array.from({ length: 48 }, (_, i) => (i >= 46 || i < 14 ? "sleep" : i >= 18 && i < 24 ? "deep" : null));
+  const actual = Array.from({ length: 48 }, (_, i) => (i === 18 || i === 19 ? "deep" : null));
+  await page.route("**/api/brain/today", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({
+    date: "2026-12-11", now_min: 600, travel: false, weekend: false, planned, actual, planned_min: 60, planned_total_min: 180, actual_min: 60, in_window_min: 60,
+    line: "Deep work so far: 1 h of 1 h planned by now. 1 h of it in your planned window." }) }));
+  await page.goto(BASE + "/#brain");
+  await heading("Your days and your brain").waitFor();
+  const card = page.locator("[data-brain-today]");
+  await card.waitFor();
+  check("today card shows the plan and the actual ring", await page.getByRole("img", { name: /outer ring is your plan/ }).isVisible());
+  check("today card says the line", /Deep work so far: 1 h of 1 h planned by now/.test(await card.innerText()));
+  check("today card: no streak words", !/streak|in a row|points|badge/i.test(await card.innerText()));
+  check("hub with today card: no sideways scroll", !(await overflow()));
+  await shot("today");
+  await page.unroute("**/api/brain/today");
+}
+
 // Day Ring: drag with the Sleep brush from about 11 PM over midnight to about 7 AM.
 await page.getByRole("button", { name: /^Your typical weekday/ }).click();
 await heading("Your typical weekday").waitFor();
