@@ -41,6 +41,7 @@ import { syncNotion } from "./notion";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { handleHome } from "./home";
 import { handleMap } from "./map";
+import { handleData } from "./data";
 import { EVENING_CRON, handlePushRoutes, runEveningPush } from "./push/evening";
 import type { Env } from "./env";
 import { act, BadRequest, getState } from "./onboarding";
@@ -106,6 +107,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     return new Response(null, { status: 302, headers: { location: `/login?next=${encodeURIComponent(safeNext(url.pathname + url.search))}`, "cache-control": "no-store" } });
   }
   if (!isApi) return env.ASSETS ? env.ASSETS.fetch(request) : json({ error: "not_found" }, 404);
+
+  // Your data: export and delete (Settings). Signed-in only: the gate above has run.
+  const data = await handleData(request, env, url);
+  if (data) return data;
 
   if (url.pathname.startsWith("/api/calm/")) {
     const calm = await handleCalm(request, env, url);

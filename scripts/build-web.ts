@@ -1,8 +1,10 @@
 // Bundles the front end with esbuild: every web/src/pages/<name>.ts becomes web/public/js/<name>.js.
-// Usage: npm run build:web        (add --watch to rebuild on change)
+// Then it stamps the service worker VERSION in web/public/sw.js from a hash of the shell files (scripts/sw-version.ts).
+// Usage: npm run build:web        (add --watch to rebuild on change; watch mode does not stamp)
 import { build, context, type BuildOptions } from "esbuild";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { shellVersion, stampVersion } from "./sw-version.ts";
 
 const root = join(import.meta.dirname, "..");
 const pagesDir = join(root, "web", "src", "pages");
@@ -26,4 +28,11 @@ if (process.argv.includes("--watch")) {
   await ctx.watch();
 } else {
   await build(options);
+  const publicDir = join(root, "web", "public");
+  const swPath = join(publicDir, "sw.js");
+  const sw = readFileSync(swPath, "utf8");
+  const version = shellVersion(publicDir, sw);
+  const stamped = stampVersion(sw, version);
+  if (stamped !== sw) writeFileSync(swPath, stamped);
+  console.log(`sw.js VERSION = ${version}${stamped === sw ? " (unchanged)" : ""}`);
 }

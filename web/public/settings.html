@@ -65,6 +65,10 @@
   .cn details summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); cursor: pointer; font-size: 15px; }
   .ah-line { margin: 4px 0 0; }
   .ah-line.warn { color: var(--accent); font-weight: 600; }
+  .danger { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .danger-go { background: var(--accent); color: var(--on-accent); border: 0; }
+  .danger-go:disabled { opacity: .5; cursor: not-allowed; }
+  input[type="text"].phrase { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--ground); color: var(--text); font: 500 17px Inter, system-ui, sans-serif; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -118,6 +122,22 @@
     <h2 id="ah-h">App health</h2>
     <p class="muted">The jobs that run on their own, in the last 24 hours.</p>
     <div id="ah-list" aria-live="polite"><p class="muted">Checking...</p></div>
+  </section>
+
+  <section aria-labelledby="yd-h">
+    <h2 id="yd-h">Your data</h2>
+    <p class="muted">Get a copy of all your data as one file. The file shows your private text in clear words, so keep it in a safe place.</p>
+    <a class="ghost link-btn" id="yd-export" href="/api/export" download>Download all my data</a>
+    <button type="button" class="danger" id="yd-delete">Delete all my data</button>
+    <div id="yd-confirm" hidden>
+      <p>This deletes everything you put in Uncover: notes, reviews, check-ins, coach chats, threads and wins. The starting lists (threads, beliefs, tools) go too. You cannot undo this. Download a copy first if you want to keep it.</p>
+      <p class="muted">Your evening ping time and time zone stay. The cost log and the sign-in log stay. They hold none of your words.</p>
+      <label for="yd-phrase">Type <strong>delete all my data</strong> to confirm.</label>
+      <input type="text" class="phrase" id="yd-phrase" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button type="button" class="danger-go" id="yd-go" disabled>Delete everything now</button>
+      <button type="button" class="link" id="yd-cancel">Cancel</button>
+    </div>
+    <p class="note" id="yd-note" aria-live="polite"></p>
   </section>
 </main>
 

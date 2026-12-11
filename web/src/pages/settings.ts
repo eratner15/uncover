@@ -128,3 +128,43 @@ fetch("/api/health/jobs", { credentials: "same-origin" })
     $("ah-list").replaceChildren(...lines.map((l) => h("p", { class: ok ? "ah-line" : "ah-line warn" }, l)));
   })
   .catch(() => { $("ah-list").replaceChildren(h("p", { class: "muted" }, "Could not load. Check your connection.")); });
+
+// Your data: download a copy, or delete it all. The delete asks him to type the phrase first.
+const DELETE_PHRASE = "delete all my data";
+const ydConfirm = $("yd-confirm");
+const ydPhrase = $<HTMLInputElement>("yd-phrase");
+const ydGo = $<HTMLButtonElement>("yd-go");
+$("yd-delete").addEventListener("click", () => {
+  ydConfirm.hidden = false;
+  $("yd-delete").hidden = true;
+  $("yd-note").textContent = "";
+  ydPhrase.focus();
+});
+$("yd-cancel").addEventListener("click", () => {
+  ydConfirm.hidden = true;
+  $("yd-delete").hidden = false;
+  ydPhrase.value = "";
+  ydGo.disabled = true;
+});
+ydPhrase.addEventListener("input", () => {
+  ydGo.disabled = ydPhrase.value.trim().toLowerCase() !== DELETE_PHRASE;
+});
+ydGo.addEventListener("click", async () => {
+  ydGo.disabled = true;
+  $("yd-note").textContent = "Deleting...";
+  const r = await fetch("/api/data/delete", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ confirm: ydPhrase.value.trim().toLowerCase() }),
+  }).catch(() => null);
+  if (r && r.ok) {
+    const body = (await r.json().catch(() => ({}))) as { total?: number };
+    ydConfirm.hidden = true;
+    ydPhrase.value = "";
+    $("yd-note").textContent = `Deleted. ${body.total ?? 0} items are gone. Uncover starts again from the beginning.`;
+  } else {
+    ydGo.disabled = false;
+    $("yd-note").textContent = r && r.status === 401 ? "Your session ended. Reload the page to sign in again." : "Nothing was deleted. Check your connection and try again.";
+  }
+});
