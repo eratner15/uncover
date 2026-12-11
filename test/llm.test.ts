@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { BudgetExceededError, buildSystem, callClaude, ConfigError, costFor, noEmDash } from "../src/llm";
+import { BudgetExceededError, BudgetNotSetError, buildSystem, callClaude, ConfigError, costFor, noEmDash } from "../src/llm";
 import { ROUTES } from "../src/config/models";
 import { makeD1 } from "./d1";
 import type { Env } from "../src/env";
@@ -122,6 +122,63 @@ describe("callClaude", () => {
     await e.DB.prepare("INSERT INTO run_log (job, cost_usd, status, started_at) VALUES ('x', 50, 'ok', '2026-11-30T23:59:59Z')").run();
     const f = okFetch({ input_tokens: 1, output_tokens: 1 });
     await expect(callClaude(e, { job: "classify", messages: [{ role: "user", content: "x" }], fetchImpl: f as never, now: () => NOW })).resolves.toBeTruthy();
+  });
+});
+
+describe("budget fails closed outside local dev", () => {
+  const ask = (e: Env, f: ReturnType<typeof okFetch>) =>
+    callClaude(e, { job: "classify", messages: [{ role: "user", content: "x" }], fetchImpl: f as never, now: () => NOW });
+
+  for (const environment of ["unscoped", "preview", "production", ""]) {
+    for (const budget of [undefined, "", "0", "-5", "abc", "NaN"]) {
+      it(`refuses with ENVIRONMENT=${JSON.stringify(environment)} and MONTHLY_BUDGET_USD=${JSON.stringify(budget)}`, async () => {
+        const e = env({ ENVIRONMENT: environment, MONTHLY_BUDGET_USD: budget });
+        const f = okFetch({ input_tokens: 1, output_tokens: 1 });
+        const err = await ask(e, f).catch((x: unknown) => x);
+        expect(err).toBeInstanceOf(BudgetNotSetError);
+        // Callers catch BudgetExceededError and show their plain fallback.
+        expect(err).toBeInstanceOf(BudgetExceededError);
+        expect(String((err as Error).message)).toContain("MONTHLY_BUDGET_USD");
+        expect(f).not.toHaveBeenCalled();
+        const log = await runLog(e);
+        expect(log).toHaveLength(1);
+        expect(log[0]).toMatchObject({ job: "classify", status: "skipped_budget", cost_usd: 0 });
+        expect(String(log[0]!.error)).toContain("MONTHLY_BUDGET_USD");
+      });
+    }
+  }
+
+  it("still runs in preview with a valid cap", async () => {
+    const e = env({ ENVIRONMENT: "preview", MONTHLY_BUDGET_USD: "50" });
+    const f = okFetch({ input_tokens: 1, output_tokens: 1 });
+    await expect(ask(e, f)).resolves.toBeTruthy();
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps local dev as before: no cap means no stop", async () => {
+    for (const budget of [undefined, "", "abc"]) {
+      const e = env({ ENVIRONMENT: "local", MONTHLY_BUDGET_USD: budget });
+      await e.DB.prepare("INSERT INTO run_log (job, cost_usd, status, started_at) VALUES ('x', 999, 'ok', '2026-12-02T00:00:00Z')").run();
+      const f = okFetch({ input_tokens: 1, output_tokens: 1 });
+      await expect(ask(e, f)).resolves.toBeTruthy();
+      expect((await runLog(e)).at(-1)).toMatchObject({ status: "ok" });
+    }
+  });
+
+  it("a flow still shows its plain fallback (paste import, preview, key set, no cap)", async () => {
+    const { handlePaste } = await import("../src/paste");
+    const e = env({ ENVIRONMENT: "preview", MONTHLY_BUDGET_USD: undefined });
+    const id = (await e.DB.prepare(`SELECT id FROM threads WHERE slug = 'portico'`).first<{ id: number }>())!.id;
+    const f = okFetch({ input_tokens: 1, output_tokens: 1 });
+    const path = `/api/restart/${id}/paste`;
+    const r = await handlePaste(new Request(`https://x${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: "Next: send the sample." }) }), e, new URL(`https://x${path}`), { now: () => NOW, fetchImpl: f as never });
+    const body = (await r!.json()) as { source: string; draft: { next_step: string | null }; notice: string | null };
+    expect(r!.status).toBe(200);
+    expect(body.source).toBe("plain");
+    expect(body.draft.next_step).toBe("Send the sample.");
+    expect(body.notice).toBeTruthy();
+    expect(f).not.toHaveBeenCalled();
+    expect((await runLog(e)).at(-1)).toMatchObject({ job: "ingest_summary", status: "skipped_budget" });
   });
 });
 

@@ -107,3 +107,20 @@ export const BATCH_DISCOUNT = 0.5;
 
 export const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 export const ANTHROPIC_VERSION = "2023-06-01";
+
+// ---- Workers AI speech to text ----------------------------------------------------------------
+// Whisper large v3 turbo. Verified 2026-12-11 on developers.cloudflare.com/workers-ai/models/whisper-large-v3-turbo/
+// ("Unit Pricing: $0.000513 per audio minute") and /workers-ai/platform/pricing/ (46.63 neurons per audio
+// minute at $0.011 per 1,000 neurons). This ignores the 10,000 free neurons per day, so it is an upper bound.
+export const WHISPER_USD_PER_AUDIO_MINUTE = 0.000513;
+/**
+ * When Whisper does not report the audio length, estimate it from the upload size. 2,000 bytes per second
+ * is 16 kbps, lower than typical browser Opus/WebM recordings (24 to 64 kbps), so the estimate errs high.
+ */
+export const WHISPER_FALLBACK_BYTES_PER_SECOND = 2000;
+
+/** Estimated Whisper cost in USD for `audioSeconds` of audio. */
+export function whisperCost(audioSeconds: number): number {
+  if (!Number.isFinite(audioSeconds) || audioSeconds <= 0) return 0;
+  return (audioSeconds / 60) * WHISPER_USD_PER_AUDIO_MINUTE;
+}

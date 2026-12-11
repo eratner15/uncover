@@ -11,6 +11,7 @@
 // Crisis protocol: a note that suggests self-harm or harm to others stores nothing and logs only
 // "crisis protocol triggered" (section 3 rule 3).
 import { callClaude } from "../llm";
+import { WHISPER_FALLBACK_BYTES_PER_SECOND, whisperCost } from "../config/models";
 import { encryptField, importKey } from "../crypto";
 import { writeRunLog } from "../runlog";
 import { getEveningSettings } from "../push/evening";
@@ -335,9 +336,32 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(s);
 }
 
-export async function transcribe(env: Env, bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-  const out = (await env.AI!.run(WHISPER_MODEL, { audio: toBase64(bytes), task: "transcribe", language: "en", vad_filter: true })) as { text?: unknown };
-  return typeof out?.text === "string" ? out.text.trim() : "";
+export interface Transcription {
+  text: string;
+  /** Audio length Whisper reported, or an estimate from the upload size. */
+  audioSeconds: number;
+  /** Estimated Workers AI cost in USD. Goes to run_log.cost_usd, so it counts toward the monthly budget. */
+  costUsd: number;
+}
+
+/** Audio length estimate from the upload size, for when Whisper reports none (or the call fails). */
+export function estimateAudioSeconds(byteLength: number): number {
+  return byteLength / WHISPER_FALLBACK_BYTES_PER_SECOND;
+}
+
+export async function transcribe(env: Env, bytes: Uint8Array<ArrayBuffer>): Promise<Transcription> {
+  const out = (await env.AI!.run(WHISPER_MODEL, { audio: toBase64(bytes), task: "transcribe", language: "en", vad_filter: true })) as {
+    text?: unknown;
+    transcription_info?: { duration?: unknown };
+  };
+  const reported = out?.transcription_info?.duration;
+  const audioSeconds = typeof reported === "number" && Number.isFinite(reported) && reported > 0 ? reported : estimateAudioSeconds(bytes.length);
+  return { text: typeof out?.text === "string" ? out.text.trim() : "", audioSeconds, costUsd: whisperCost(audioSeconds) };
+}
+
+/** run_log fields for a failed Whisper call: the size estimate, so a billed failure still counts. */
+export function whisperErrorCost(byteLength: number): number {
+  return whisperCost(estimateAudioSeconds(byteLength));
 }
 
 export async function handleVoice(request: Request, env: Env, deps: EveningDeps, now: Date): Promise<Response> {
@@ -351,12 +375,13 @@ export async function handleVoice(request: Request, env: Env, deps: EveningDeps,
   const startedAt = now.toISOString();
   let transcript: string;
   try {
-    transcript = (await transcribe(env, bytes)).slice(0, MAX_NOTE_CHARS);
+    const t = await transcribe(env, bytes);
+    transcript = t.text.slice(0, MAX_NOTE_CHARS);
+    await writeRunLog(env.DB, { job: "whisper_evening", model: WHISPER_MODEL, status: "ok", costUsd: t.costUsd, startedAt });
   } catch (e) {
-    await writeRunLog(env.DB, { job: "whisper_evening", model: WHISPER_MODEL, status: "error", error: String(e), startedAt });
+    await writeRunLog(env.DB, { job: "whisper_evening", model: WHISPER_MODEL, status: "error", error: String(e), costUsd: whisperErrorCost(bytes.length), startedAt });
     return json({ error: "transcribe_failed" }, 502);
   }
-  await writeRunLog(env.DB, { job: "whisper_evening", model: WHISPER_MODEL, status: "ok", startedAt });
   if (!transcript) return json({ error: "no_speech" }, 422);
 
   const parsed = await parseEvening(transcript, modelFor(env, deps));

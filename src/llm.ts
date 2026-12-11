@@ -3,7 +3,8 @@
 //  - Caches the system prompt (and any extra cacheable context) with prompt caching.
 //  - Adds the coach system prompt, with the safety rules, to every coaching job.
 //  - Logs tokens and cost to run_log for every call, success or failure.
-//  - Stops at 80% of the monthly budget (MASTER_PROMPT.md section 14A.4).
+//  - Stops at 80% of the monthly budget (MASTER_PROMPT.md section 14A.4). Outside local dev a missing or
+//    bad MONTHLY_BUDGET_USD stops every call (fail closed). Whisper cost rows count toward the same total.
 
 import {
   ANTHROPIC_API_URL,
@@ -65,6 +66,19 @@ export class BudgetExceededError extends Error {
   constructor(public spent: number, public cap: number) {
     super(`Monthly budget stop: spent $${spent.toFixed(2)} of $${cap.toFixed(2)} cap (stop at ${BUDGET_STOP_FRACTION * 100}%).`);
     this.name = "BudgetExceededError";
+  }
+}
+
+/**
+ * No usable MONTHLY_BUDGET_USD outside local dev. The budget stop fails closed: without a cap there is
+ * no 80% stop, so no paid call goes out. A subclass of BudgetExceededError, so every caller shows the
+ * same plain fallback it shows when the budget is used up.
+ */
+export class BudgetNotSetError extends BudgetExceededError {
+  constructor(public environment: string) {
+    super(0, 0);
+    this.message = `Monthly budget stop: MONTHLY_BUDGET_USD is not set to a positive number (ENVIRONMENT="${environment}"). Claude calls are off until it is set.`;
+    this.name = "BudgetNotSetError";
   }
 }
 
@@ -132,6 +146,12 @@ export async function callClaude(env: Env, opts: CallOptions): Promise<CallResul
   }
 
   const cap = budgetCap(env);
+  if (cap === null && env.ENVIRONMENT !== "local") {
+    // Fail closed: only local dev may run without a cap.
+    const err = new BudgetNotSetError(env.ENVIRONMENT ?? "");
+    await writeRunLog(env.DB, { ...base, status: "skipped_budget", error: err.message });
+    throw err;
+  }
   if (cap !== null) {
     const spent = await monthToDateCost(env.DB, now());
     if (spent >= cap * BUDGET_STOP_FRACTION) {

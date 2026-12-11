@@ -4,7 +4,7 @@
 // - Needs only the Workers AI binding. Without it: 503, and the screen says to type instead.
 // - The evening review keeps its own route (/api/evening/voice), which also saves encrypted audio.
 import type { Env } from "./env";
-import { transcribe, WHISPER_MODEL } from "./evening/routes";
+import { transcribe, whisperErrorCost, WHISPER_MODEL } from "./evening/routes";
 import { writeRunLog } from "./runlog";
 
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
@@ -30,12 +30,14 @@ export async function handleSayMoreVoice(request: Request, env: Env, url: URL, n
   const startedAt = now.toISOString();
   let transcript: string;
   try {
-    transcript = (await transcribe(env, bytes)).slice(0, MAX_CHARS);
+    const t = await transcribe(env, bytes);
+    transcript = t.text.slice(0, MAX_CHARS);
+    // Estimated Workers AI cost. It counts toward the monthly total that the 80% stop in llm.ts reads.
+    await writeRunLog(env.DB, { job: "whisper_say_more", model: WHISPER_MODEL, status: "ok", costUsd: t.costUsd, startedAt });
   } catch (e) {
-    await writeRunLog(env.DB, { job: "whisper_say_more", model: WHISPER_MODEL, status: "error", error: String(e).slice(0, 300), startedAt });
+    await writeRunLog(env.DB, { job: "whisper_say_more", model: WHISPER_MODEL, status: "error", error: String(e).slice(0, 300), costUsd: whisperErrorCost(bytes.length), startedAt });
     return json({ error: "transcribe_failed" }, 502);
   }
-  await writeRunLog(env.DB, { job: "whisper_say_more", model: WHISPER_MODEL, status: "ok", startedAt });
   if (!transcript) return json({ error: "no_speech" }, 422);
   return json({ transcript });
 }
