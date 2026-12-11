@@ -1,6 +1,9 @@
 // Your Map v1 API (BUILD_LOOP.md M1 item 3, MASTER_PROMPT.md section 7 Chapter 7 and 8.3).
 //
 //   GET  /api/map             constellation, ranked active 7, counts and the current synthesis
+//   POST /api/map/seven       { action: accept } | { action: swap, out_id, in_id } | { action: remove | add, thread_id }
+//   POST /api/map/thread      { action: park | kill, thread_id } | { action: absorb, thread_id, into_id }
+//                             Living map (M10 item 3). The phone asks for one confirm tap first. Each returns { ok, map }.
 //   POST /api/map/synthesize  one Opus synthesis (job map_synthesis, max effort, coach and safety rules first):
 //                             top 3 patterns, 3 costliest stalls, first experiment. Every inferred line says "I think".
 //
@@ -8,7 +11,15 @@
 // built from his own answers (src/shared/map.ts). Nothing is sent to anyone.
 import { callClaude } from "./llm";
 import { logCrisis, CRISIS_MESSAGE } from "./crisis";
-import { activeSeven, counts, layout, parseSynthesis, simpleSynthesis, starState, type MapThread, type Synthesis } from "./shared/map";
+import {
+  applySevenChange, canBeInSeven, chosenSeven, counts, layout, otherThreads, parseSevenChange, parseSynthesis, simpleSynthesis, starLife, starState, toYou,
+  type MapThread, type Synthesis,
+} from "./shared/map";
+import { northStars } from "./northstar";
+import { brainProfile } from "./brain";
+import { brainLines } from "./shared/brain";
+import { bringBackStatements, parkOrKillStatements, PARK_DAYS_THREAD } from "./threadStatus";
+import { accept as acceptMerge, BuildError } from "./build";
 import type { Env } from "./env";
 
 const json = (data: unknown, status = 200): Response =>
@@ -30,12 +41,17 @@ interface Row extends MapThread {
   lives_in: string | null;
   deep_answers: string | null;
   deep_status: string | null;
+  merged_into: number | null;
+  decision_due_at: string | null;
+  last_activity_at: string | null;
+  updated_at: string | null;
 }
 
 async function threads(env: Env): Promise<Row[]> {
   const { results } = await env.DB.prepare(
     `SELECT id, name, domain, status, sweep_rating, rescued, rank_position, next_step, why_it_matters, definition_of_done,
-            stall_reason, last_heard, description, lives_in, deep_answers, deep_status
+            stall_reason, last_heard, description, lives_in, deep_answers, deep_status,
+            merged_into, decision_due_at, last_activity_at, updated_at
      FROM threads WHERE domain != 'Self' ORDER BY id`,
   ).all<Row>();
   return results;
@@ -71,11 +87,31 @@ async function running(env: Env, now: Date): Promise<boolean> {
 /** True once there is enough to read: the tournament ranked something, or at least one thread went deep. */
 const readyForDeeperRead = (all: Row[]) => all.some((t) => t.rank_position !== null || t.deep_status === "done");
 
+interface SavedSeven { ids: number[]; accepted_at: string | null }
+
+async function savedSeven(env: Env): Promise<SavedSeven | null> {
+  const r = await env.DB.prepare(`SELECT thread_ids, accepted_at FROM map_seven ORDER BY id DESC LIMIT 1`).first<{ thread_ids: string; accepted_at: string | null }>();
+  if (!r) return null;
+  try {
+    const ids = JSON.parse(r.thread_ids) as unknown;
+    return Array.isArray(ids) ? { ids: ids.filter((x): x is number => Number.isInteger(x)), accepted_at: r.accepted_at } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getMap(env: Env, now: Date): Promise<Record<string, unknown>> {
   const all = await threads(env);
-  const saved = await latest(env);
+  const [saved, saved7, stars, brain] = await Promise.all([
+    latest(env),
+    savedSeven(env),
+    northStars(env),
+    brainProfile(env).then(brainLines).catch(() => [] as string[]),
+  ]);
   const plain = simpleSynthesis(all);
-  const seven = activeSeven(all).map((t) => ({
+  const sevenRows = chosenSeven(all, saved7?.ids ?? null);
+  const sevenIds = sevenRows.map((t) => t.id);
+  const seven = sevenRows.map((t) => ({
     id: t.id,
     name: t.name,
     domain: t.domain,
@@ -85,15 +121,97 @@ export async function getMap(env: Env, now: Date): Promise<Record<string, unknow
     why: t.why_it_matters,
     blocker: t.stall_reason,
   }));
+  const byId = new Map(all.map((t) => [t.id, t]));
+  const inSeven = new Set(sevenIds);
   return {
-    stars: layout(all),
+    stars: layout(all).map((s) => ({ ...s, label: inSeven.has(s.id), ...starLife(byId.get(s.id)!, now) })),
     counts: counts(all),
     total: all.length,
     active_seven: seven,
+    seven_status: saved7?.accepted_at ? "accepted" : saved7 ? "changed" : "recommended",
+    others: otherThreads(all, sevenIds).map((t) => ({
+      id: t.id,
+      name: t.name,
+      domain: t.domain,
+      state: starState(t),
+      due: starState(t) === "parked" ? t.decision_due_at : null,
+      can_join: canBeInSeven(t) || ["parked", "unsure", "unswept"].includes(starState(t)),
+    })),
+    north_stars: stars,
+    brain_lines: brain.map(toYou),
     synthesis: saved ? { source: saved.source, created_at: saved.created_at, ...saved.synthesis } : plain ? { source: "simple", created_at: null, ...plain } : null,
     can_deepen: readyForDeeperRead(all),
     running: await running(env, now),
   };
+}
+
+export class MapError extends Error {}
+
+/** Accept, swap, remove or add in the active 7. A parked or unsure thread that joins becomes active again. */
+export async function changeSeven(env: Env, body: Record<string, unknown>, now: Date): Promise<void> {
+  const change = parseSevenChange(body);
+  if (!change) throw new MapError("That change is not clear. Try again.");
+  const all = await threads(env);
+  const byId = new Map(all.map((t) => [t.id, t]));
+  const saved7 = await savedSeven(env);
+  const current = chosenSeven(all, saved7?.ids ?? null).map((t) => t.id);
+  const candidate = (id: number) => {
+    const t = byId.get(id);
+    return !!t && !t.merged_into && starState(t) !== "closed";
+  };
+  const r = applySevenChange(current, change, candidate);
+  if ("error" in r) throw new MapError(r.error);
+  const stamp = now.toISOString();
+  const acceptedAt = change.action === "accept" ? stamp : saved7?.accepted_at ?? null;
+  const stmts = [
+    env.DB.prepare(`INSERT INTO map_seven (thread_ids, change, accepted_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`)
+      .bind(JSON.stringify(r.ids), change.action, acceptedAt, stamp, stamp),
+  ];
+  const joining = change.action === "swap" ? change.in_id : change.action === "add" ? change.thread_id : null;
+  if (joining !== null && !canBeInSeven(byId.get(joining)!)) {
+    stmts.push(...bringBackStatements(env, joining, now, "map", "Back in the active 7 from Your Map."));
+  }
+  if (change.action !== "accept") {
+    const touched = change.action === "swap" ? [change.out_id, change.in_id] : [change.thread_id];
+    for (const id of touched) {
+      const inNow = r.ids.includes(id);
+      stmts.push(env.DB.prepare(`INSERT INTO thread_events (thread_id, source, summary, occurred_at) VALUES (?, 'map', ?, ?)`)
+        .bind(id, inNow ? "Moved into the active 7 on Your Map." : "Moved out of the active 7 on Your Map.", stamp));
+    }
+  }
+  await env.DB.batch(stmts);
+}
+
+/** Park, kill or absorb one thread. Absorb reuses the thread merge (src/build.ts), so it can be undone there. */
+export async function decideThread(env: Env, body: Record<string, unknown>, now: Date): Promise<Response | null> {
+  const id = body.thread_id;
+  if (!Number.isInteger(id)) throw new MapError("Pick a thread.");
+  const all = await threads(env);
+  const t = all.find((x) => x.id === id);
+  if (!t || t.merged_into || starState(t) === "closed") throw new MapError("That thread is closed or gone.");
+  if (body.action === "park" || body.action === "kill") {
+    if (body.action === "park" && t.status === "parked") throw new MapError("That thread is parked already.");
+    await env.DB.batch(parkOrKillStatements(env, t.id, body.action, now, "map",
+      body.action === "park" ? `Parked from Your Map. It comes back in ${PARK_DAYS_THREAD} days.` : "Killed from Your Map. Closing a thread is a win."));
+    return null;
+  }
+  if (body.action === "absorb") {
+    const into = all.find((x) => x.id === body.into_id);
+    if (!into || into.id === t.id || into.merged_into || starState(into) === "closed") throw new MapError("Pick an open thread to absorb it into.");
+    const ins = await env.DB.prepare(`INSERT INTO thread_merges (name, parent_id, member_ids, why, source, created_at, updated_at) VALUES (?, ?, ?, ?, 'plain', ?, ?)`)
+      .bind(into.name, into.id, JSON.stringify([into.id, t.id]), "Absorbed on Your Map.", now.toISOString(), now.toISOString()).run();
+    try {
+      const r = await acceptMerge(env, Number(ins.meta.last_row_id), { keep: into.id }, now);
+      const out = (await r.json()) as { ok?: boolean; crisis?: unknown };
+      if (out.crisis) return json(out);
+    } catch (e) {
+      await env.DB.prepare(`UPDATE thread_merges SET status = 'dismissed', updated_at = ? WHERE id = ? AND status = 'suggested'`).bind(now.toISOString(), Number(ins.meta.last_row_id)).run();
+      if (e instanceof BuildError) throw new MapError(e.message.charAt(0).toUpperCase() + e.message.slice(1) + ".");
+      throw e;
+    }
+    return null;
+  }
+  throw new MapError("Pick park, kill or absorb.");
 }
 
 /** Job instructions. The coach rules and safety rules come first (llm.ts, map_synthesis is a coaching job). */
@@ -208,10 +326,26 @@ export async function handleMap(request: Request, env: Env, url: URL, deps: MapD
   const now = (deps.now ?? (() => new Date()))();
   const route = `${request.method} ${url.pathname}`;
   if (route === "GET /api/map") return json(await getMap(env, now));
+  if (route === "POST /api/map/seven" || route === "POST /api/map/thread") {
+    if (!(request.headers.get("content-type") ?? "").startsWith("application/json")) return json({ error: "json_required" }, 415);
+    const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+    if (typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_request", reason: "That change is not clear. Try again." }, 400);
+    try {
+      if (route === "POST /api/map/seven") await changeSeven(env, body, now);
+      else {
+        const special = await decideThread(env, body, now);
+        if (special) return special;
+      }
+    } catch (e) {
+      if (e instanceof MapError) return json({ error: "bad_request", reason: e.message }, 400);
+      throw e;
+    }
+    return json({ ok: true, map: await getMap(env, now) });
+  }
   if (route === "POST /api/map/synthesize") {
     if (!(request.headers.get("content-type") ?? "").startsWith("application/json")) return json({ error: "json_required" }, 415);
     return synthesize(env, now, deps);
   }
-  const known = ["/api/map", "/api/map/synthesize"];
+  const known = ["/api/map", "/api/map/synthesize", "/api/map/seven", "/api/map/thread"];
   return json({ error: known.includes(url.pathname) ? "method_not_allowed" : "not_found" }, known.includes(url.pathname) ? 405 : 404);
 }

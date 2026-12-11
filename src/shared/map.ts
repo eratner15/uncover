@@ -276,3 +276,96 @@ export function simpleSynthesis(threads: MapThread[]): Synthesis | null {
 
   return { patterns: patterns.slice(0, 3), stalls, experiment };
 }
+
+// ---------------------------------------------------------------- living map (M10 item 3)
+
+/** Hours a star stays bright after activity, and a closed star keeps its fade-out. */
+export const LIT_HOURS = 24;
+export const FADE_HOURS = 24;
+
+/** True when a thread can sit in the active 7: alive or stuck, not merged away. */
+export const canBeInSeven = (t: MapThread & { merged_into?: number | null }): boolean => {
+  const s = starState(t);
+  return (s === "active" || s === "stalled") && !t.merged_into;
+};
+
+/**
+ * The current active 7. With no saved set, the recommendation (rank order). With a saved set, his set in his
+ * order, minus threads that closed, parked or merged since. Never more than 7.
+ */
+export function chosenSeven<T extends MapThread & { merged_into?: number | null }>(threads: T[], saved: number[] | null): T[] {
+  if (!saved) return activeSeven(threads.filter((t) => !t.merged_into));
+  const byId = new Map(threads.map((t) => [t.id, t]));
+  return saved.map((id) => byId.get(id)).filter((t): t is T => !!t && canBeInSeven(t)).slice(0, ACTIVE_SEVEN);
+}
+
+/** Every other thread that still needs a call: not in the 7, not closed, not merged. */
+export function otherThreads<T extends MapThread & { merged_into?: number | null }>(threads: T[], sevenIds: number[]): T[] {
+  const inSeven = new Set(sevenIds);
+  const order: Record<StarState, number> = { active: 0, stalled: 1, unsure: 2, unswept: 3, parked: 4, closed: 5 };
+  return threads
+    .filter((t) => !inSeven.has(t.id) && !t.merged_into && starState(t) !== "closed")
+    .sort((a, b) => order[starState(a)] - order[starState(b)] || (a.rank_position ?? 1e9) - (b.rank_position ?? 1e9) || a.id - b.id);
+}
+
+export type SevenChange =
+  | { action: "accept" }
+  | { action: "swap"; out_id: number; in_id: number }
+  | { action: "remove"; thread_id: number }
+  | { action: "add"; thread_id: number };
+
+/** Validate a change to the 7 and return the new list, or an error reason for Evan. Pure. */
+export function applySevenChange(current: number[], change: SevenChange, candidate: (id: number) => boolean): { ids: number[] } | { error: string } {
+  if (change.action === "accept") return current.length ? { ids: current } : { error: "There is no thread to accept yet." };
+  if (change.action === "remove") {
+    if (!current.includes(change.thread_id)) return { error: "That thread is not in your active 7." };
+    return { ids: current.filter((id) => id !== change.thread_id) };
+  }
+  if (change.action === "add") {
+    if (current.includes(change.thread_id)) return { error: "That thread is already in your active 7." };
+    if (current.length >= ACTIVE_SEVEN) return { error: "Your active 7 is full. Swap a thread out." };
+    if (!candidate(change.thread_id)) return { error: "That thread cannot join the active 7." };
+    return { ids: [...current, change.thread_id] };
+  }
+  if (!current.includes(change.out_id)) return { error: "That thread is not in your active 7." };
+  if (current.includes(change.in_id)) return { error: "That thread is already in your active 7." };
+  if (!candidate(change.in_id)) return { error: "That thread cannot join the active 7." };
+  return { ids: current.map((id) => (id === change.out_id ? change.in_id : id)) };
+}
+
+/** Parse a change body from the phone. Null when it does not fit. */
+export function parseSevenChange(b: Record<string, unknown>): SevenChange | null {
+  const id = (v: unknown) => (Number.isInteger(v) && (v as number) > 0 ? (v as number) : null);
+  if (b.action === "accept") return { action: "accept" };
+  if (b.action === "remove" || b.action === "add") {
+    const t = id(b.thread_id);
+    return t ? { action: b.action, thread_id: t } : null;
+  }
+  if (b.action === "swap") {
+    const o = id(b.out_id), i = id(b.in_id);
+    return o && i && o !== i ? { action: "swap", out_id: o, in_id: i } : null;
+  }
+  return null;
+}
+
+const hoursAgo = (iso: string | null | undefined, now: Date): number => {
+  if (!iso) return Infinity;
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? Infinity : (now.getTime() - t) / 3600000;
+};
+
+/** Constellation life (spec 8.3): bright after recent activity, a short fade-out after a recent close. */
+export function starLife(t: MapThread & { last_activity_at?: string | null; updated_at?: string | null }, now: Date): { lit: boolean; fading: boolean } {
+  const closed = starState(t) === "closed" && (t.status === "killed" || t.status === "done");
+  const a = hoursAgo(t.last_activity_at, now);
+  const u = hoursAgo(t.updated_at, now);
+  return { lit: !closed && a >= 0 && a <= LIT_HOURS, fading: closed && u >= 0 && u <= FADE_HOURS };
+}
+
+/** The brain profile lines are written for the coach ("he"). On the Map they speak to Evan ("you"). */
+export function toYou(line: string): string {
+  return line
+    .replace(/\(he picked\)/g, "(you picked)")
+    .replace(/\(he drew it\)/g, "(you drew it)")
+    .replace(/\bhe rates\b/g, "you rate");
+}

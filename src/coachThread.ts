@@ -5,7 +5,8 @@
 // New: a new active thread, but only with a domain, and the phone first shows how many threads are open (rule: finish first).
 import type { Env } from "./env";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
-import { cleanThreadName, cleanThreadStep, THREAD_DOMAINS, PARK_DAYS_COACH, slugFor } from "./shared/coach";
+import { cleanThreadName, cleanThreadStep, THREAD_DOMAINS, slugFor } from "./shared/coach";
+import { parkOrKillStatements } from "./threadStatus";
 
 const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -54,12 +55,8 @@ export async function handleCoachThread(request: Request, env: Env, url: URL, de
     return json({ ok: true });
   }
   if (kind === "park" || kind === "kill") {
-    const status = kind === "park" ? "parked" : "killed";
-    const due = kind === "park" ? new Date(now.getTime() + PARK_DAYS_COACH * 86400000).toISOString() : null;
-    await env.DB.batch([
-      env.DB.prepare(`UPDATE threads SET status = ?, decision_due_at = ?, focus_slot = NULL, last_activity_at = ?, activity_source = 'coach', updated_at = ? WHERE id = ?`).bind(status, due, stamp, stamp, id),
-      env.DB.prepare(`INSERT INTO thread_events (thread_id, source, summary, occurred_at) VALUES (?, 'coach', ?, ?)`).bind(id, kind === "park" ? "Parked from the coach chat. It comes back in 30 days." : "Killed from the coach chat. Closing a thread is a win.", stamp),
-    ]);
+    await env.DB.batch(parkOrKillStatements(env, id as number, kind, now, "coach",
+      kind === "park" ? "Parked from the coach chat. It comes back in 30 days." : "Killed from the coach chat. Closing a thread is a win."));
     return json({ ok: true, open: await openThreadCount(env) });
   }
   return json({ error: "bad_request", reason: "kind must be park, kill, step or new" }, 400);
