@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 2026-12-10 (nightly scheduled session: M7 and M8 done, M9 item 1 done; gates 41/41 pass; not deployed, no Cloudflare credentials)
+Last updated: 2026-12-11 (daytime session: primetime done; the preview at uncover.ratlinks.com is the real app, version 1322e0cf, everything through M9 item 1 deployed; M9 items 2 and 3 in progress)
 
 **Session end (nightly 2026-12-10).**
 1. What works now (local and in `build/loop`, not yet on the preview): M7 Calm layer v2 (grounding 5-4-3-2-1, three guided meditations, calm cards and 5 Whys, smart triggers, "Calm that helps you" in the weekly review), M8 Travel day mode (`#travel`, flight detection from the calendar, stage checklist with the one-pocket rule, one thing on travel days), M9 item 1 "What success looks like" (`#northstar`, north stars the coach reads first). On the preview (version 85deaa61): everything through M6.
@@ -18,7 +18,7 @@ Technical decision: Evan finished First Uncover on 2026-12-05, so these chapters
 - [ ] 3. Chapter 5 Day Ring (typical weekday and travel day arcs) and energy curve (one finger).
 - [ ] 4. M9 gates.
 
-In progress: none. Next: M9 item 2 (unclaimed).
+In progress: M9 items 2 and 3, claimed by the daytime cloud session 2026-12-11 (one screen `#brain`, "Your days and your brain"). Next: M9 item 4.
 
 ## Milestone M8 "Travel day mode" (nightly 2026-12-10; MASTER_PROMPT.md section 10.3 and 9.2.2; Needs Evan I option (c))
 Technical decision: option (b) push inline reply cannot be built for the iPhone (see Needs Evan K), so the run takes (c). Calendar links are not connected yet (Needs Evan C), so a manual "Travel today" switch comes first and calendar detection works as soon as the feeds exist.
