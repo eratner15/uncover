@@ -8,6 +8,7 @@ import { matchUnmatchedRepos } from "./repoMatch";
 import { handleCalm } from "./calm";
 import { handleEvening } from "./evening/routes";
 import { handleSayMoreVoice } from "./voice";
+import { handleSpeak } from "./speak";
 import { feedName, handleMorning } from "./morning";
 import { CONNECTORS, healthLine, type HealthRow } from "./shared/connectors";
 import { handleCoach } from "./coach";
@@ -182,6 +183,9 @@ async function route(request: Request, env: Env): Promise<Response> {
   const coachThread = await handleCoachThread(request, env, url);
   if (coachThread) return coachThread;
 
+  // Before handleCoach, which answers 404 for any other /api/coach path.
+  const speak = await handleSpeak(request, env, url);
+  if (speak) return speak;
   const coach = await handleCoach(request, env, url);
   if (coach) return coach;
 

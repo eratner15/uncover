@@ -35,6 +35,9 @@ const line = (t: T) => [`- [${t.id}] ${t.name} (${t.domain}, ${t.status}${t.focu
   t.next_step && `next: ${t.next_step}`, t.why_it_matters && `why: ${t.why_it_matters}`, t.definition_of_done && `done when: ${t.definition_of_done}`, t.stall_reason && `stall: ${t.stall_reason}`]
   .filter(Boolean).join("; ");
 
+/** Added to the job in talk mode. The safety rules still go first (src/llm.ts buildSystem). */
+export const VOICE_STYLE = "Talk mode: Evan is speaking, and your reply is read out loud. Answer in 1 to 3 short spoken sentences. No lists, no headings, no symbols, no links. Still end with one question or one action.";
+
 /** The context pack: what the coach knows about Evan right now. Returns the text and the thread ids in it. */
 export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher): Promise<{ pack: string; threadIds: Set<number> }> {
   const zone = await tz(env);
@@ -144,6 +147,8 @@ export async function handleCoach(request: Request, env: Env, url: URL, deps: Co
   const starter = typeof body.starter === "string" && STARTERS.some((s) => s.key === body.starter) ? body.starter : null;
   const convId = Number.isInteger(body.conversation_id) ? (body.conversation_id as number) : null;
   const history = cleanHistory(body.history);
+  // Talk mode: the reply is read out loud, so it must be short and plain.
+  const voice = body.voice === true;
 
   // Crisis protocol: stop coaching, care and 988, store nothing, log only the fact.
   if (suggestsCrisis(text)) {
@@ -156,7 +161,7 @@ export async function handleCoach(request: Request, env: Env, url: URL, deps: Co
   let raw: string;
   try {
     raw = (await callClaude(env, {
-      job: "coach_chat", system: COACH_JOB, cachedContext: pack,
+      job: "coach_chat", system: voice ? `${COACH_JOB}\n\n${VOICE_STYLE}` : COACH_JOB, cachedContext: pack,
       messages: messages.map((m) => ({ role: m.role, content: m.text })), fetchImpl: deps.fetchImpl, now: deps.now,
     })).text;
   } catch (e) {

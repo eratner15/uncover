@@ -59,6 +59,7 @@ step calm-triggers 0 node scripts/calm-triggers-check.mjs
 step travel 60 node scripts/travel-check.mjs
 step northstar 0 node scripts/northstar-check.mjs
 step brain 0 node scripts/brain-check.mjs
+step talk 0 node scripts/talk-check.mjs
 fresh; step flow-edges 0 node scripts/flow-check.mjs
 fresh; step iphone 0 node scripts/iphone-check.mjs
 fresh; step evening 60 node scripts/evening-screens.mjs
