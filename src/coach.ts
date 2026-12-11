@@ -15,6 +15,8 @@ import { decryptField, encryptField, importKey } from "./crypto";
 import { renderContextPack } from "./prompts";
 import { localNow, validTimeZone } from "./push/schedule";
 import { calendarDay, type Fetcher } from "./morning";
+import { parkedDue, parkedLine } from "./shared/review";
+import { PARK_DAYS } from "./shared/decision";
 import { actionFromKey, actionKey, cleanHistory, COACH_JOB, MAX_TURN_CHARS, parseReply, STARTERS, type Turn } from "./shared/coach";
 
 const json = (data: unknown, status = 200): Response =>
@@ -29,7 +31,7 @@ async function tz(env: Env): Promise<string> {
   return row?.value && validTimeZone(row.value) ? row.value : "America/New_York";
 }
 
-type T = { id: number; name: string; domain: string; status: string; focus_slot: number | null; rank_position: number | null; next_step: string | null; stall_reason: string | null; why_it_matters: string | null; definition_of_done: string | null };
+type T = { id: number; name: string; domain: string; status: string; focus_slot: number | null; rank_position: number | null; next_step: string | null; stall_reason: string | null; why_it_matters: string | null; definition_of_done: string | null; decision_due_at?: string | null };
 
 const line = (t: T) => [`- [${t.id}] ${t.name} (${t.domain}, ${t.status}${t.focus_slot ? `, focus ${t.focus_slot}` : ""})`,
   t.next_step && `next: ${t.next_step}`, t.why_it_matters && `why: ${t.why_it_matters}`, t.definition_of_done && `done when: ${t.definition_of_done}`, t.stall_reason && `stall: ${t.stall_reason}`]
@@ -44,7 +46,7 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
   const local = localNow(now, zone);
   const q = <R>(sql: string, ...b: unknown[]) => env.DB.prepare(sql).bind(...b).all<R>().then((r) => r.results).catch(() => [] as R[]);
   const [threads, beliefs, playbook, checkins, evenings, notebook, session, cal] = await Promise.all([
-    q<T>(`SELECT id, name, domain, status, focus_slot, rank_position, next_step, stall_reason, why_it_matters, definition_of_done FROM threads
+    q<T>(`SELECT id, name, domain, status, focus_slot, rank_position, next_step, stall_reason, why_it_matters, definition_of_done, decision_due_at FROM threads
           WHERE domain != 'Self' AND status NOT IN ('done','killed') ORDER BY focus_slot IS NULL, focus_slot, rank_position IS NULL, rank_position, id LIMIT 40`),
     q<{ statement: string; confidence: string; status: string; evidence: string; group_label: string | null }>(`SELECT statement, confidence, status, evidence, group_label FROM beliefs WHERE status != 'rejected' ORDER BY (status IN ('confirmed','corrected')) DESC, value_score DESC LIMIT 30`),
     q<{ category: string; rule: string; graduated: number }>(`SELECT category, rule, graduated FROM playbook WHERE dropped_at IS NULL ORDER BY graduated, evidence_count DESC LIMIT 8`),
@@ -78,7 +80,9 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
       cal?.connected ? (cal.events.length ? cal.events.map((e) => `- ${e.allDay ? "all day" : `${fmt(e.start)} to ${fmt(e.end)}`}: ${e.title}`).join("\n") : "No events today.") : "Calendars not connected."]
       .filter(Boolean).join("\n"),
     active_threads: active.slice(0, 15).map(line).join("\n"),
-    stalled_threads: threads.filter((t) => t.status === "stalled").slice(0, 10).map(line).join("\n"),
+    stalled_threads: [...threads.filter((t) => t.status === "stalled").slice(0, 10).map(line),
+      // M10 item 1: a parked thread whose review date came is due for a call (keep parked, restart or kill).
+      ...threads.filter((t) => parkedDue(t, now)).slice(0, 10).map((t) => `${line(t)}; ${parkedLine(t.decision_due_at!, PARK_DAYS)} (due for a call in the weekly review)`)].join("\n"),
     confirmed_beliefs_top: beliefs.filter((b) => b.status === "confirmed" || b.status === "corrected").slice(0, 15).map((b) => `- ${b.group_label === "North star" ? "North star: " : ""}${b.statement}${correction(b.evidence)}`)
       .concat(brain.map((l) => `- ${l}`)).join("\n"),
     open_inferences: beliefs.filter((b) => b.status === "unconfirmed" && b.confidence === "inferred").slice(0, 5).map((b) => `- I think: ${b.statement}`).join("\n"),

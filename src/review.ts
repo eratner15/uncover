@@ -3,6 +3,9 @@
 //   POST /api/review/triage   { thread_id, decision: finish|shrink|park|kill, step? }
 //   POST /api/review/read     the coach's read (Opus, job weekly_review); plain read without a key
 //   POST /api/review/done     { accept_experiment } close the week, start the experiment
+//   POST /api/review/pattern  { kind: thorn|rose, word } one tap: a repeated thorn starts an experiment, a repeated rose a playbook rule
+//   POST /api/review/change   { flow } one tap: start the experiment a "change" friction verdict suggests
+//   GET  /api/review/decisions the decision log, newest first (read only)
 import type { Env } from "./env";
 import { BudgetExceededError, callClaude, ConfigError } from "./llm";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
@@ -16,11 +19,12 @@ import { getCurve } from "./curve";
 import { applyPlateauChoice, plateauState } from "./plateau";
 import { ritualOff } from "./rituals";
 import { applySkillChoice, checkSkillChoice, SkillError, skillState } from "./skills";
-import { RuleError } from "./shared/playbook";
+import { guessCategory, RuleError } from "./shared/playbook";
 import { FRICTION_TAGS } from "./shared/transition";
 import { calmHelps, calmHelpsLine, type CalmMoodRow } from "./shared/calmTools";
 import { decisionSummary, PARK_DAYS, suggestDecision, validAnswers } from "./shared/decision";
-import { allocation, allocationLine, DECISIONS, FRICTION_VERDICTS, frictionReview, reviewWeek, lastSevenDays, needsTriage, parseReviewRead, REVIEW_JOB, type FrictionRow, type ReviewRead } from "./shared/review";
+import { allocation, allocationLine, DECISIONS, flowChangeExperiment, flowLabel, FRICTION_VERDICTS, frictionReview, reviewWeek, lastSevenDays, needsTriage, parseReviewRead, patternCandidates, PATTERN_DAYS, REVIEW_JOB, type FrictionRow, type PatternCandidate, type PatternRow, type ReviewRead } from "./shared/review";
+import { northStars } from "./northstar";
 
 export class ReviewError extends Error {}
 const json = (data: unknown, status = 200): Response =>
@@ -31,7 +35,7 @@ async function tz(env: Env): Promise<string> {
   return row?.value && validTimeZone(row.value) ? row.value : "America/New_York";
 }
 
-type Thread = { id: number; name: string; domain: string; status: string; next_step: string | null; stall_reason: string | null; last_activity_at: string | null; why_it_matters: string | null };
+type Thread = { id: number; name: string; domain: string; status: string; next_step: string | null; stall_reason: string | null; last_activity_at: string | null; why_it_matters: string | null; decision_due_at: string | null };
 
 export async function weekStats(env: Env, now: Date) {
   const zone = await tz(env);
@@ -130,8 +134,55 @@ function plateauView(p: Awaited<ReturnType<typeof plateauState>>) {
 }
 
 async function triageList(env: Env, now: Date) {
-  const { results } = await env.DB.prepare(`SELECT id, name, domain, status, next_step, stall_reason, last_activity_at, why_it_matters FROM threads ORDER BY rank_position IS NULL, rank_position, id`).all<Thread>();
+  const { results } = await env.DB.prepare(`SELECT id, name, domain, status, next_step, stall_reason, last_activity_at, why_it_matters, decision_due_at FROM threads WHERE merged_into IS NULL ORDER BY rank_position IS NULL, rank_position, id`).all<Thread>();
   return results.filter((t) => needsTriage(t, now));
+}
+
+/** M10 item 4a: repeated thorns and roses from the last 4 weeks of evening reviews, minus the ones he already took. */
+export async function patternState(env: Env, now: Date): Promise<PatternCandidate[]> {
+  const today = localNow(now, await tz(env)).date;
+  const start = new Date(`${today}T12:00:00Z`);
+  start.setUTCDate(start.getUTCDate() - (PATTERN_DAYS - 1));
+  const since = new Date(now.getTime() - PATTERN_DAYS * 86400000).toISOString();
+  const q = <R>(sql: string, ...b: unknown[]) => env.DB.prepare(sql).bind(...b).all<R>().then((r) => r.results).catch(() => [] as R[]);
+  const [rows, exps, rules] = await Promise.all([
+    q<PatternRow>(`SELECT date, rose, thorn FROM evening_reviews WHERE skipped = 0 AND date >= ? AND date <= ?`, start.toISOString().slice(0, 10), today),
+    q<{ hypothesis: string }>(`SELECT hypothesis FROM experiments WHERE created_at >= ?`, since),
+    q<{ rule: string }>(`SELECT rule FROM playbook WHERE dropped_at IS NULL`),
+  ]);
+  return patternCandidates(rows, exps.map((e) => e.hypothesis), rules.map((r) => r.rule));
+}
+
+/** Days a "change" verdict stays open for its one-tap experiment. */
+const CHANGE_DAYS = 14;
+
+/** M10 item 4b: flows he marked "change" in the last 2 weeks that have no experiment yet. */
+export async function changeSuggestions(env: Env, now: Date): Promise<Array<{ flow: string; label: string; text: string; measure: string }>> {
+  const since = new Date(now.getTime() - CHANGE_DAYS * 86400000).toISOString();
+  const { results } = await env.DB.prepare(`SELECT flow, MAX(updated_at) AS at FROM friction_verdicts WHERE verdict = 'change' AND updated_at >= ? GROUP BY flow ORDER BY flow`)
+    .bind(since).all<{ flow: string; at: string }>().catch(() => ({ results: [] as Array<{ flow: string; at: string }> }));
+  const out = [];
+  for (const r of results) {
+    const e = flowChangeExperiment(r.flow);
+    const taken = await env.DB.prepare(`SELECT id FROM experiments WHERE hypothesis = ? AND created_at >= ? LIMIT 1`).bind(e.text, since).first().catch(() => null);
+    if (!taken) out.push({ flow: r.flow, label: flowLabel(r.flow), ...e });
+  }
+  return out;
+}
+
+async function startExperiment(env: Env, now: Date, e: { text: string; measure: string | null }): Promise<number> {
+  const end = new Date(now.getTime() + 7 * 86400000).toISOString();
+  const ins = await env.DB.prepare(`INSERT INTO experiments (hypothesis, behavior, start_at, end_at, metric) VALUES (?, ?, ?, ?, ?)`)
+    .bind(e.text, e.text, now.toISOString(), end, e.measure || null).run();
+  return Number(ins.meta.last_row_id);
+}
+
+/** M10 item 4c: the decision log, newest first. Read only. */
+export async function decisionLog(env: Env) {
+  const { results } = await env.DB.prepare(`SELECT d.id, d.week, d.stakes, d.signal, d.value, d.suggested, d.decision, d.commitment, d.created_at, t.name AS thread
+    FROM decisions d LEFT JOIN threads t ON t.id = d.thread_id ORDER BY d.created_at DESC, d.id DESC LIMIT 100`)
+    .all<{ id: number; week: string | null; stakes: string; signal: string; value: string; suggested: string | null; decision: string; commitment: string | null; created_at: string; thread: string | null }>();
+  return results;
 }
 
 const row = (env: Env, week: string) =>
@@ -163,28 +214,35 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
   const now = (deps.now ?? (() => new Date()))();
   if (request.method === "GET" && url.pathname === "/api/review") {
     const stats = await weekStats(env, now);
-    const [r, list, lastExp, prev, skill, curve, plateau, skillOff] = await Promise.all([
+    const [r, list, lastExp, prev, skill, curve, plateau, skillOff, stars, patterns, changes] = await Promise.all([
       row(env, stats.week),
       triageList(env, now),
-      env.DB.prepare(`SELECT id, hypothesis, metric, start_at, end_at, verdict FROM experiments ORDER BY id DESC LIMIT 1`).first(),
+      // An experiment he started in the last 3 days (a one-tap pattern or change) is too new for a verdict this week.
+      env.DB.prepare(`SELECT id, hypothesis, metric, start_at, end_at, verdict FROM experiments WHERE start_at IS NULL OR start_at < ? ORDER BY id DESC LIMIT 1`).bind(new Date(now.getTime() - 3 * 86400000).toISOString()).first(),
       env.DB.prepare(`SELECT left_open FROM weekly_reviews WHERE week < ? AND completed_at IS NOT NULL ORDER BY week DESC LIMIT 1`).bind(stats.week).first<{ left_open: string | null }>(),
       skillState(env, now, stats.catches),
       getCurve(env, now).catch(() => null),
       plateauState(env, now).catch(() => null),
       ritualOff(env, "skill"),
+      northStars(env),
+      patternState(env, now),
+      changeSuggestions(env, now),
     ]);
     // Section 10.6.3: a thread left undecided at the last closed review must get a call this time. It comes first.
     const second = new Set<number>(prev?.left_open ? (JSON.parse(prev.left_open) as number[]) : []);
     const triage = list.map((t) => ({ ...t, second: second.has(t.id) })).sort((a, b) => Number(b.second) - Number(a.second));
-    return json({ ...stats, triage, read: r?.read ? JSON.parse(r.read) : null, read_source: r?.read_source ?? null, done: !!r?.completed_at, last_experiment: lastExp ?? null, skill: skillOff ? null : skill, curve: curve ? { total: curve.total, this_week: curve.this_week, line: curve.line } : null, plateau: plateau ? plateauView(plateau) : null });
+    return json({ ...stats, triage, read: r?.read ? JSON.parse(r.read) : null, read_source: r?.read_source ?? null, done: !!r?.completed_at, last_experiment: lastExp ?? null, skill: skillOff ? null : skill, curve: curve ? { total: curve.total, this_week: curve.this_week, line: curve.line } : null, plateau: plateau ? plateauView(plateau) : null, north_stars: stars, patterns, changes });
   }
+  if (request.method === "GET" && url.pathname === "/api/review/decisions") return json({ decisions: await decisionLog(env) });
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   if (typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_request" }, 400);
   try {
     if (url.pathname === "/api/review/triage" || url.pathname === "/api/review/stack") {
       const id = body.thread_id;
-      const decision = body.decision as (typeof DECISIONS)[number];
+      // M10 item 1: "restart" brings a parked thread back to active with a next step (triage only, not the stack).
+      const restart = body.decision === "restart" && url.pathname === "/api/review/triage";
+      const decision = (restart ? "shrink" : body.decision) as (typeof DECISIONS)[number];
       if (!Number.isInteger(id)) throw new ReviewError("thread_id is required");
       if (!DECISIONS.includes(decision)) throw new ReviewError("decision must be finish, shrink, park or kill");
       const step = typeof body.step === "string" ? body.step.replace(/\s+/g, " ").trim().slice(0, 300) : "";
@@ -192,6 +250,7 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
       if (url.pathname === "/api/review/stack" && !stack) throw new ReviewError("answer stakes, signal and values");
       if (step && suggestsCrisis(step)) { await logCrisis(env); return json({ crisis: CRISIS_MESSAGE }); }
       if ((decision === "finish" || decision === "shrink") && !step) throw new ReviewError("write the next step");
+      const label = restart ? "restart" : decision;
       const t = await env.DB.prepare(`SELECT id FROM threads WHERE id = ?`).bind(id).first();
       if (!t) throw new ReviewError("unknown thread");
       const stamp = now.toISOString();
@@ -203,7 +262,7 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
         env.DB.prepare(`UPDATE threads SET status = ?, next_step = COALESCE(?, next_step), lesson = COALESCE(?, lesson), decision_due_at = ?, last_activity_at = ?, activity_source = 'weekly_review', ${decision === "kill" || decision === "park" ? "focus_slot = NULL, " : ""}updated_at = ? WHERE id = ?`)
           .bind(status, isStep ? step : null, lesson, due, stamp, stamp, id),
         env.DB.prepare(`INSERT INTO thread_events (thread_id, source, summary, occurred_at) VALUES (?, 'weekly_review', ?, ?)`)
-          .bind(id, stack ? decisionSummary(stack, decision, step || null) : `Decision: ${decision}${step ? `. Next step: ${step}` : ""}`, stamp),
+          .bind(id, stack ? decisionSummary(stack, decision, step || null) : `Decision: ${label}${step ? `. Next step: ${step}` : ""}`, stamp),
       ];
       const stats = await weekStats(env, now);
       await ensureRow(env, stats.week, stats);
@@ -218,13 +277,14 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
     if (url.pathname === "/api/review/read") {
       const stats = await weekStats(env, now);
       const plateau = await plateauState(env, now).catch(() => null);
+      const patterns = await patternState(env, now);
       await ensureRow(env, stats.week, stats);
       let read: ReviewRead | null = null;
       let source: "coach" | "plain" = "plain";
       let notice: string | null = null;
       try {
         const { pack } = await coachContext(env, now, deps.calendarFetch);
-        const r = await callClaude(env, { job: "weekly_review", system: REVIEW_JOB, cachedContext: pack, messages: [{ role: "user", content: `His week in numbers:\n${JSON.stringify({ ...stats, plateau: plateau ? { state: plateau.state, line: plateau.line, signals: plateau.signals, proposal: plateau.proposal, choice: plateau.choice?.choice ?? null } : null })}` }], fetchImpl: deps.fetchImpl, now: deps.now });
+        const r = await callClaude(env, { job: "weekly_review", system: REVIEW_JOB, cachedContext: pack, messages: [{ role: "user", content: `His week in numbers:\n${JSON.stringify({ ...stats, plateau: plateau ? { state: plateau.state, line: plateau.line, signals: plateau.signals, proposal: plateau.proposal, choice: plateau.choice?.choice ?? null } : null, rose_thorn_repeats: patterns.map((p) => ({ kind: p.kind, word: p.word, days: p.days })) })}` }], fetchImpl: deps.fetchImpl, now: deps.now });
         const parsed = parseReviewRead(r.text);
         if (parsed === "crisis") { await logCrisis(env); return json({ crisis: CRISIS_MESSAGE }); }
         if (parsed) { read = parsed; source = "coach"; } else notice = "The coach's reply was not usable. Here is a plain read.";
@@ -259,12 +319,7 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
       const r = (await row(env, stats.week))!;
       const read = r.read ? (JSON.parse(r.read) as ReviewRead) : null;
       let expId: number | null = r.experiment_id;
-      if (body.accept_experiment === true && read?.experiment && !expId) {
-        const end = new Date(now.getTime() + 7 * 86400000).toISOString();
-        const ins = await env.DB.prepare(`INSERT INTO experiments (hypothesis, behavior, start_at, end_at, metric) VALUES (?, ?, ?, ?, ?)`)
-          .bind(read.experiment.text, read.experiment.text, now.toISOString(), end, read.experiment.measure || null).run();
-        expId = Number(ins.meta.last_row_id);
-      }
+      if (body.accept_experiment === true && read?.experiment && !expId) expId = await startExperiment(env, now, read.experiment);
       const verdict = typeof body.last_verdict === "string" && ["keep", "change", "drop", "inconclusive"].includes(body.last_verdict) ? body.last_verdict : null;
       const stmts = [
         env.DB.prepare(`UPDATE weekly_reviews SET completed_at = ?, experiment_id = ?, stats = ?, left_open = ?, updated_at = ? WHERE week = ?`)
@@ -278,8 +333,8 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
       for (const f of stats.friction.filter((x) => x.flagged)) {
         const v = fv[f.flow];
         if (typeof v !== "string" || !(FRICTION_VERDICTS as readonly string[]).includes(v)) continue;
-        stmts.push(env.DB.prepare(`INSERT INTO friction_verdicts (week, flow, verdict, skip_rate) VALUES (?, ?, ?, ?) ON CONFLICT(week, flow) DO UPDATE SET verdict = excluded.verdict, skip_rate = excluded.skip_rate, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`)
-          .bind(stats.week, f.flow, v, f.this_week.rate));
+        stmts.push(env.DB.prepare(`INSERT INTO friction_verdicts (week, flow, verdict, skip_rate, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(week, flow) DO UPDATE SET verdict = excluded.verdict, skip_rate = excluded.skip_rate, updated_at = excluded.updated_at`)
+          .bind(stats.week, f.flow, v, f.this_week.rate, now.toISOString(), now.toISOString()));
         if (v === "cut") cut.push(f.flow);
       }
       if (cut.includes("evening_review")) {
@@ -303,7 +358,27 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
         if (p?.state === "plateau" && !p.choice) plateauChoice = await applyPlateauChoice(env, body.plateau, stats.week, p.state, now);
       }
       // M4 item 9: skill of the week (keep, graduate, switch or start). Checked at the top, before anything is written.
-      return json({ ok: true, experiment_id: expId, cut, playbook_rule_id: ruleId, plateau: plateauChoice, skill: await applySkillChoice(env, body.skill, stats.week, now) });
+      const skillResult = await applySkillChoice(env, body.skill, stats.week, now);
+      return json({ ok: true, experiment_id: expId, cut, playbook_rule_id: ruleId, plateau: plateauChoice, skill: skillResult, changes: await changeSuggestions(env, now) });
+    }
+    // M10 item 4a: one tap on a repeated thorn or rose. The text comes from the server, never from the phone.
+    if (url.pathname === "/api/review/pattern") {
+      if (body.kind !== "thorn" && body.kind !== "rose") throw new ReviewError("kind must be thorn or rose");
+      const c = (await patternState(env, now)).find((p) => p.kind === body.kind && p.word === body.word);
+      if (!c) throw new ReviewError("no such pattern now");
+      if (c.kind === "thorn") return json({ ok: true, experiment_id: await startExperiment(env, now, { text: c.text, measure: c.measure ?? null }) });
+      try {
+        return json({ ok: true, playbook_rule_id: await addRule(env, { rule: c.text, category: guessCategory(c.word) }, now) });
+      } catch (e) {
+        if (e instanceof RuleError) { if (e.message === "crisis") { await logCrisis(env); return json({ crisis: CRISIS_MESSAGE }); } throw new ReviewError(e.message); }
+        throw e;
+      }
+    }
+    // M10 item 4b: one tap on the experiment a "change" verdict suggests.
+    if (url.pathname === "/api/review/change") {
+      const c = (await changeSuggestions(env, now)).find((x) => x.flow === body.flow);
+      if (!c) throw new ReviewError("no change to start for this flow");
+      return json({ ok: true, experiment_id: await startExperiment(env, now, c) });
     }
     return json({ error: "not_found" }, 404);
   } catch (e) {
