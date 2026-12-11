@@ -172,6 +172,26 @@ Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-i
 - I'm frozen first step: job `daily_flow` (Sonnet 5.5, medium), so the coach rules and safety rules go first; job prompt `FROZEN_JOB` in `src/home.ts`; output cleaned by `cleanStep` (one line, no list marks, no em dashes, 200 characters). No key, budget stop or error gives a plain fallback step, so the flow never breaks. The 90 s breath is the physiological sigh via `openProtocol` with `askMood: false`, closed at 90 s (10 cycles of 9 s); it logs a calm session with trigger `manual`.
 - Focus timer outcome: `POST /api/home/frozen/done` logs `friction_metrics` (flow `frozen`, or `focus` for Start on the next step line, `skipped` = stopped) and, when he started on a thread, a `thread_events` row and `threads.last_activity_at`. Outcome counts on Home (last 7 days, only counts above zero): on-time exits (`transitions.delta_minutes <= 0`), threads closed (`done` or `killed`), first steps taken, wins.
 
+## Primetime checklist (production readiness audit, 2026-12-11)
+Evan asked: "what do I need to do next to get this ready for primetime". An agent audited the repo (read only); each item was checked in code.
+**Evan only, in order:**
+1. Needs Evan 0: set `APP_PASSWORD` (sign-in). Without it the app shows "No password is set yet."
+2. Save a copy of `ENCRYPTION_KEY` offline (password manager). Today it exists only in Cloudflare. If it is lost, all encrypted data (mood, reviews, coach, screener) is gone for good. Needs your OK for a session to show it to you once, or you can roll a new one only with a re-encryption plan.
+3. Decide what production is: (a) keep using the preview as the real app (simplest, data is already there), or (b) a new production Worker and D1, copied from the preview with the same key.
+4. Needs Evan F: say "add the threat words" or "leave it" (crisis word check).
+5. Needs Evan 6 and H: phone setup for the evening ping (Home Screen, notifications, test).
+6. Needs Evan 5: approve the production deploy; you merge build/loop into main.
+7. Optional connections: C (calendars), 3 (GitHub), E (Notion), D (mail), 2 (Access service token).
+**Agent can build (no decision needed):**
+- [x] A deploy without `--env` no longer skips sign-in (top-level `ENVIRONMENT` is not `local`; local dev sets it on the command line). 2026-12-11.
+- [ ] Production config: `[env.production]` in `wrangler.toml` (vars, D1, AI, crons, route) and `scripts/deploy-production.ts` (main only, gates pass, typed confirmation, D1 export first, secrets present).
+- [ ] D1 export before every migration in the deploy scripts (0038 drops and rebuilds `calm_sessions`).
+- [ ] Daily cron `17 7 * * *` on the preview, so repo sync, Notion and stall detection run.
+- [ ] Error monitoring: `[observability]` on, a top-level catch in `handle`, cron failures written to `run_log` and shown in Settings.
+- [ ] Budget stop fails closed: no `MONTHLY_BUDGET_USD` means no model calls in production; count Whisper cost.
+- [ ] Your data: `GET /api/export` (full JSON, decrypted) and "Delete all my data" behind a confirm.
+- [ ] Service worker version stamped from the git SHA at build time.
+
 ## Needs Evan
 **Deploy the nightly 2026-12-10 work (about 2 minutes, on your PC).** On `build/loop`: `git pull && npm ci && npm run gates`, then `npm run deploy:preview:full`. It applies migrations 0038 (calm_sessions rebuilt with `variant`; rows and encrypted moods kept) and 0039 (`travel_days`) to the preview D1 and deploys the Worker.
 ~~Deploy the nightly M4 and M5 work~~ Done 2026-12-10 by the daytime cloud session: `npm run gates` 37/37, then `deploy:preview:full` applied migrations 0028 to 0037 (version 85deaa61).
