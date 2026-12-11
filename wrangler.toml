@@ -18,7 +18,9 @@ run_worker_first = true   # every request passes the sign-in check (src/auth.ts)
 command = "npm run build:web"
 
 [vars]
-ENVIRONMENT = "local"
+# Not "local": local mode skips sign-in. A deploy without --env must still ask for sign-in.
+# Local dev sets ENVIRONMENT=local on the command line (npm run dev, scripts/dev-reset.sh).
+ENVIRONMENT = "unscoped"
 MONTHLY_BUDGET_USD = "50"          # Evan set 2026-12-05: $50 per month, stop at 80% ($40)
 GITHUB_OWNERS = "eratner15,cafecito-ai"
 

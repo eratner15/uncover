@@ -9,7 +9,7 @@
     "check:gen": "node --experimental-strip-types scripts/gen.ts --check",
     "typecheck": "tsc --noEmit && tsc --noEmit -p web",
     "test": "vitest run",
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --var ENVIRONMENT:local",
     "db:migrate:local": "wrangler d1 migrations apply uncover --local",
     "db:migrate:preview": "wrangler d1 migrations apply uncover-preview --remote --env preview",
     "deploy:preview": "wrangler deploy --env preview",

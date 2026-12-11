@@ -48,3 +48,14 @@ describe("worker routes", () => {
     expect(c.connectors).toHaveLength(6); // Alfredo channel retired 2026-12-05
   });
 });
+
+describe("a deploy without --env is not open (production readiness, 2026-12-11)", () => {
+  it("wrangler.toml top-level ENVIRONMENT is not local, and local dev sets it on the command line", async () => {
+    const { readFileSync } = await import("node:fs");
+    const toml = readFileSync("wrangler.toml", "utf8");
+    const top = toml.split(/^\[env\./m)[0]!;
+    expect(top).not.toMatch(/^ENVIRONMENT\s*=\s*"local"/m);
+    expect(readFileSync("scripts/dev-reset.sh", "utf8")).toMatch(/--var ENVIRONMENT:local/);
+    expect(JSON.parse(readFileSync("package.json", "utf8")).scripts.dev).toMatch(/--var ENVIRONMENT:local/);
+  });
+});
