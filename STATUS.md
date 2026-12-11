@@ -175,22 +175,22 @@ Live for Evan: https://uncover.ratlinks.com (preview Worker, app password sign-i
 ## Primetime checklist (production readiness audit, 2026-12-11)
 Evan asked: "what do I need to do next to get this ready for primetime". An agent audited the repo (read only); each item was checked in code.
 **Evan only, in order:**
-1. Needs Evan 0: set `APP_PASSWORD` (sign-in). Without it the app shows "No password is set yet."
-2. Save a copy of `ENCRYPTION_KEY` offline (password manager). Today it exists only in Cloudflare. If it is lost, all encrypted data (mood, reviews, coach, screener) is gone for good. Needs your OK for a session to show it to you once, or you can roll a new one only with a re-encryption plan.
-3. Decide what production is: (a) keep using the preview as the real app (simplest, data is already there), or (b) a new production Worker and D1, copied from the preview with the same key.
-4. Needs Evan F: say "add the threat words" or "leave it" (crisis word check).
+1. [x] Needs Evan 0: `APP_PASSWORD` set on uncover-api-preview by the session at Evan's request, 2026-12-11. Sign-in checked live (200).
+2. Open, Evan said "do not worry" for now (2026-12-11). Still advised: save a copy of `ENCRYPTION_KEY` offline (password manager). Today it exists only in Cloudflare. If it is lost, all encrypted data (mood, reviews, coach, screener) is gone for good. Needs your OK for a session to show it to you once, or you can roll a new one only with a re-encryption plan.
+3. [x] Decided 2026-12-11: (a). The preview (uncover-api-preview at uncover.ratlinks.com, D1 uncover-preview) is the real app. `[env.production]` and `npm run deploy:production` stay in the repo, unused.
+4. [x] Needs Evan F: "leave it" (2026-12-11). The model prompt's crisis rule stays the second layer for the 3 threat phrases.
 5. Needs Evan 6 and H: phone setup for the evening ping (Home Screen, notifications, test).
-6. Needs Evan 5: approve the production deploy; you merge build/loop into main.
-7. Optional connections: C (calendars), 3 (GitHub), E (Notion), D (mail), 2 (Access service token).
+6. [x] Needs Evan 5: approved 2026-12-11. Preview deployed as version 1322e0cf after `npm run gates` passed; build/loop merged into main at Evan's request.
+7. Optional connections (Evan: "connect if needed"; each needs a token or link only Evan can make, see the items below): C (calendars), 3 (GitHub), E (Notion), D (mail), 2 (Access service token).
 **Agent can build (no decision needed):**
 - [x] A deploy without `--env` no longer skips sign-in (top-level `ENVIRONMENT` is not `local`; local dev sets it on the command line). 2026-12-11.
 - [x] Production config: `[env.production]` in `wrangler.toml` (vars, D1 `uncover-production`, AI, both crons; route left for Evan) and `npm run deploy:production` (main only, clean tree, gates marker for this tree, typed confirmation, secret names present, D1 export first). 2026-12-11.
 - [x] D1 export to `backups/` (git-ignored) before every migration in both deploy scripts. 2026-12-11.
 - [x] Daily cron `17 7 * * *` on the preview, so repo sync, Notion and stall detection run. 2026-12-11.
-- [ ] Error monitoring: `[observability]` on, a top-level catch in `handle`, cron failures written to `run_log` and shown in Settings.
-- [ ] Budget stop fails closed: no `MONTHLY_BUDGET_USD` means no model calls in production; count Whisper cost.
-- [ ] Your data: `GET /api/export` (full JSON, decrypted) and "Delete all my data" behind a confirm.
-- [ ] Service worker version stamped from the git SHA at build time.
+- [x] Error monitoring: `[observability]` on, a top-level catch in `handle`, cron failures written to `run_log` and shown in Settings.
+- [x] Budget stop fails closed: no `MONTHLY_BUDGET_USD` means no model calls in production; count Whisper cost.
+- [x] Your data: `GET /api/export` (full JSON, decrypted) and "Delete all my data" behind a confirm.
+- [x] Service worker version stamped at build time (content hash of the shell files, so it changes only when they change). All four done 2026-12-11, deployed as 1322e0cf.
 
 ## Needs Evan
 **Deploy the nightly 2026-12-10 work (about 2 minutes, on your PC).** On `build/loop`: `git pull && npm ci && npm run gates`, then `npm run deploy:preview:full`. It applies migrations 0038 (calm_sessions rebuilt with `variant`; rows and encrypted moods kept) and 0039 (`travel_days`) to the preview D1 and deploys the Worker.

@@ -346,3 +346,11 @@ Also: the coach context's `active_experiment` section is now filled (running exp
 **Deploy.** None: no Cloudflare credentials (the connector reads D1 only). Command at the top of Needs Evan.
 **Cost.** App API spend: $0 (model calls mocked in tests; local dev has no key). Build session: one Opus session, about 3.5 hours (most of it full gate runs).
 **Needs Evan.** New: deploy the preview (migrations 0038, 0039); K (FYI: no inline reply on iPhone). Still open: 0 (APP_PASSWORD), F (3 threat phrases), G (ASRS wording), H (push subscription), C (calendar links, also turns on flight detection), D (mail), E (Notion), 3 (GITHUB_TOKEN).
+
+## 2026-12-11 (build/loop, daytime cloud session, time split and primetime)
+**Built.** Home pick weighs the 60/25/15 time split (last 7 days of focus sessions; moves the pick only when an area is 15+ points behind and 60+ minutes are logged). Safety: top-level `ENVIRONMENT` is "unscoped", so a deploy without `--env` still asks for sign-in.
+**Primetime (4 parallel agents in worktrees, then cherry-picked).** Budget fails closed outside local dev and counts Whisper cost; App health (request catch, cron failures to run_log, `/api/health/jobs`, Settings card, observability on); production config and guarded `deploy:production`, D1 export before every migration, daily cron on the preview; Your data (export and delete all, typed confirm) and a build-time service worker version.
+**Evan decisions.** The preview is the real app at uncover.ratlinks.com. F: leave it. Production approved. APP_PASSWORD set by the session at his request (value not logged).
+**Tests.** Vitest 703/703. Typecheck clean. `npm run gates` all passed (twice: before and after the merge).
+**Deploy.** Preview, version 1322e0cf. D1 exported first (local file in the session container; D1 Time Travel also covers it). Migrations 0038 and 0039 applied. Live smoke test: sign-in, Home, App health, export, Settings 200; no cookie gives 401.
+**Needs Evan.** Phone setup (6, H). Optional tokens: C (calendar links), 3 (GitHub token), E (Notion token), D (mail). Advised: offline copy of ENCRYPTION_KEY. G (ASRS wording) still open.
