@@ -67,4 +67,10 @@ step contrast 0 node scripts/contrast-audit.mjs
 step a11y 0 node scripts/a11y-audit.mjs
 
 echo "screens: $OUT"
-if [ ${#fails[@]} -eq 0 ]; then echo "gates: all passed"; else echo "gates: FAILED: ${fails[*]}"; exit 1; fi
+# Marker for scripts/deploy-production.ts: the commit the gates passed on. Only written for a clean tree,
+# so the marker always names exactly the code that was checked. Git-ignored.
+rm -f .gates-passed
+if [ ${#fails[@]} -eq 0 ]; then
+  echo "gates: all passed"
+  if [ -z "$(git status --porcelain)" ]; then git rev-parse HEAD > .gates-passed; else echo "gates: tree has changes, no deploy marker written"; fi
+else echo "gates: FAILED: ${fails[*]}"; exit 1; fi

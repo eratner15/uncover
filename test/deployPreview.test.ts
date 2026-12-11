@@ -47,3 +47,13 @@ describe("looksReal", () => {
     expect(looksReal("ENCRYPTION_KEY", "not base64!!")).toBe(false);
   });
 });
+
+describe("preview backup", () => {
+  it("exports the preview database before it applies migrations", () => {
+    const src = readFileSync(join(__dirname, "..", "scripts", "deploy-preview.ts"), "utf8");
+    const exp = src.indexOf("wrangler(exportArgs(PREVIEW_DB");
+    const mig = src.indexOf("wrangler(migrateArgs(PREVIEW_DB");
+    expect(exp).toBeGreaterThan(0);
+    expect(mig).toBeGreaterThan(exp);
+  });
+});

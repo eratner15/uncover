@@ -1,7 +1,7 @@
 // Make a VAPID key pair for web push and store it as Worker secrets. The private key is never printed or written to disk.
 //
 //   npm run vapid:secrets                    # preview Worker (uncover-api-preview)
-//   npm run vapid:secrets -- --env production
+//   npm run vapid:secrets -- --env production   # production Worker (uncover-api-production)
 //   npm run vapid:secrets -- --rotate        # replace existing keys (every phone must turn notifications on again)
 //
 // Needs a wrangler login (npx wrangler login) or CLOUDFLARE_API_TOKEN. Note: `wrangler secret put` makes a new
@@ -17,7 +17,8 @@ if (target !== "preview" && target !== "production") {
   console.error('Use --env preview or --env production.');
   process.exit(1);
 }
-const envArgs = target === "production" ? [] : ["--env", target];
+// Both are named wrangler environments: uncover-api-preview and uncover-api-production (wrangler.toml).
+const envArgs = ["--env", target];
 
 function wrangler(extra: string[], input?: string) {
   return spawnSync("npx", ["wrangler", ...extra, ...envArgs], { input, encoding: "utf8", stdio: input === undefined ? ["ignore", "pipe", "pipe"] : ["pipe", "pipe", "pipe"] });

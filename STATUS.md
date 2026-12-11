@@ -184,9 +184,9 @@ Evan asked: "what do I need to do next to get this ready for primetime". An agen
 7. Optional connections: C (calendars), 3 (GitHub), E (Notion), D (mail), 2 (Access service token).
 **Agent can build (no decision needed):**
 - [x] A deploy without `--env` no longer skips sign-in (top-level `ENVIRONMENT` is not `local`; local dev sets it on the command line). 2026-12-11.
-- [ ] Production config: `[env.production]` in `wrangler.toml` (vars, D1, AI, crons, route) and `scripts/deploy-production.ts` (main only, gates pass, typed confirmation, D1 export first, secrets present).
-- [ ] D1 export before every migration in the deploy scripts (0038 drops and rebuilds `calm_sessions`).
-- [ ] Daily cron `17 7 * * *` on the preview, so repo sync, Notion and stall detection run.
+- [x] Production config: `[env.production]` in `wrangler.toml` (vars, D1 `uncover-production`, AI, both crons; route left for Evan) and `npm run deploy:production` (main only, clean tree, gates marker for this tree, typed confirmation, secret names present, D1 export first). 2026-12-11.
+- [x] D1 export to `backups/` (git-ignored) before every migration in both deploy scripts. 2026-12-11.
+- [x] Daily cron `17 7 * * *` on the preview, so repo sync, Notion and stall detection run. 2026-12-11.
 - [ ] Error monitoring: `[observability]` on, a top-level catch in `handle`, cron failures written to `run_log` and shown in Settings.
 - [ ] Budget stop fails closed: no `MONTHLY_BUDGET_USD` means no model calls in production; count Whisper cost.
 - [ ] Your data: `GET /api/export` (full JSON, decrypted) and "Delete all my data" behind a confirm.

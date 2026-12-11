@@ -65,6 +65,33 @@ database_name = "uncover-preview"
 database_id = "00000000-0000-0000-0000-000000000000"   # set after `wrangler d1 create uncover-preview`
 migrations_dir = "migrations"
 
-# Preview gets only the evening ping cron (Evan uses the preview until production is approved).
+# Same crons as top level. src/index.ts scheduled(): "*/5 * * * *" (EVENING_CRON) runs the evening and
+# transition pushes; any other cron runs dailyRepoJob (repo sync, Notion sync, stall detection).
 [env.preview.triggers]
-crons = ["*/5 * * * *"]
+crons = ["17 7 * * *", "*/5 * * * *"]
+
+# Production. Deploy only with `npm run deploy:production` (main branch, clean tree, gates passed,
+# typed confirmation, D1 backup first). The script fills the D1 id in a git-ignored copy of this file.
+[env.production]
+name = "uncover-api-production"
+workers_dev = false
+# Needs Evan: pick the production address. Until then the Worker has no public route.
+# routes = [{ pattern = "<hostname Evan picks>", custom_domain = true }]
+
+[env.production.vars]
+ENVIRONMENT = "production"
+MONTHLY_BUDGET_USD = "50"
+GITHUB_OWNERS = "eratner15,cafecito-ai"
+# ACCESS_TEAM_DOMAIN and ACCESS_AUD are optional here (sign-in is APP_PASSWORD). The deploy script adds them when set.
+
+[env.production.ai]
+binding = "AI"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "uncover-production"
+database_id = "00000000-0000-0000-0000-000000000000"   # placeholder; scripts/deploy-production.ts fills the real id
+migrations_dir = "migrations"
+
+[env.production.triggers]
+crons = ["17 7 * * *", "*/5 * * * *"]

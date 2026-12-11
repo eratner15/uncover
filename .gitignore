@@ -7,3 +7,6 @@ web/public/js/
 
 # Agent worktrees (local only)
 .claude/worktrees/
+backups/
+wrangler.production.local.toml
+.gates-passed
