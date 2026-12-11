@@ -4,6 +4,7 @@
 // Safety: crisis words stop the turn before any model call (care and 988, nothing stored). The coach
 // system prompt with the safety rules goes first on every call (src/llm.ts). Conversation text is
 // stored only encrypted; without ENCRYPTION_KEY nothing is stored. The coach drafts only.
+import { brainContextLines } from "./brain";
 import type { Env } from "./env";
 import { skillContextLine } from "./skills";
 import { plateauContext } from "./plateau";
@@ -52,6 +53,7 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
   ]);
   const fmt = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
   const skillLine = await skillContextLine(env, now);
+  const brain = await brainContextLines(env);
   const [plateauLine, ritualLine, experiment] = await Promise.all([
     plateauContext(env, now),
     ritualContextLine(env, now),
@@ -74,7 +76,8 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
       .filter(Boolean).join("\n"),
     active_threads: active.slice(0, 15).map(line).join("\n"),
     stalled_threads: threads.filter((t) => t.status === "stalled").slice(0, 10).map(line).join("\n"),
-    confirmed_beliefs_top: beliefs.filter((b) => b.status === "confirmed" || b.status === "corrected").slice(0, 15).map((b) => `- ${b.group_label === "North star" ? "North star: " : ""}${b.statement}${correction(b.evidence)}`).join("\n"),
+    confirmed_beliefs_top: beliefs.filter((b) => b.status === "confirmed" || b.status === "corrected").slice(0, 15).map((b) => `- ${b.group_label === "North star" ? "North star: " : ""}${b.statement}${correction(b.evidence)}`)
+      .concat(brain.map((l) => `- ${l}`)).join("\n"),
     open_inferences: beliefs.filter((b) => b.status === "unconfirmed" && b.confidence === "inferred").slice(0, 5).map((b) => `- I think: ${b.statement}`).join("\n"),
     top_playbook_rules: [...playbook.map((p) => `- ${p.category}: ${p.rule}${p.graduated ? " (graduated: automatic now, do not prompt for it)" : ""}`), skillLine].filter(Boolean).join("\n"),
     active_experiment: [experiment ? `- ${experiment.hypothesis}${experiment.metric ? ` (measure: ${experiment.metric})` : ""}, until ${experiment.end_at.slice(0, 10)}` : "", plateauLine, ritualLine].filter(Boolean).join("\n"),

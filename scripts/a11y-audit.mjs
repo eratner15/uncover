@@ -10,7 +10,7 @@ const { chromium } = require("playwright");
 const axeSource = require("node:fs").readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 
 const BASE = process.env.BASE ?? "http://localhost:8788";
-const routes = ["/", "/#morning", "/#coach", "/#transition", "/#focus", "/#reset", "/#review", "/#restart", "/#uncover", "/#merge", "/#paths", "/#stalls", "/#playbook", "/#snap", "/#chain", "/#repair", "/#facts", "/#thought", "/#rsd", "/#lift", "/#travel", "/#northstar", "/#summary", "/#curve", "/#serving", "/#retro", "/#asrs", "/#map", "/evening", "/wins", "/breathe", "/breathe?p=ground", "/breathe?p=settle", "/breathe?p=cards", "/breathe?p=whys", "/settings"];
+const routes = ["/", "/#morning", "/#coach", "/#transition", "/#focus", "/#reset", "/#review", "/#restart", "/#uncover", "/#merge", "/#paths", "/#stalls", "/#playbook", "/#snap", "/#chain", "/#repair", "/#facts", "/#thought", "/#rsd", "/#lift", "/#travel", "/#northstar", "/#brain", "/#summary", "/#curve", "/#serving", "/#retro", "/#asrs", "/#map", "/evening", "/wins", "/breathe", "/breathe?p=ground", "/breathe?p=settle", "/breathe?p=cards", "/breathe?p=whys", "/settings"];
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", colorScheme: "dark" });
