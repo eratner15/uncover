@@ -354,3 +354,10 @@ Also: the coach context's `active_experiment` section is now filled (running exp
 **Tests.** Vitest 703/703. Typecheck clean. `npm run gates` all passed (twice: before and after the merge).
 **Deploy.** Preview, version 1322e0cf. D1 exported first (local file in the session container; D1 Time Travel also covers it). Migrations 0038 and 0039 applied. Live smoke test: sign-in, Home, App health, export, Settings 200; no cookie gives 401.
 **Needs Evan.** Phone setup (6, H). Optional tokens: C (calendar links), 3 (GitHub token), E (Notion token), D (mail). Advised: offline copy of ENCRYPTION_KEY. G (ASRS wording) still open.
+
+## 2026-12-11 (build/loop, daytime cloud session, M9 items 2 to 4, M10, coach talk mode)
+**Built.** M9 `#brain` "Your days and your brain" (Day Rings, energy curve, transition and behavior cards, tools sweep; encrypted, migration 0040; coach reads it). Spec audit agent proposed M10 "Close the loops". M10 by 4 parallel worktree agents, each on its own dev port: parked threads come back and weekly review loops (rose and thorn patterns, "change" verdict experiment, decision log, north stars); idea inbox with 72 h cooling, score, one in one out and the mirror (migration 0041); living Map (accept, swap, remove the 7; park, kill, absorb; glow and fade; migration 0042); cost card in Settings and Wins Wall on bad days. Coach talk mode (Evan asked for a voice): Whisper in, Deepgram Aura 2 out through Workers AI, phone voice fallback, hands-free, no audio stored, budget fail-closed, crisis ends talk mode.
+**Infra.** `scripts/dev-reset.sh` takes INSPECTOR_PORT so dev servers can run in parallel.
+**Tests.** Vitest 773/773. Typecheck clean. `npm run gates` 46/46.
+**Deploy.** Preview 4ce42f93 (M9), then 18bea036 (M10 and talk mode). D1 exported before each migration. Live checks: `/api/coach/speak` returns MP3 audio; ideas, map, cost and review routes 200; month spend $0.002.
+**Needs Evan.** New: M (idea gate settings), N (Map 7 order), O (one experiment at a time), L (idea scoring). Phone setup still yours.

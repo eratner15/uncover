@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 2026-12-11 (daytime session: primetime done; the preview at uncover.ratlinks.com is the real app, version 1322e0cf, everything through M9 item 1 deployed; M9 items 2 and 3 in progress)
+Last updated: 2026-12-11 (daytime session: M9 and M10 done, coach talk mode added; live at uncover.ratlinks.com as version 18bea036; next milestone not chosen yet)
 
 **Session end (nightly 2026-12-10).**
 1. What works now (local and in `build/loop`, not yet on the preview): M7 Calm layer v2 (grounding 5-4-3-2-1, three guided meditations, calm cards and 5 Whys, smart triggers, "Calm that helps you" in the weekly review), M8 Travel day mode (`#travel`, flight detection from the calendar, stage checklist with the one-pocket rule, one thing on travel days), M9 item 1 "What success looks like" (`#northstar`, north stars the coach reads first). On the preview (version 85deaa61): everything through M6.
@@ -11,15 +11,15 @@ Last updated: 2026-12-11 (daytime session: primetime done; the preview at uncove
 
 **Read BUILD_LOOP.md next. It sets the milestones (M1 to M5) and the loop rules.**
 
-## Current milestone: M10 "Close the loops" (Evan 2026-12-11: "build M10 after the deploy"; from a spec audit of MASTER_PROMPT.md against the code)
+## Done milestone: M10 "Close the loops" (Evan 2026-12-11: "build M10 after the deploy"; from a spec audit of MASTER_PROMPT.md against the code)
 Order: value to a daily user first. Each item needs no decision from Evan.
-In progress (claimed 2026-12-11, daytime cloud session, 4 parallel worktree agents): items 1 and 4 (one agent), 2, 3, 5. Migrations reserved: 0041 ideas, 0042 map, 0043 review. The parent session merges, runs `npm run gates` and deploys.
-- [ ] 1. Parked threads come back (section 10.6): a park sets `decision_due_at` (30 days) but `needsTriage` skips `parked`, so it never comes back. Due parked threads return to the weekly review triage and the coach context.
-- [ ] 2. Idea inbox, novelty gate and shiny-object mirror (sections 10.7, 1B.3, 1B.4): a screen that lists captured ideas; 72-hour cooling; a simple in-app score (see Needs Evan L); "one in, one out" (park, finish or kill an active thread) before an idea becomes a thread; the mirror question when he opens an idea more than twice in a week. Uses the unused `idea_inbox` columns.
-- [ ] 3. Living Your Map (section 7.3 ch7): accept, swap or remove the active 7; park, kill or absorb other threads; show the north stars and the `#brain` profile.
-- [ ] 4. Weekly review gaps (sections 10.2, 10.6, 1A): repeated thorns become experiment candidates, repeated roses become playbook protections; a "change" verdict does something; a decision log; north stars shown.
-- [ ] 5. Small: monthly API cost in Settings (`/api/cost` has no screen); Wins Wall offered on low mood and "Rough day, skip".
-- [ ] 6. M10 gates.
+M10 done 2026-12-11 (4 parallel worktree agents, merged by the daytime session). Also shipped: coach talk mode (Evan: "add a voice too that I can talk to"): Coach > Talk, Whisper in, Deepgram Aura 2 voice out (Workers AI, about 1 cent a reply, counts toward the cap, falls back to the phone voice), hands-free, no audio stored, crisis words end talk mode. `POST /api/coach/speak`, `web/src/talk.ts`, gate step talk.
+- [x] 1. Parked threads come back (section 10.6): a park sets `decision_due_at` (30 days) but `needsTriage` skips `parked`, so it never comes back. Due parked threads return to the weekly review triage and the coach context.
+- [x] 2. Idea inbox, novelty gate and shiny-object mirror (sections 10.7, 1B.3, 1B.4): a screen that lists captured ideas; 72-hour cooling; a simple in-app score (see Needs Evan L); "one in, one out" (park, finish or kill an active thread) before an idea becomes a thread; the mirror question when he opens an idea more than twice in a week. Uses the unused `idea_inbox` columns.
+- [x] 3. Living Your Map (section 7.3 ch7): accept, swap or remove the active 7; park, kill or absorb other threads; show the north stars and the `#brain` profile.
+- [x] 4. Weekly review gaps (sections 10.2, 10.6, 1A): repeated thorns become experiment candidates, repeated roses become playbook protections; a "change" verdict does something; a decision log; north stars shown.
+- [x] 5. Small: monthly API cost in Settings (`/api/cost` has no screen); Wins Wall offered on low mood and "Rough day, skip".
+- [x] 6. M10 gates: `npm run gates` 46/46 (new steps talk, ideas, review-loops, m10-small; map extended), 2026-12-11. Deployed as 18bea036 (migrations 0041, 0042).
 
 ## Done milestone: M9 "First Uncover: the chapters not built" (nightly 2026-12-10; MASTER_PROMPT.md section 7.3 chapters 5 and 6; Needs Evan I option (d))
 Technical decision: Evan finished First Uncover on 2026-12-05, so these chapters open as their own screens from the Uncover home, not inside the onboarding flow. Chapter 2 (Connect the sources) already exists as Settings > Connections (M3 item 7); it is not rebuilt.
@@ -203,6 +203,9 @@ Evan asked: "what do I need to do next to get this ready for primetime". An agen
 - [x] Service worker version stamped at build time (content hash of the shell files, so it changes only when they change). All four done 2026-12-11, deployed as 1322e0cf.
 
 ## Needs Evan
+M. **Idea gate settings (M10 item 2, defaults in place).** 1. Pass mark is 12 of 20. 2. "One in, one out" counts all open threads (not only the active 7), so today every promotion asks you to park, finish or kill one. Say "count only the active 7" to relax it.
+N. **Map active 7 (M10 item 3).** Accepting the 7 on the Map changes only the Map. Should it also set the order Home and the coach read? Say "yes, one order everywhere" or leave it.
+O. **One experiment at a time? (M10 item 4).** A one-tap pattern experiment and the coach's weekly experiment can both run; next week only the newest gets the keep, change or drop question. Say "ask about every open experiment" or "one at a time, new replaces old".
 L. **Idea scoring (M10 item 2, no rush).** The Idea Lab code was not found, so M10 builds a simple in-app score (fit with your north stars, size, energy, overlap with an active thread). Reply "use the real Idea Lab" and say where its code is, if you want that instead.
 **Deploy the nightly 2026-12-10 work (about 2 minutes, on your PC).** On `build/loop`: `git pull && npm ci && npm run gates`, then `npm run deploy:preview:full`. It applies migrations 0038 (calm_sessions rebuilt with `variant`; rows and encrypted moods kept) and 0039 (`travel_days`) to the preview D1 and deploys the Worker.
 ~~Deploy the nightly M4 and M5 work~~ Done 2026-12-10 by the daytime cloud session: `npm run gates` 37/37, then `deploy:preview:full` applied migrations 0028 to 0037 (version 85deaa61).
