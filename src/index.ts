@@ -31,6 +31,7 @@ import { handleActivation } from "./activation";
 import { handleTravel } from "./travel";
 import { handleNorthStar } from "./northstar";
 import { handleBrain } from "./brain";
+import { handleIdeas } from "./ideas";
 import { handleSkill } from "./skills";
 import { handleSummary } from "./summary";
 import { handleCurve } from "./curve";
@@ -160,6 +161,8 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (north) return north;
   const brain = await handleBrain(request, env, url);
   if (brain) return brain;
+  const ideas = await handleIdeas(request, env, url);
+  if (ideas) return ideas;
   const skill = await handleSkill(request, env, url);
   if (skill) return skill;
   const summary = await handleSummary(request, env, url);
