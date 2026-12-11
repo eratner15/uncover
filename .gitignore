@@ -4,3 +4,6 @@ node_modules/
 .env*
 wrangler.preview.local.toml
 web/public/js/
+
+# Agent worktrees (local only)
+.claude/worktrees/
