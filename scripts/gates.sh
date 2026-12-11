@@ -44,6 +44,7 @@ step facts 60 node scripts/facts-check.mjs
 step thought 60 node scripts/thought-check.mjs
 step rsd 60 node scripts/rsd-check.mjs
 step lift 60 node scripts/lift-check.mjs
+step m10-small 0 node scripts/m10-small-check.mjs
 step summary 0 node scripts/summary-check.mjs
 step curve 0 node scripts/curve-check.mjs
 step plateau 0 node scripts/plateau-check.mjs

@@ -343,7 +343,10 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
         h("a", { class: "btn text ev-a", href: "/#repair/evening" }, "Draft a repair line")) : null,
       h("div", { class: "ev-stack" },
         h("button", { class: "btn", onclick: () => void windDown() }, COPY.windDown),
-        skipped ? null : h("a", { class: "btn text ev-a", href: "/wins" }, COPY.winsWall),
+        skipped
+          ? h("div", {}, h("p", { class: "muted", style: "font-size:14px;margin:8px 0 0" }, COPY.winsProof),
+            h("a", { class: "btn text ev-a", href: "/wins", "data-bad-day": "wins" }, COPY.seeWins))
+          : h("a", { class: "btn text ev-a", href: "/wins" }, COPY.winsWall),
         h("a", { class: "btn text ev-a", href: "/" }, COPY.close))));
   }
 

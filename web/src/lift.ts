@@ -57,6 +57,9 @@ async function stepPick(host: LiftHost): Promise<void> {
     h("button", { class: "btn", onclick: () => { void send({ status: "skipped" }); leave(); } }, "Not today"),
     // Section 9.2.4: low mood two days in a row, offer the settle. It does not answer the offer; he stays here.
     h("button", { class: "btn text", onclick: () => void openMeditation("settle", { trigger: "low_mood", allowSwitch: false }).catch(() => undefined) }, "Settle first: 3 minute meditation"),
+    // M10 item 5 (spec 8.3): the Wins Wall on bad days. One optional tap, no score.
+    h("p", { class: "small muted", style: "margin-top:6px;margin-bottom:-12px;text-align:center" }, "Proof you get things done."),
+    h("a", { class: "btn text", href: "/wins", "data-lift": "wins", style: "display:flex;align-items:center;justify-content:center;text-decoration:none" }, "See your wins"),
     h("p", { class: "small muted" }, "If low days keep coming, tell someone you trust, or a clinician. That is a strong move, not a weak one.")));
 }
 
