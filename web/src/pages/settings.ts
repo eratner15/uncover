@@ -119,3 +119,12 @@ fetch("/api/connectors", { credentials: "same-origin" })
         c.state === "off" && c.line !== "Not built yet." ? h("p", { class: "muted" }, `To connect: ${c.how}`) : null))));
   })
   .catch(() => { $("cn-list").replaceChildren(h("p", { class: "muted" }, "Could not load. Check your connection.")); });
+
+// App health (production readiness, 2026-12-11): a failed cron job or server error shows here, not only in logs.
+type Health = { ok: boolean; lines: string[] };
+fetch("/api/health/jobs", { credentials: "same-origin" })
+  .then((r) => (r.ok ? (r.json() as Promise<Health>) : Promise.reject(new Error(String(r.status)))))
+  .then(({ ok, lines }) => {
+    $("ah-list").replaceChildren(...lines.map((l) => h("p", { class: ok ? "ah-line" : "ah-line warn" }, l)));
+  })
+  .catch(() => { $("ah-list").replaceChildren(h("p", { class: "muted" }, "Could not load. Check your connection.")); });

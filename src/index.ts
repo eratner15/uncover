@@ -1,7 +1,8 @@
 // Uncover API Worker. Phase 1: health, read-only data endpoints, daily repo sync + match cron.
 import { checkPassword, clearCookie, isSignedIn, loginPage, makeSession, safeNext, sessionCookie } from "./auth";
 import { budgetCap, BUDGET_STOP_FRACTION } from "./llm";
-import { monthToDateCost } from "./runlog";
+import { monthToDateCost, runCronJob, writeRunLog } from "./runlog";
+import { CRON_JOBS, REQUEST_ERROR_JOB, summarizeJobs, type ErrorCountRow, type LastOkRow } from "./shared/health";
 import { syncRepos } from "./repos";
 import { matchUnmatchedRepos } from "./repoMatch";
 import { handleCalm } from "./calm";
@@ -65,7 +66,28 @@ async function login(request: Request, env: Env): Promise<Response> {
   return json({ error: r }, r === "locked" ? 429 : r === "not_set" ? 503 : 401);
 }
 
+/**
+ * The fetch handler. A route that throws gets a plain 500 and a run_log row ("request_error"), never a
+ * silent hang or a stack trace. Logs hold only the error type, method and path: no body, no query, no user text.
+ */
 export async function handle(request: Request, env: Env): Promise<Response> {
+  try {
+    return await route(request, env);
+  } catch (e) {
+    const name = e instanceof Error ? e.name : typeof e;
+    const path = new URL(request.url).pathname.slice(0, 120);
+    const error = `${name} at ${request.method} ${path}`;
+    console.error(JSON.stringify({ level: "error", event: "request_error", error }));
+    try {
+      await writeRunLog(env.DB, { job: REQUEST_ERROR_JOB, status: "error", error, startedAt: new Date().toISOString() });
+    } catch {
+      console.error(JSON.stringify({ level: "error", event: "run_log_write_failed", job: REQUEST_ERROR_JOB }));
+    }
+    return json({ error: "server_error" }, 500);
+  }
+}
+
+async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
 
   // Health is public and leaks nothing.
@@ -217,6 +239,17 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     }
     case "/api/onboarding":
       return json(await getState(env));
+    case "/api/health/jobs": {
+      // App health: last ok run and errors in the last 24 hours for each cron job, plus request errors.
+      const names = CRON_JOBS.map((j) => j.job);
+      const marks = names.map(() => "?").join(", ");
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const ok = await env.DB.prepare(`SELECT job, MAX(started_at) AS last_ok_at FROM run_log WHERE status = 'ok' AND job IN (${marks}) GROUP BY job`)
+        .bind(...names).all<LastOkRow>();
+      const errs = await env.DB.prepare(`SELECT job, COUNT(*) AS errors FROM run_log WHERE status = 'error' AND started_at >= ? AND job IN (${marks}, ?) GROUP BY job`)
+        .bind(since, ...names, REQUEST_ERROR_JOB).all<ErrorCountRow>();
+      return json(summarizeJobs(ok.results, errs.results, new Date()));
+    }
     case "/api/connectors": {
       // Connector health (section 11). Never returns a URL, token or raw error.
       const { results } = await env.DB.prepare(`SELECT connector, status, consecutive_failures, last_success_at FROM connector_health ORDER BY id`).all<HealthRow>();
@@ -288,21 +321,21 @@ async function handlePost(request: Request, env: Env, url: URL): Promise<Respons
   return json({ error: "not_found" }, 404);
 }
 
-/** Daily: refresh repo metadata, let Haiku propose threads for new repos, read new commits, STATUS.md and Notion edits, then mark stalls. Each step logs to run_log. */
+/** Daily: refresh repo metadata, let Haiku propose threads for new repos, read new commits, STATUS.md and Notion edits, then mark stalls. Each step logs to run_log; a step that throws logs an error row and the next step still runs. */
 export async function dailyRepoJob(env: Env): Promise<void> {
-  await syncRepos(env).catch(() => undefined);
-  await matchUnmatchedRepos(env).catch(() => undefined);
-  await syncRepoActivity(env).catch(() => undefined);
-  await syncNotion(env).catch(() => undefined);
-  await detectStalls(env);
+  await runCronJob(env.DB, "repo_sync", () => syncRepos(env));
+  await runCronJob(env.DB, "repo_match", () => matchUnmatchedRepos(env));
+  await runCronJob(env.DB, "repo_activity", () => syncRepoActivity(env));
+  await runCronJob(env.DB, "notion_ingest", () => syncNotion(env));
+  await runCronJob(env.DB, "stall_detect", () => detectStalls(env));
 }
 
 export default {
   fetch: handle,
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     if (controller.cron === EVENING_CRON) {
-      ctx.waitUntil(runEveningPush(env).then(() => undefined));
-      ctx.waitUntil(runTransitionPushes(env).then(() => undefined).catch(() => undefined));
+      ctx.waitUntil(runCronJob(env.DB, "evening_push", () => runEveningPush(env)));
+      ctx.waitUntil(runCronJob(env.DB, "transition_push", () => runTransitionPushes(env)));
     }
     else ctx.waitUntil(dailyRepoJob(env));
   },

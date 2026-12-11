@@ -54,3 +54,26 @@ export async function monthToDateCost(db: D1Database, now: Date = new Date()): P
     .first<{ total: number }>();
   return row?.total ?? 0;
 }
+
+/** Short, one-line error text for run_log and logs: the error type and the start of its message. */
+export function errorSummary(e: unknown, max = 200): string {
+  if (e instanceof Error) return `${e.name}: ${e.message}`.replace(/\s+/g, " ").slice(0, max);
+  return `Thrown: ${typeof e}`;
+}
+
+/**
+ * Runs one cron job. A failure never throws out of here: it goes to console.error and to a run_log
+ * row with status "error", so the settings screen can show it (GET /api/health/jobs).
+ */
+export async function runCronJob(db: D1Database, job: string, fn: () => Promise<unknown>): Promise<void> {
+  const startedAt = new Date().toISOString();
+  try {
+    await fn();
+  } catch (e) {
+    const error = errorSummary(e);
+    console.error(JSON.stringify({ level: "error", event: "cron_job_failed", job, error }));
+    await writeRunLog(db, { job, status: "error", error, startedAt }).catch((logErr) => {
+      console.error(JSON.stringify({ level: "error", event: "run_log_write_failed", job, error: errorSummary(logErr) }));
+    });
+  }
+}

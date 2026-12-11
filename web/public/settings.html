@@ -63,6 +63,8 @@
   .cn .state.failing { color: var(--accent); }
   .cn p { margin: 4px 0 0; }
   .cn details summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); cursor: pointer; font-size: 15px; }
+  .ah-line { margin: 4px 0 0; }
+  .ah-line.warn { color: var(--accent); font-weight: 600; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -110,6 +112,12 @@
     <h2 id="cn-h">Connections</h2>
     <p class="muted">What Uncover reads, and what it never reads. Read only. Nothing is ever sent from here.</p>
     <div id="cn-list"><p class="muted">Checking...</p></div>
+  </section>
+
+  <section aria-labelledby="ah-h">
+    <h2 id="ah-h">App health</h2>
+    <p class="muted">The jobs that run on their own, in the last 24 hours.</p>
+    <div id="ah-list" aria-live="polite"><p class="muted">Checking...</p></div>
   </section>
 </main>
 

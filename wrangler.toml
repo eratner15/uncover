@@ -35,6 +35,10 @@ migrations_dir = "migrations"
 [triggers]
 crons = ["17 7 * * *", "*/5 * * * *"]
 
+# Workers Logs: console.error from the request catch and failed cron jobs (src/index.ts, src/runlog.ts).
+[observability]
+enabled = true
+
 # R2 (audio, raw ingest) and KV (context packs) are added when Phase 3+ needs them:
 # [[r2_buckets]]  binding = "AUDIO"   bucket_name = "uncover-audio"
 # [[kv_namespaces]] binding = "CONTEXT" id = "<id>"

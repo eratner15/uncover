@@ -14,7 +14,7 @@ export const CONNECTORS: ConnectorInfo[] = [
 export type HealthStatus = "not_connected" | "ok" | "failing";
 export interface HealthRow { connector: string; status: HealthStatus; consecutive_failures: number; last_success_at: string | null }
 
-const ago = (iso: string | null, now: Date): string => {
+export const ago = (iso: string | null, now: Date): string => {
   if (!iso) return "never";
   const m = Math.floor((now.getTime() - Date.parse(iso)) / 60000);
   if (m < 2) return "just now";
