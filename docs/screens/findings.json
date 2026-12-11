@@ -1,0 +1,422 @@
+{
+  "results": [
+    {
+      "name": "reload keeps place: arrive",
+      "ok": true,
+      "detail": "arrive -> arrive, heading \"Breathe with the circle.\""
+    },
+    {
+      "name": "no overflow at 320px: arrive",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "double tap on I'm here lands on card 1",
+      "ok": true,
+      "detail": "step beliefs card 1"
+    },
+    {
+      "name": "reload keeps place: beliefs",
+      "ok": true,
+      "detail": "beliefs:1 -> beliefs:1, heading \"What we know\""
+    },
+    {
+      "name": "no overflow at 320px: beliefs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "instant double tap on Yes counts once",
+      "ok": true,
+      "detail": "card 1 -> 2"
+    },
+    {
+      "name": "human double tap (120 ms) on Yes counts once",
+      "ok": true,
+      "detail": "card 2 -> 3"
+    },
+    {
+      "name": "triple tap (120 ms) on No counts once",
+      "ok": true,
+      "detail": "card 3 -> 4"
+    },
+    {
+      "name": "empty correction refused with a message",
+      "ok": true,
+      "detail": "Say or type something first, or go back."
+    },
+    {
+      "name": "Not quite has a back or cancel control",
+      "ok": true,
+      "detail": "2 back/cancel buttons; status says \"or go back\""
+    },
+    {
+      "name": "Escape leaves the correction panel",
+      "ok": true,
+      "detail": "panel still open after Escape"
+    },
+    {
+      "name": "mic fails politely when voice is not set up",
+      "ok": true,
+      "detail": "Voice is not set up yet. Type it instead."
+    },
+    {
+      "name": "typed correction saves and advances",
+      "ok": true,
+      "detail": "belief 4 status corrected"
+    },
+    {
+      "name": "pause shows Continue First Uncover after reload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no overflow at 320px: home-paused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "resume returns to the same card",
+      "ok": true,
+      "detail": "beliefs:5 -> beliefs:5"
+    },
+    {
+      "name": "keyboard Tab+Enter saves: beliefs",
+      "ok": true,
+      "detail": "beliefs:5 -> beliefs:6"
+    },
+    {
+      "name": "focus moves into new screen after save: beliefs",
+      "ok": true,
+      "detail": "activeElement H2 \"What we know\""
+    },
+    {
+      "name": "reload keeps place: sweep",
+      "ok": true,
+      "detail": "sweep:1 -> sweep:1, heading \"Sweep every thread\""
+    },
+    {
+      "name": "no overflow at 320px: sweep",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "human double tap on Dead counts once",
+      "ok": true,
+      "detail": "thread 1 -> 2"
+    },
+    {
+      "name": "keyboard Tab+Enter saves: sweep",
+      "ok": true,
+      "detail": "sweep:2 -> sweep:3"
+    },
+    {
+      "name": "focus moves into new screen after save: sweep",
+      "ok": true,
+      "detail": "activeElement H2 \"Sweep every thread\""
+    },
+    {
+      "name": "cull follows sweep",
+      "ok": true,
+      "detail": "cull"
+    },
+    {
+      "name": "reload keeps place: cull",
+      "ok": true,
+      "detail": "cull -> cull, heading \"You marked 8 threads dead.\""
+    },
+    {
+      "name": "no overflow at 320px: cull",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "rescue marks the thread",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "un-rescue clears it",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "human double tap on a chip toggles once",
+      "ok": true,
+      "detail": "rescued=true"
+    },
+    {
+      "name": "continue button counts closing threads",
+      "ok": true,
+      "detail": "Let 7 go and continue vs 7"
+    },
+    {
+      "name": "keyboard Tab+Enter saves: cull",
+      "ok": true,
+      "detail": "cull -> reveal"
+    },
+    {
+      "name": "focus moves into new screen after save: cull",
+      "ok": true,
+      "detail": "activeElement H2 \"Your constellation\""
+    },
+    {
+      "name": "reveal follows cull",
+      "ok": true,
+      "detail": "reveal"
+    },
+    {
+      "name": "reveal counts match ratings (rescued dead = stuck)",
+      "ok": true,
+      "detail": "{\"alive\":11,\"stuck\":9,\"parked\":7,\"unsure\":3,\"closed\":7} vs {\"alive\":11,\"stuck\":9,\"parked\":7,\"unsure\":3,\"closed\":7}"
+    },
+    {
+      "name": "rescued thread shows as stuck, not closed",
+      "ok": true,
+      "detail": "{\"id\":1,\"name\":\"LCS research outputs\",\"rating\":\"stuck\",\"closed\":false}"
+    },
+    {
+      "name": "reload keeps place: reveal",
+      "ok": true,
+      "detail": "reveal -> reveal, heading \"Your constellation\""
+    },
+    {
+      "name": "no overflow at 320px: reveal",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "tourney total is the cap",
+      "ok": true,
+      "detail": "total 46, cap 46, entrants 23"
+    },
+    {
+      "name": "reload keeps place: tourney",
+      "ok": true,
+      "detail": "tourney:1-2 -> tourney:1-2, heading \"Head to head\""
+    },
+    {
+      "name": "no overflow at 320px: tourney",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "human double tap on a tourney card counts once",
+      "ok": true,
+      "detail": "match 4 -> 5"
+    },
+    {
+      "name": "keyboard Tab+Enter saves: tourney",
+      "ok": true,
+      "detail": "tourney:17-18 -> tourney:19-21"
+    },
+    {
+      "name": "focus moves into new screen after save: tourney",
+      "ok": true,
+      "detail": "activeElement H2 \"Head to head\""
+    },
+    {
+      "name": "stale match pair is ignored",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no repeated pairs",
+      "ok": true,
+      "detail": "0 repeats in 46 pairs"
+    },
+    {
+      "name": "tourney ends at the cap and moves to ranked",
+      "ok": true,
+      "detail": "ranked, 46 pairs seen on screen (cap 46)"
+    },
+    {
+      "name": "reload keeps place: ranked",
+      "ok": true,
+      "detail": "ranked -> ranked, heading \"Your ranking\""
+    },
+    {
+      "name": "no overflow at 320px: ranked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ranking lists every entrant",
+      "ok": true,
+      "detail": "23 vs 23"
+    },
+    {
+      "name": "reload keeps place: deep decide",
+      "ok": true,
+      "detail": "deep:1:decide -> deep:1:decide, heading \"Do you want to take the next step?\""
+    },
+    {
+      "name": "no overflow at 320px: deep-decide",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "human double tap on Decide Yes counts once",
+      "ok": true,
+      "detail": "now on next_step"
+    },
+    {
+      "name": "own answer and Say more do not stack two text boxes",
+      "ok": true,
+      "detail": "1 then 1 text boxes"
+    },
+    {
+      "name": "empty own answer refused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "own next step saved",
+      "ok": true,
+      "detail": "Email Jaime the draft."
+    },
+    {
+      "name": "failed save shows an error and Save can be retried",
+      "ok": true,
+      "detail": "alerts=1, Save enabled=true"
+    },
+    {
+      "name": "keyboard Tab+Enter saves: deep goal",
+      "ok": true,
+      "detail": "deep:1:goal -> deep:1:blockers"
+    },
+    {
+      "name": "focus moves into new screen after save: deep goal",
+      "ok": true,
+      "detail": "activeElement H2 \"What is in the way?\""
+    },
+    {
+      "name": "thread 1 reaches Anything else",
+      "ok": true,
+      "detail": "deep:1:anything"
+    },
+    {
+      "name": "thread 1 done after 7 answers",
+      "ok": true,
+      "detail": "deep:37:decide"
+    },
+    {
+      "name": "Let go closes the thread and moves on",
+      "ok": true,
+      "detail": "killed"
+    },
+    {
+      "name": "pause and resume mid-deep",
+      "ok": true,
+      "detail": "deep:34:decide -> deep:34:decide"
+    },
+    {
+      "name": "human double tap on Park parks one thread",
+      "ok": true,
+      "detail": "rank 3 -> 4"
+    },
+    {
+      "name": "reload keeps place: seven",
+      "ok": true,
+      "detail": "seven -> seven, heading \"That is your top 7.\""
+    },
+    {
+      "name": "no overflow at 320px: seven",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Stop here shows home with Continue",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Continue after stop opens thread 8",
+      "ok": true,
+      "detail": "deep:33:decide"
+    },
+    {
+      "name": "flow ends on home with First Uncover closed",
+      "ok": true,
+      "detail": "home open=false"
+    },
+    {
+      "name": "home has no Continue button when finished",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no overflow at 320px: home-finished",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "API wrong content type -> 415",
+      "ok": true,
+      "detail": "got 415"
+    },
+    {
+      "name": "API bad JSON -> 400",
+      "ok": true,
+      "detail": "got 400"
+    },
+    {
+      "name": "API JSON null body -> 400",
+      "ok": true,
+      "detail": "got 400"
+    },
+    {
+      "name": "API JSON array body -> 400",
+      "ok": true,
+      "detail": "got 400"
+    },
+    {
+      "name": "API unknown action -> 400",
+      "ok": true,
+      "detail": "got 400"
+    },
+    {
+      "name": "API belief with wrong id -> 400",
+      "ok": true,
+      "detail": "got 400"
+    },
+    {
+      "name": "API deep with wrong thread -> 400",
+      "ok": true,
+      "detail": "got 400"
+    },
+    {
+      "name": "API deep with wrong key -> 400",
+      "ok": true,
+      "detail": "got 400"
+    },
+    {
+      "name": "API sweep with bad rating -> 400",
+      "ok": true,
+      "detail": "got 400"
+    },
+    {
+      "name": "API match with string ids -> 400",
+      "ok": true,
+      "detail": "got 400"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable) | requestfailed: http://localhost:8788/api/onboarding net::ERR_INTERNET_DISCONNECTED | console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+    },
+    {
+      "name": "only expected failed responses",
+      "ok": true,
+      "detail": "503 POST http://localhost:8788/api/voice?context=onboarding%3Abeliefs"
+    }
+  ],
+  "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "requestfailed: http://localhost:8788/api/onboarding net::ERR_INTERNET_DISCONNECTED",
+    "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+  ],
+  "badResponses": [
+    "503 POST http://localhost:8788/api/voice?context=onboarding%3Abeliefs"
+  ]
+}

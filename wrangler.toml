@@ -1,0 +1,97 @@
+# Uncover API Worker. Cloudflare only (never Netlify).
+# Deploys from nightly branches go to the "preview" environment only. Production deploys are manual by Evan.
+name = "uncover-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Front end: web/public is served as static assets on the same origin (Access covers pages and API).
+# /api/* and /health always run the Worker code first. Unknown paths get the app shell (index.html).
+[assets]
+directory = "./web/public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = true   # every request passes the sign-in check (src/auth.ts)
+
+# Bundle web/src/pages/*.ts into web/public/js before dev and deploy.
+[build]
+command = "npm run build:web"
+
+[vars]
+# Not "local": local mode skips sign-in. A deploy without --env must still ask for sign-in.
+# Local dev sets ENVIRONMENT=local on the command line (npm run dev, scripts/dev-reset.sh).
+ENVIRONMENT = "unscoped"
+MONTHLY_BUDGET_USD = "50"          # Evan set 2026-12-05: $50 per month, stop at 80% ($40)
+GITHUB_OWNERS = "eratner15,cafecito-ai"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "uncover"
+database_id = "00000000-0000-0000-0000-000000000000"   # local only; set the real id after `wrangler d1 create uncover`
+migrations_dir = "migrations"
+
+# Daily repo inventory refresh, 07:17 UTC (off-peak, not on the hour).
+# Evening ping check every 5 minutes (src/push/evening.ts EVENING_CRON; sends at most once per day).
+[triggers]
+crons = ["17 7 * * *", "*/5 * * * *"]
+
+# Workers Logs: console.error from the request catch and failed cron jobs (src/index.ts, src/runlog.ts).
+[observability]
+enabled = true
+
+# R2 (audio, raw ingest) and KV (context packs) are added when Phase 3+ needs them:
+# [[r2_buckets]]  binding = "AUDIO"   bucket_name = "uncover-audio"
+# [[kv_namespaces]] binding = "CONTEXT" id = "<id>"
+
+[env.preview]
+name = "uncover-api-preview"
+workers_dev = true
+# Evan's daily-use address (2026-12-05). Cloudflare Access ("Evan only") covers this hostname.
+routes = [{ pattern = "uncover.ratlinks.com", custom_domain = true }]
+
+[env.preview.vars]
+ENVIRONMENT = "preview"
+MONTHLY_BUDGET_USD = "50"
+GITHUB_OWNERS = "eratner15,cafecito-ai"
+# ACCESS_TEAM_DOMAIN and ACCESS_AUD must be set before the preview serves data. Without them every /api route returns 401.
+
+# Workers AI: Whisper speech to text for "Say more" (/api/voice) and the evening review.
+[env.preview.ai]
+binding = "AI"
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "uncover-preview"
+database_id = "00000000-0000-0000-0000-000000000000"   # set after `wrangler d1 create uncover-preview`
+migrations_dir = "migrations"
+
+# Same crons as top level. src/index.ts scheduled(): "*/5 * * * *" (EVENING_CRON) runs the evening and
+# transition pushes; any other cron runs dailyRepoJob (repo sync, Notion sync, stall detection).
+[env.preview.triggers]
+crons = ["17 7 * * *", "*/5 * * * *"]
+
+# Production. Deploy only with `npm run deploy:production` (main branch, clean tree, gates passed,
+# typed confirmation, D1 backup first). The script fills the D1 id in a git-ignored copy of this file.
+[env.production]
+name = "uncover-api-production"
+workers_dev = false
+# Needs Evan: pick the production address. Until then the Worker has no public route.
+# routes = [{ pattern = "<hostname Evan picks>", custom_domain = true }]
+
+[env.production.vars]
+ENVIRONMENT = "production"
+MONTHLY_BUDGET_USD = "50"
+GITHUB_OWNERS = "eratner15,cafecito-ai"
+# ACCESS_TEAM_DOMAIN and ACCESS_AUD are optional here (sign-in is APP_PASSWORD). The deploy script adds them when set.
+
+[env.production.ai]
+binding = "AI"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "uncover-production"
+database_id = "00000000-0000-0000-0000-000000000000"   # placeholder; scripts/deploy-production.ts fills the real id
+migrations_dir = "migrations"
+
+[env.production.triggers]
+crons = ["17 7 * * *", "*/5 * * * *"]

@@ -1,0 +1,37 @@
+{
+  "name": "uncover",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Uncover: Evan's private ADHD, CBT-informed and success coaching app.",
+  "scripts": {
+    "gen": "node --experimental-strip-types scripts/gen.ts",
+    "check:gen": "node --experimental-strip-types scripts/gen.ts --check",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p web",
+    "test": "vitest run",
+    "dev": "wrangler dev --var ENVIRONMENT:local",
+    "db:migrate:local": "wrangler d1 migrations apply uncover --local",
+    "db:migrate:preview": "wrangler d1 migrations apply uncover-preview --remote --env preview",
+    "deploy:preview": "wrangler deploy --env preview",
+    "pages:preview": "wrangler pages deploy web/public --project-name uncover --branch preview",
+    "deploy:preview:full": "node --experimental-strip-types scripts/deploy-preview.ts",
+    "deploy:production": "node --experimental-strip-types scripts/deploy-production.ts",
+    "build:web": "node --experimental-strip-types scripts/build-web.ts",
+    "icons": "node --experimental-strip-types scripts/icons.ts",
+    "vapid:secrets": "node --experimental-strip-types scripts/vapid.ts",
+    "feedback": "node --experimental-strip-types scripts/feedback.ts",
+    "gates": "bash scripts/gates.sh",
+    "improve": "vite-node scripts/improve.ts --",
+    "guard": "node --experimental-strip-types scripts/improve-guard.ts",
+    "test:clock": "bash scripts/clock-check.sh"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@types/node": "^22.10.0",
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.0",
+    "wrangler": "^4.50.0"
+  }
+}

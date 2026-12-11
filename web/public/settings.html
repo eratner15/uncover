@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- PWA head (worker-pwa): keep in step with index.html -->
+<meta name="theme-color" content="#0E1626">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Uncover">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<!-- /PWA head -->
+<script type="module" src="/js/settings.js"></script>
+<title>Uncover: settings</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ground: #0E1626; --raise: #16213A; --line: #24314F; --text: #EDE3D1; --muted: #A9B1C2; --accent: #E2B25A; --on-accent: #1A1408;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) { color-scheme: light; --ground: #F4EEE3; --raise: #FBF8F2; --line: #E0D6C4; --text: #1E2A44; --muted: #5B6478; --accent: #8A5C12; --on-accent: #FBF8F2; }
+  }
+  :root[data-theme="light"] { color-scheme: light; --ground: #F4EEE3; --raise: #FBF8F2; --line: #E0D6C4; --text: #1E2A44; --muted: #5B6478; --accent: #8A5C12; --on-accent: #FBF8F2; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ground); color: var(--text); font: 16px/1.5 Inter, system-ui, -apple-system, sans-serif; }
+  main { max-width: 480px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom)); }
+  .top { display: flex; align-items: center; justify-content: space-between; min-height: 56px; }
+  .top a { color: var(--accent); text-decoration: none; font-weight: 600; min-height: 56px; display: inline-flex; align-items: center; }
+  h1 { font: 400 34px/1.15 Fraunces, Georgia, serif; margin: 8px 0 24px; }
+  h2 { font: 400 22px/1.2 Fraunces, Georgia, serif; margin: 0 0 6px; }
+  section { background: var(--raise); border: 1px solid var(--line); border-radius: 20px; padding: 20px; margin: 0 0 16px; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); font-size: 15px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; }
+  label { font-weight: 500; }
+  input[type="time"] { min-height: 48px; min-width: 132px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--ground); color: var(--text); font: 500 18px Inter, system-ui, sans-serif; }
+  .switch { position: relative; width: 64px; height: 36px; flex: none; }
+  .switch input { position: absolute; inset: -4px; /* 72 x 44 tap box (E16) */ width: calc(100% + 8px); height: calc(100% + 8px); margin: 0; opacity: 0; cursor: pointer; }
+  .switch span { position: absolute; inset: 0; border-radius: 18px; background: var(--line); transition: background .2s; pointer-events: none; }
+  .switch span::after { content: ""; position: absolute; top: 4px; left: 4px; width: 28px; height: 28px; border-radius: 50%; background: var(--text); transition: transform .2s; }
+  .switch input:checked + span { background: var(--accent); }
+  .switch input:checked + span::after { transform: translateX(28px); background: var(--on-accent); }
+  .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { min-height: 56px; width: 100%; margin-top: 12px; padding: 0 20px; border-radius: 28px; font: 600 16px Inter, system-ui, sans-serif; cursor: pointer; }
+  .primary { background: var(--accent); color: var(--on-accent); border: 0; }
+  a.link-btn { display: flex; align-items: center; justify-content: center; min-height: 56px; margin-top: 12px; border-radius: 28px; font: 600 16px Inter, system-ui, sans-serif; text-decoration: none; }
+  .ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .link { background: transparent; border: 0; color: var(--accent); width: auto; padding: 0; min-height: 56px; margin: 0; }
+  [hidden] { display: none !important; }
+  .status { font-weight: 600; }
+  .note { color: var(--muted); font-size: 15px; margin: 8px 0 0; }
+  .note:empty { display: none; }
+  .cn { border-top: 1px solid var(--line); padding: 12px 0; }
+  .cn:first-child { border-top: 0; }
+  .cn h3 { margin: 0; font-size: 16px; font-weight: 600; display: flex; justify-content: space-between; gap: 12px; }
+  .cn .state { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .cn .state.ok { color: var(--text); }
+  .cn .state.failing { color: var(--accent); }
+  .cn p { margin: 4px 0 0; }
+  .cn details summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); cursor: pointer; font-size: 15px; }
+  .ah-line { margin: 4px 0 0; }
+  .ah-line.warn { color: var(--accent); font-weight: 600; }
+  .danger { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .danger-go { background: var(--accent); color: var(--on-accent); border: 0; }
+  .danger-go:disabled { opacity: .5; cursor: not-allowed; }
+  input[type="text"].phrase { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--ground); color: var(--text); font: 500 17px Inter, system-ui, sans-serif; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body data-install-hint="inline">
+<main>
+  <div class="top"><a href="/">Home</a></div>
+  <h1>Settings</h1>
+
+  <section aria-labelledby="ev-h">
+    <h2 id="ev-h">Evening ping</h2>
+    <p class="muted">One ping a day at most, at this time. Tap it to talk. If you skip, there is no second ping. If you already did the review, there is no ping.</p>
+    <div class="row">
+      <label for="ev-on">Send the evening ping</label>
+      <span class="switch"><input id="ev-on" type="checkbox" role="switch" checked><span></span></span>
+    </div>
+    <div class="row">
+      <label for="ev-time">Time</label>
+      <input id="ev-time" type="time" step="900" value="21:00">
+    </div>
+    <div class="row">
+      <span>Time zone <span class="muted" id="tz"></span></span>
+    </div>
+    <button type="button" class="link" id="tz-use" hidden></button>
+    <p class="note" id="ev-note" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="np-h">
+    <h2 id="np-h">Notifications on this phone</h2>
+    <div id="hint-slot"></div>
+    <p class="status" id="np-status" aria-live="polite">Checking...</p>
+    <p class="muted" id="np-help"></p>
+    <button type="button" class="primary" id="np-on" hidden>Turn on notifications</button>
+    <button type="button" class="ghost" id="np-test" hidden>Send a test</button>
+    <button type="button" class="link" id="np-off" hidden>Turn off on this phone</button>
+    <p class="note" id="np-note" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="cs-h">
+    <h2 id="cs-h">For a clinician</h2>
+    <p class="muted">One page of patterns (snaps and catches, sleep, skills) to print or save as a PDF. Nothing you wrote is on it. The app sends it nowhere.</p>
+    <a class="ghost link-btn" href="/#summary/settings">Open the clinician summary</a>
+  </section>
+
+  <section aria-labelledby="cn-h">
+    <h2 id="cn-h">Connections</h2>
+    <p class="muted">What Uncover reads, and what it never reads. Read only. Nothing is ever sent from here.</p>
+    <div id="cn-list"><p class="muted">Checking...</p></div>
+  </section>
+
+  <section aria-labelledby="ah-h">
+    <h2 id="ah-h">App health</h2>
+    <p class="muted">The jobs that run on their own, in the last 24 hours.</p>
+    <div id="ah-list" aria-live="polite"><p class="muted">Checking...</p></div>
+  </section>
+
+  <section aria-labelledby="yd-h">
+    <h2 id="yd-h">Your data</h2>
+    <p class="muted">Get a copy of all your data as one file. The file shows your private text in clear words, so keep it in a safe place.</p>
+    <a class="ghost link-btn" id="yd-export" href="/api/export" download>Download all my data</a>
+    <button type="button" class="danger" id="yd-delete">Delete all my data</button>
+    <div id="yd-confirm" hidden>
+      <p>This deletes everything you put in Uncover: notes, reviews, check-ins, coach chats, threads and wins. The starting lists (threads, beliefs, tools) go too. You cannot undo this. Download a copy first if you want to keep it.</p>
+      <p class="muted">Your evening ping time and time zone stay. The cost log and the sign-in log stay. They hold none of your words.</p>
+      <label for="yd-phrase">Type <strong>delete all my data</strong> to confirm.</label>
+      <input type="text" class="phrase" id="yd-phrase" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button type="button" class="danger-go" id="yd-go" disabled>Delete everything now</button>
+      <button type="button" class="link" id="yd-cancel">Cancel</button>
+    </div>
+    <p class="note" id="yd-note" aria-live="polite"></p>
+  </section>
+</main>
+
+</body>
+</html>
