@@ -9,6 +9,7 @@
 //
 // Access is checked by the caller. Writes take JSON only.
 import { callClaude } from "./llm";
+import { allocation } from "./shared/review";
 import { renderContextPack } from "./prompts";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { localNow, validTimeZone } from "./push/schedule";
@@ -16,7 +17,7 @@ import {
   FOCUS_SECONDS, FROZEN_BREATH_SECONDS, FROZEN_OPTIONS, MAX_CAPTURE_CHARS,
   activeThreads, captureMessage, cleanStep, coolingUntil, deriveTopThree, fallbackStep, outcomeLine, parseTopThree,
   type HomeThread, type OutcomeCounts, type TopItem,
-  isEnergy, isMinutes, pickOneThing, type NowState,
+  isEnergy, isMinutes, pickOneThing, type NowState, type SplitState,
 } from "./shared/home";
 import type { Env } from "./env";
 import { travelOn } from "./travel";
@@ -82,6 +83,17 @@ async function outcomes(env: Env, now: Date): Promise<OutcomeCounts> {
   return { on_time_exits, threads_closed, wins, first_steps, focus_sessions };
 }
 
+/** Focus minutes per area in the last 7 days, as the weekly review counts them (sessions that ended, 180 min cap). */
+async function focusSplit(env: Env, now: Date): Promise<SplitState | null> {
+  const since = new Date(now.getTime() - 7 * 86400000).toISOString();
+  const rows = await env.DB.prepare(`SELECT t.domain, s.started_at, s.ended_at FROM focus_sessions s JOIN threads t ON t.id = s.thread_id WHERE s.started_at >= ? AND s.ended_at IS NOT NULL`)
+    .bind(since).all<{ domain: string; started_at: string; ended_at: string }>().then((r) => r.results).catch(() => null);
+  if (!rows) return null;
+  const minutes: Record<string, number> = {};
+  for (const r of rows) minutes[r.domain] = (minutes[r.domain] ?? 0) + Math.max(0, Math.min(180, Math.round((Date.parse(r.ended_at) - Date.parse(r.started_at)) / 60000)));
+  return allocation(minutes);
+}
+
 /** Today's latest energy and time taps, or null when he has not tapped today. */
 async function nowState(env: Env, date: string): Promise<NowState | null> {
   const r = await env.DB.prepare(`SELECT energy, minutes FROM now_checks WHERE date = ? ORDER BY id DESC LIMIT 1`).bind(date).first<{ energy: string | null; minutes: number | null }>().catch(() => null);
@@ -104,7 +116,7 @@ export async function getHome(env: Env, now: Date): Promise<Record<string, unkno
   const date = await today(env, now);
   const active = activeThreads(await threads(env));
   const now_state = await nowState(env, date);
-  const { thread: first, why } = pickOneThing(active, now_state);
+  const { thread: first, why } = pickOneThing(active, now_state, await focusSplit(env, now));
   const counts = await outcomes(env, now);
   const travel = await travelOn(env, date);
   const tops = await topThree(env, date, active);

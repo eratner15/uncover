@@ -162,10 +162,11 @@ export const isMinutes = (v: unknown): v is number => typeof v === "number" && (
  *  - 15 minutes: a thread that already has a next step (no time to find one), else the top thread.
  * Returns the thread and a plain "why" line when the pick moved off the top thread.
  */
-export function pickOneThing<T extends HomeThread & { last_activity_at?: string | null }>(active: T[], s: NowState | null): { thread: T | null; why: string | null } {
+export function pickOneThing<T extends HomeThread & { last_activity_at?: string | null; domain?: string }>(active: T[], s: NowState | null, split: SplitState | null = null): { thread: T | null; why: string | null } {
   const top = active.slice(0, 3);
   const first = top[0] ?? null;
-  if (!first || !s) return { thread: first, why: null };
+  if (!first) return { thread: first, why: null };
+  if (!s) return splitPick(top, first, split);
   if (s.energy === "low") {
     const recent = [...top].sort((a, b) => (b.last_activity_at ?? "").localeCompare(a.last_activity_at ?? ""))[0]!;
     if (recent.last_activity_at && recent.id !== first.id) return { thread: recent, why: "Low energy: this is the thread you moved last, so it is the easiest to pick up." };
@@ -173,6 +174,29 @@ export function pickOneThing<T extends HomeThread & { last_activity_at?: string 
   if (s.minutes === 15) {
     const ready = top.find((t) => t.next_step);
     if (ready && ready.id !== first.id) return { thread: ready, why: "15 minutes: this one already has a next step, so you can start now." };
+  }
+  return splitPick(top, first, split);
+}
+
+// ---- The 60 / 25 / 15 time split in the pick (Evan, 2026-12-11) ----------------------------------
+/** Focus minutes in the last 7 days, as percent per target area (shared/review.ts `allocation`). */
+export interface SplitState { total: number; rows: Array<{ domain: string; pct: number; target: number }> }
+/** The split counts only after this many focus minutes in the last 7 days. Less is noise. */
+export const SPLIT_MIN_MINUTES = 60;
+/** An area must be this many points under its target before the pick moves for it. */
+export const SPLIT_GAP = 15;
+
+/**
+ * After the energy and time rules: if one area is well under its share this week (LCS 60, Cafecito 25,
+ * Joy+Revenue 15), and one of the top 3 threads is in that area, that thread comes first. Never outside the top 3.
+ */
+function splitPick<T extends HomeThread & { domain?: string }>(top: T[], first: T, split: SplitState | null): { thread: T; why: string | null } {
+  if (!split || split.total < SPLIT_MIN_MINUTES) return { thread: first, why: null };
+  const behind = split.rows.map((r) => ({ ...r, gap: r.target - r.pct })).filter((r) => r.gap >= SPLIT_GAP).sort((a, b) => b.gap - a.gap);
+  for (const r of behind) {
+    if (first.domain === r.domain) return { thread: first, why: null };
+    const t = top.find((x) => x.domain === r.domain);
+    if (t) return { thread: t, why: `Time split: ${r.domain} has ${r.pct}% of your focus time this week. The target is ${r.target}%.` };
   }
   return { thread: first, why: null };
 }

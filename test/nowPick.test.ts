@@ -41,3 +41,42 @@ describe("POST /api/home/now", () => {
     expect((await post(e, { minutes: 45 })).status).toBe(400);
   });
 });
+
+describe("the 60 / 25 / 15 split in the pick", () => {
+  const D = (id: number, domain: string, extra: Record<string, unknown> = {}) => ({ ...T(id, extra), domain });
+  const top = [D(1, "Cafecito"), D(2, "LCS"), D(3, "Joy+Revenue"), D(4, "LCS")];
+  const split = (lcs: number, caf: number, joy: number, total = 300) => ({ total, rows: [{ domain: "LCS", pct: lcs, target: 60 }, { domain: "Cafecito", pct: caf, target: 25 }, { domain: "Joy+Revenue", pct: joy, target: 15 }] });
+  it("an area 15 or more points under target moves the pick, inside the top 3 only", () => {
+    const r = pickOneThing(top, null, split(30, 60, 10));
+    expect(r.thread!.id).toBe(2);
+    expect(r.why).toBe("Time split: LCS has 30% of your focus time this week. The target is 60%.");
+  });
+  it("close to target, too little time logged, or the top thread already in the area: no move", () => {
+    expect(pickOneThing(top, null, split(50, 35, 15)).thread!.id).toBe(1);
+    expect(pickOneThing(top, null, split(0, 100, 0, 45)).thread!.id).toBe(1);
+    expect(pickOneThing([D(2, "LCS"), D(1, "Cafecito")], null, split(30, 60, 10))).toEqual({ thread: expect.objectContaining({ id: 2 }), why: null });
+    expect(pickOneThing([D(1, "Cafecito"), D(3, "Personal")], null, split(30, 60, 10)).thread!.id).toBe(1);
+  });
+  it("energy and time taps win over the split", () => {
+    const t = [D(1, "Cafecito", { last_activity_at: "2026-12-10T20:00:00Z" }), D(2, "LCS"), D(3, "Joy+Revenue", { last_activity_at: "2026-12-10T21:00:00Z" })];
+    expect(pickOneThing(t, { energy: "low", minutes: null }, split(30, 60, 10)).thread!.id).toBe(3);
+    expect(pickOneThing(t, { energy: "high", minutes: 60 }, split(30, 60, 10)).thread!.id).toBe(2);
+  });
+});
+
+describe("GET /api/home uses this week's focus minutes", () => {
+  const NOW = new Date("2026-12-10T15:00:00Z");
+  it("LCS far under 60%: an LCS thread in the top 3 comes first", async () => {
+    const e: Env = { DB: makeD1(), ENVIRONMENT: "local" };
+    const ids = (await e.DB.prepare(`SELECT id, domain FROM threads WHERE domain IN ('LCS','Cafecito') ORDER BY domain, id`).all<{ id: number; domain: string }>()).results;
+    const caf = ids.find((r) => r.domain === "Cafecito")!.id, lcs = ids.find((r) => r.domain === "LCS")!.id;
+    await e.DB.prepare(`UPDATE threads SET focus_slot = NULL`).run();
+    await e.DB.prepare(`UPDATE threads SET focus_slot = 1, status = 'active' WHERE id = ?`).bind(caf).run();
+    await e.DB.prepare(`UPDATE threads SET focus_slot = 2, status = 'active' WHERE id = ?`).bind(lcs).run();
+    await e.DB.prepare(`INSERT INTO focus_sessions (thread_id, step, in_focus, started_at, ended_at, planned_minutes) VALUES (?, 'Write the brief', 1, '2026-12-09T14:00:00Z', '2026-12-09T16:00:00Z', 120)`).bind(caf).run();
+    const r = await handleHome(new Request("https://x/api/home"), e, new URL("https://x/api/home"), { now: () => NOW });
+    const body = (await r!.json()) as any;
+    expect(body.one_thing.thread_id).toBe(lcs);
+    expect(body.one_thing.why).toMatch(/^Time split: LCS has 0%/);
+  });
+});
