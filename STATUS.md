@@ -13,6 +13,7 @@ Last updated: 2026-12-11 (daytime session: primetime done; the preview at uncove
 
 ## Current milestone: M10 "Close the loops" (Evan 2026-12-11: "build M10 after the deploy"; from a spec audit of MASTER_PROMPT.md against the code)
 Order: value to a daily user first. Each item needs no decision from Evan.
+In progress (claimed 2026-12-11, daytime cloud session, 4 parallel worktree agents): items 1 and 4 (one agent), 2, 3, 5. Migrations reserved: 0041 ideas, 0042 map, 0043 review. The parent session merges, runs `npm run gates` and deploys.
 - [ ] 1. Parked threads come back (section 10.6): a park sets `decision_due_at` (30 days) but `needsTriage` skips `parked`, so it never comes back. Due parked threads return to the weekly review triage and the coach context.
 - [ ] 2. Idea inbox, novelty gate and shiny-object mirror (sections 10.7, 1B.3, 1B.4): a screen that lists captured ideas; 72-hour cooling; a simple in-app score (see Needs Evan L); "one in, one out" (park, finish or kill an active thread) before an idea becomes a thread; the mirror question when he opens an idea more than twice in a week. Uses the unused `idea_inbox` columns.
 - [ ] 3. Living Your Map (section 7.3 ch7): accept, swap or remove the active 7; park, kill or absorb other threads; show the north stars and the `#brain` profile.
