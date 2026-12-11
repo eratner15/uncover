@@ -1,21 +1,21 @@
 # STATUS
 
-Last updated: 2026-12-11 (daytime session: M9 and M10 done, coach talk mode added; live at uncover.ratlinks.com as version 18bea036; next milestone not chosen yet)
+Last updated: 2026-12-11 (nightly: M11 items 1 and 2 built and pushed to `build/loop`, not deployed; live app is still version 18bea036)
 
-**Session end (nightly 2026-12-10).**
-1. What works now (local and in `build/loop`, not yet on the preview): M7 Calm layer v2 (grounding 5-4-3-2-1, three guided meditations, calm cards and 5 Whys, smart triggers, "Calm that helps you" in the weekly review), M8 Travel day mode (`#travel`, flight detection from the calendar, stage checklist with the one-pocket rule, one thing on travel days), M9 item 1 "What success looks like" (`#northstar`, north stars the coach reads first). On the preview (version 85deaa61): everything through M6.
-2. Incomplete: M9 items 2 to 4 (Chapter 5 cards, Day Ring and energy curve, gates). The "Calm that helps you" card and the Opus north star draft are untested with real data (local dev has no key; model replies were mocked in tests). Calendar flight detection needs Needs Evan C.
-3. Open decisions: Needs Evan 0, F, G, H, K (FYI), C, D, E and 3 below.
-4. First step next session: read this file, run `npm run gates`, then deploy the preview (`npm run deploy:preview:full` applies migrations 0038 and 0039), then claim M9 item 2.
-5. Test first, after the deploy: on your phone, Breathe > "Meditate" (90 s reset), then Uncover > "What success looks like". Tell me if the north stars sound like you.
+**Session end (nightly 2026-12-11).**
+1. What works now: everything through M10 and coach talk mode is live at uncover.ratlinks.com (18bea036). New in `build/loop` only: the weekly review as one HTML page (M11 item 1) and "Today against your plan" on `#brain` (M11 item 2).
+2. Incomplete: nothing claimed. M11 needs only the deploy (no migration).
+3. Open decisions: Needs Evan P (new), M, N, O, L, G, H and the optional connections C, D, E, 3.
+4. First step next session: read this file, run `npm run gates`, then `npm run deploy:preview:full`.
+5. Test first, after the deploy: close next week's review, then tap "Open the week as a page". On `#brain`, paint your typical weekday and run one focus session; the "Today against your plan" card shows both rings.
 
 **Read BUILD_LOOP.md next. It sets the milestones (M1 to M5) and the loop rules.**
 
-## Milestone M11 "Spec gaps, round 2" (nightly 2026-12-11)
+## Done milestone: M11 "Spec gaps, round 2" (nightly 2026-12-11)
 Technical decision: no milestone was chosen after M10, and every item below is in MASTER_PROMPT.md or a "Not in v1" note, needs no decision from Evan and no secret. Evan can stop or reorder it under Needs Evan P.
-- [ ] 1. In progress: weekly review as one HTML page (section 10.6.7: "Deliver the review ... plus an HTML report") (nightly 2026-12-11).
-- [ ] 2. Planned versus actual Day Ring (M9 "Not in v1"): today's real focus sessions and switches drawn over his typical weekday ring.
-- [ ] 3. M11 gates.
+- [x] 1. Weekly review as one HTML page (section 10.6.7: "Deliver the review ... plus an HTML report") (nightly 2026-12-11). `GET /api/review/report` (`?week=2026-W50` for a closed week, `&download=1` saves `uncover-week-<week>.html`). The current week uses live numbers; a closed week uses the numbers saved at close. One self-contained page: north stars, the week in numbers (only counts above zero; an empty week gets one kind line), time split table with bars against 60 / 25 / 15, wins, the week's thread decisions, the coach's or plain read with the experiment, calm that helps, next 7 days. No script, nothing loaded from outside, strict CSP, every database string escaped, prints clean. Read only. Links "Open the week as a page" and "Save the page" on the "Week closed." screen and the "already closed" screen. `src/shared/reviewReport.ts`, `reviewReport` in `src/review.ts`, `reportLinks` in `web/src/review.ts`. Tests `test/reviewReport.test.ts` (9); `scripts/review-check.mjs` (+5 checks). Screen `docs/screens/review-report.png`.
+- [x] 2. Planned versus actual Day Ring (M9 "Not in v1") (nightly 2026-12-11). `GET /api/brain/today`: today's focus sessions (local time; a running one counts up to now; one across midnight counts only today's part; 180 min cap as in the weekly review) as an actual ring, against the weekday ring (the travel ring on a travel day). One plain line: "Deep work so far: 1 h of 1 h planned by now. 40 min of it in your planned window.", or "None logged yet. One focus session counts.", or the next block's start; weekends: "Rest counts."; no plan: "Paint your typical weekday to compare." Card "Today against your plan" at the top of the `#brain` hub: outer ring the plan (deep work bright), inner ring today, a hand at now. Hidden with no plan and no focus today. Switches are not drawn (the calendar is not connected; Needs Evan C). Read only, no migration. `src/shared/dayActual.ts`, `brainToday` in `src/brain.ts`, `todayCard` in `web/src/brain.ts`. Tests `test/dayActual.test.ts` (9); `scripts/brain-check.mjs` (+5 checks, plan mocked: local dev has no key). Screens `docs/screens/brain-today-*.png`.
+- [x] 3. M11 gates (nightly 2026-12-11): `npm run gates` 46/46, Vitest 791/791, typecheck, check:gen and guard clean. Not deployed (no Cloudflare credentials).
 
 ## Done milestone: M10 "Close the loops" (Evan 2026-12-11: "build M10 after the deploy"; from a spec audit of MASTER_PROMPT.md against the code)
 Order: value to a daily user first. Each item needs no decision from Evan.
@@ -209,11 +209,12 @@ Evan asked: "what do I need to do next to get this ready for primetime". An agen
 - [x] Service worker version stamped at build time (content hash of the shell files, so it changes only when they change). All four done 2026-12-11, deployed as 1322e0cf.
 
 ## Needs Evan
+P. **M11 was picked by the nightly run (FYI, stop it any time).** No milestone was chosen after M10, so the run built two spec items that need no decision: the weekly review as one HTML page (section 10.6.7) and "Today against your plan" (planned versus actual Day Ring). Deploy them with `git pull && npm ci && npm run gates && npm run deploy:preview:full` on `build/loop` (no migration). For the next nightly runs, reply with one of: (a) "pause the nightly build" until you use the app; (b) a direction of your own; (c) my suggestion, smallest first: the coach reads "today against your plan"; a Friday weekly review push (one ping, Friday only, never on top of the evening ping); a list of past weekly pages. With no answer, the next runs do only the self-improvement job and fixes.
 M. **Idea gate settings (M10 item 2, defaults in place).** 1. Pass mark is 12 of 20. 2. "One in, one out" counts all open threads (not only the active 7), so today every promotion asks you to park, finish or kill one. Say "count only the active 7" to relax it.
 N. **Map active 7 (M10 item 3).** Accepting the 7 on the Map changes only the Map. Should it also set the order Home and the coach read? Say "yes, one order everywhere" or leave it.
 O. **One experiment at a time? (M10 item 4).** A one-tap pattern experiment and the coach's weekly experiment can both run; next week only the newest gets the keep, change or drop question. Say "ask about every open experiment" or "one at a time, new replaces old".
 L. **Idea scoring (M10 item 2, no rush).** The Idea Lab code was not found, so M10 builds a simple in-app score (fit with your north stars, size, energy, overlap with an active thread). Reply "use the real Idea Lab" and say where its code is, if you want that instead.
-**Deploy the nightly 2026-12-10 work (about 2 minutes, on your PC).** On `build/loop`: `git pull && npm ci && npm run gates`, then `npm run deploy:preview:full`. It applies migrations 0038 (calm_sessions rebuilt with `variant`; rows and encrypted moods kept) and 0039 (`travel_days`) to the preview D1 and deploys the Worker.
+~~**Deploy the nightly 2026-12-10 work**~~ Done 2026-12-11 (versions 1322e0cf, 4ce42f93, 18bea036). On `build/loop`: `git pull && npm ci && npm run gates`, then `npm run deploy:preview:full`. It applies migrations 0038 (calm_sessions rebuilt with `variant`; rows and encrypted moods kept) and 0039 (`travel_days`) to the preview D1 and deploys the Worker.
 ~~Deploy the nightly M4 and M5 work~~ Done 2026-12-10 by the daytime cloud session: `npm run gates` 37/37, then `deploy:preview:full` applied migrations 0028 to 0037 (version 85deaa61).
 K. **Push inline reply (Needs Evan I option b): not possible on your iPhone (no action needed, FYI).** Web push has no inline text reply in any browser. iPhone web push (iOS 16.4 and later) also shows no action buttons; a tap only opens the app. The app already does the best iPhone path: the evening ping opens the review with the mic ready. On Android or desktop Chrome, buttons such as "Skip tonight" are possible. Reply "add Android buttons" if you ever use Uncover there; otherwise I leave it.
 J. **Monthly retro file (no action now).** `docs/retro-2026-12.md` is due in the first 7 days of January (docs/SELF_IMPROVEMENT.md step 7). It needs real use in December to say anything; with none, the run writes a short "no data" retro.

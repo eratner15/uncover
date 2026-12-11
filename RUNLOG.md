@@ -361,3 +361,15 @@ Also: the coach context's `active_experiment` section is now filled (running exp
 **Tests.** Vitest 773/773. Typecheck clean. `npm run gates` 46/46.
 **Deploy.** Preview 4ce42f93 (M9), then 18bea036 (M10 and talk mode). D1 exported before each migration. Live checks: `/api/coach/speak` returns MP3 audio; ideas, map, cost and review routes 200; month spend $0.002.
 **Needs Evan.** New: M (idea gate settings), N (Map 7 order), O (one experiment at a time), L (idea scoring). Phone setup still yours.
+
+## 2026-12-11 (build/loop, nightly scheduled session, about 01:13 to 02:40 UTC)
+**Did.** Feedback (`app_feedback` on the preview D1 through the Cloudflare connector): 0 notes. Baseline on `build/loop`: Vitest 773/773, `npm run gates` 46/46, `npm run test:clock` pass at +20, +45 and +120 days. No milestone was chosen after M10, so the run opened M11 "Spec gaps, round 2" with two items that need no decision (Needs Evan P):
+1. Weekly review as one HTML page (section 10.6.7): `GET /api/review/report`, current week live or a closed week from its saved numbers; self-contained, no script, strict CSP, escaped; "Open the week as a page" and "Save the page" on the closed screens.
+2. Planned versus actual Day Ring: `GET /api/brain/today` and a "Today against your plan" card on `#brain` (plan outer ring, today's focus sessions inner ring, one plain outcome line; weekend and no-plan lines).
+Self-improvement job: no change (0 daily-flow runs in 7 days). Logged in `docs/IMPROVEMENT_LOG.md`.
+**Method.** Built in a side git worktree while the baseline gates ran, then cherry-picked.
+**Fixed during the run.** The new review-check step first used `context().newPage()` on a page made by `browser.newPage()`, which Playwright refuses; it now opens its own page with the session cookie.
+**Tests.** Vitest 791/791 (+18: reviewReport 9, dayActual 9). Typecheck, check:gen and guard clean. `npm run gates` 46/46 with the new checks (review +5, brain +5).
+**Deploy.** None: no Cloudflare credentials (the connector reads D1 only). No migration. Command under Needs Evan P.
+**Cost.** App API spend: $0 (no model calls in the new code; tests mock nothing new). Build session: one Opus session, about 1.5 hours (most of it two full gate runs).
+**Needs Evan.** New: P (M11 picked by the nightly; deploy it; what next, or pause). Still open: M, N, O, L, G, H (no push subscription), optional C, D, E, 3.
