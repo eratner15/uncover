@@ -1,7 +1,8 @@
 // Uncover API Worker. Phase 1: health, read-only data endpoints, daily repo sync + match cron.
 import { checkPassword, clearCookie, isSignedIn, loginPage, makeSession, safeNext, sessionCookie } from "./auth";
-import { budgetCap, BUDGET_STOP_FRACTION } from "./llm";
+import { budgetCap } from "./llm";
 import { monthToDateCost, runCronJob, writeRunLog } from "./runlog";
+import { costSummary } from "./cost";
 import { CRON_JOBS, REQUEST_ERROR_JOB, summarizeJobs, type ErrorCountRow, type LastOkRow } from "./shared/health";
 import { syncRepos } from "./repos";
 import { matchUnmatchedRepos } from "./repoMatch";
@@ -234,8 +235,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
     case "/api/cost": {
       const spent = await monthToDateCost(env.DB);
-      const cap = budgetCap(env);
-      return json({ month_to_date_usd: spent, cap_usd: cap, stop_at_usd: cap === null ? null : cap * BUDGET_STOP_FRACTION });
+      return json(costSummary(spent, budgetCap(env)));
     }
     case "/api/repos": {
       // ?unmatched=1 lists repos with no thread, with the matcher's new-thread hint (Chapter 3 "found projects").
