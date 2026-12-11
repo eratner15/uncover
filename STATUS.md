@@ -11,7 +11,7 @@ Last updated: 2026-12-11 (daytime session: primetime done; the preview at uncove
 
 **Read BUILD_LOOP.md next. It sets the milestones (M1 to M5) and the loop rules.**
 
-## Next milestone: M10 "Close the loops" (Evan 2026-12-11: "build M10 after the deploy"; from a spec audit of MASTER_PROMPT.md against the code)
+## Current milestone: M10 "Close the loops" (Evan 2026-12-11: "build M10 after the deploy"; from a spec audit of MASTER_PROMPT.md against the code)
 Order: value to a daily user first. Each item needs no decision from Evan.
 - [ ] 1. Parked threads come back (section 10.6): a park sets `decision_due_at` (30 days) but `needsTriage` skips `parked`, so it never comes back. Due parked threads return to the weekly review triage and the coach context.
 - [ ] 2. Idea inbox, novelty gate and shiny-object mirror (sections 10.7, 1B.3, 1B.4): a screen that lists captured ideas; 72-hour cooling; a simple in-app score (see Needs Evan L); "one in, one out" (park, finish or kill an active thread) before an idea becomes a thread; the mirror question when he opens an idea more than twice in a week. Uses the unused `idea_inbox` columns.
@@ -20,14 +20,14 @@ Order: value to a daily user first. Each item needs no decision from Evan.
 - [ ] 5. Small: monthly API cost in Settings (`/api/cost` has no screen); Wins Wall offered on low mood and "Rough day, skip".
 - [ ] 6. M10 gates.
 
-## Current milestone: M9 "First Uncover: the chapters not built" (nightly 2026-12-10; MASTER_PROMPT.md section 7.3 chapters 5 and 6; Needs Evan I option (d))
+## Done milestone: M9 "First Uncover: the chapters not built" (nightly 2026-12-10; MASTER_PROMPT.md section 7.3 chapters 5 and 6; Needs Evan I option (d))
 Technical decision: Evan finished First Uncover on 2026-12-05, so these chapters open as their own screens from the Uncover home, not inside the onboarding flow. Chapter 2 (Connect the sources) already exists as Settings > Connections (M3 item 7); it is not rebuilt.
 - [x] 1. Chapter 6 "What success looks like" (nightly 2026-12-10). `#northstar` (Uncover home door "What success looks like"; its line shows the first north star once saved). Four prompts, one per screen, voice or text, each can be skipped: a 12-month win at LCS, at Cafecito, in joy and revenue, and "What would you want to stop feeling?". "Draft": Opus (`onboarding_interviewer`, high effort, coach rules first, JSON contract, crisis flag) turns them into 3 to 5 north stars ("stop feeling" becomes the positive opposite); without a key, over budget or on a bad reply, a plain draft from his own words with a notice. He edits, removes or adds (1 to 5), then "Save my north stars": saved as confirmed, stated `self` beliefs in the "North star" group (value 10, so the coach context lists them first as "North star: ..."); a new save replaces the set. His answers are never stored and never logged. Crisis words stop on the phone and the server. No migration. `src/shared/northstar.ts`, `src/northstar.ts` (`GET /api/northstar`, `POST /api/northstar/draft`, `/save`), `web/src/northstar.ts`. Tests `test/northstar.test.ts` (8); browser `scripts/northstar-check.mjs` (gate step `northstar`); `#northstar` in the tap, contrast and a11y audits. Not in v1: the Map and the weekly review do not show the north stars yet.
-- [ ] 2. Chapter 5 cards (`#brain`): transition cards (multi-select), behavior cards 1 to 5 (time blindness, hyperfocus, working memory leaks, task paralysis, novelty chase, emotional surge, "just one more thing"), tools sweep to `tools_registry`, link to the ASRS screener.
-- [ ] 3. Chapter 5 Day Ring (typical weekday and travel day arcs) and energy curve (one finger).
-- [ ] 4. M9 gates.
+- [x] 2. Chapter 5 cards (`#brain`, done 2026-12-11, deployed 4ce42f93): transition cards (multi-select), behavior cards 1 to 5 (time blindness, hyperfocus, working memory leaks, task paralysis, novelty chase, emotional surge, "just one more thing"), tools sweep to `tools_registry`, link to the ASRS screener.
+- [x] 3. Chapter 5 Day Ring (typical weekday and travel day arcs) and energy curve (one finger).
+- [x] 4. M9 gates: `npm run gates` 42/42 (new step `brain`), 2026-12-11.
 
-In progress: M9 items 2 and 3, claimed by the daytime cloud session 2026-12-11 (one screen `#brain`, "Your days and your brain"). Next: M9 item 4.
+M9 done 2026-12-11. `#brain` "Your days and your brain": Day Rings (drag or set times), energy curve (one finger or 3-hour blocks), transition and behavior cards, tools sweep to tools_registry, ASRS link. Each part encrypted (migration 0040). The coach reads the saved parts. Not in v1: planned versus actual ring (M10 candidate).
 
 ## Milestone M8 "Travel day mode" (nightly 2026-12-10; MASTER_PROMPT.md section 10.3 and 9.2.2; Needs Evan I option (c))
 Technical decision: option (b) push inline reply cannot be built for the iPhone (see Needs Evan K), so the run takes (c). Calendar links are not connected yet (Needs Evan C), so a manual "Travel today" switch comes first and calendar detection works as soon as the feeds exist.
