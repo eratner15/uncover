@@ -11,6 +11,12 @@ Last updated: 2026-12-11 (daytime session: M9 and M10 done, coach talk mode adde
 
 **Read BUILD_LOOP.md next. It sets the milestones (M1 to M5) and the loop rules.**
 
+## Milestone M11 "Spec gaps, round 2" (nightly 2026-12-11)
+Technical decision: no milestone was chosen after M10, and every item below is in MASTER_PROMPT.md or a "Not in v1" note, needs no decision from Evan and no secret. Evan can stop or reorder it under Needs Evan P.
+- [ ] 1. In progress: weekly review as one HTML page (section 10.6.7: "Deliver the review ... plus an HTML report") (nightly 2026-12-11).
+- [ ] 2. Planned versus actual Day Ring (M9 "Not in v1"): today's real focus sessions and switches drawn over his typical weekday ring.
+- [ ] 3. M11 gates.
+
 ## Done milestone: M10 "Close the loops" (Evan 2026-12-11: "build M10 after the deploy"; from a spec audit of MASTER_PROMPT.md against the code)
 Order: value to a daily user first. Each item needs no decision from Evan.
 M10 done 2026-12-11 (4 parallel worktree agents, merged by the daytime session). Also shipped: coach talk mode (Evan: "add a voice too that I can talk to"): Coach > Talk, Whisper in, Deepgram Aura 2 voice out (Workers AI, about 1 cent a reply, counts toward the cap, falls back to the phone voice), hands-free, no audio stored, crisis words end talk mode. `POST /api/coach/speak`, `web/src/talk.ts`, gate step talk.
