@@ -1,6 +1,9 @@
 # STATUS
 
-**Claimed by Astra, 2026-12-12.** Design handoff phases 0 through 4 on build/loop. Start with the daily loop.
+**Astra design review, 2026-12-12.** [Read the phone review](https://github.com/eratner15/uncover/blob/build/loop/docs/design/REVIEW.md) • [System](docs/design/SYSTEM.md) • [Quick shots](docs/design/SHOT.md) • [Visual review](docs/design/VISUAL.md) • [iPhone](docs/design/DEVICE_CHECKS.md)
+
+Phases 0 to 4 claimed on build/loop. Local checks in progress. E19 is pending release. Read [the experiment](docs/experiments.md#e19-start-with-two-minutes) before another Home change.
+
 Last updated: 2026-12-12 (nightly: no answer to Needs Evan P, so the run did only feedback, the self-improvement job and checks; no new code; live app is still version 18bea036)
 
 **Session end (nightly 2026-12-12).**
@@ -212,6 +215,15 @@ Evan asked: "what do I need to do next to get this ready for primetime". An agen
 - [x] Service worker version stamped at build time (content hash of the shell files, so it changes only when they change). All four done 2026-12-11, deployed as 1322e0cf.
 
 ## Needs Evan
+
+Q. **What happened the last time you meant to use Uncover?** Was it hard to open, hard to choose, or did you start work outside the app? Default to the two-minute action first. Test only E19.
+
+R. **Which three places should lead Uncover?** Default to Paths, Ideas and Map. Keep the current list until E19 has a verdict.
+
+S. **What should start the day?** Default to Start with Morning available below. Keep Talk inside Coach until it works on your phone.
+
+T. **Can you make the preview environment available privately?** Default to local checks. The deploy script needs the Cloudflare token, account ID and Access domain and audience in ignored environment configuration. Do not send values in chat or commit them. After deployment, sign in on your iPhone and use [the device checklist](docs/design/DEVICE_CHECKS.md). See H for notifications.
+
 P. **M11 was picked by the nightly run (FYI, stop it any time).** No milestone was chosen after M10, so the run built two spec items that need no decision: the weekly review as one HTML page (section 10.6.7) and "Today against your plan" (planned versus actual Day Ring). Deploy them with `git pull && npm ci && npm run gates && npm run deploy:preview:full` on `build/loop` (no migration). For the next nightly runs, reply with one of: (a) "pause the nightly build" until you use the app; (b) a direction of your own; (c) my suggestion, smallest first: the coach reads "today against your plan"; a Friday weekly review push (one ping, Friday only, never on top of the evening ping); a list of past weekly pages. With no answer, the next runs do only the self-improvement job and fixes.
 M. **Idea gate settings (M10 item 2, defaults in place).** 1. Pass mark is 12 of 20. 2. "One in, one out" counts all open threads (not only the active 7), so today every promotion asks you to park, finish or kill one. Say "count only the active 7" to relax it.
 N. **Map active 7 (M10 item 3).** Accepting the 7 on the Map changes only the Map. Should it also set the order Home and the coach read? Say "yes, one order everywhere" or leave it.
