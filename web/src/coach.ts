@@ -3,7 +3,8 @@
 // may offer one app button (reset, breathe, capture, morning, or start focus on a thread).
 import { h } from "./dom";
 import { careCard, type Care } from "./care";
-import { sayMore } from "./voice";
+import { canRecord, sayMore } from "./voice";
+import { talkPanel, type TalkAnswer } from "./talk";
 import { suggestsCrisis } from "../../src/shared/crisis";
 import { THREAD_DOMAINS, type Action } from "../../src/shared/coach";
 
@@ -109,6 +110,8 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
   let convId: number | null = s.conversation?.id ?? null;
   let starter: string | null = null;
   const msgs: Msg[] = [...(s.conversation?.messages ?? [])];
+  // Talk mode: the composer holds the talk panel instead of the text box.
+  let talk: { el: HTMLElement; stop: () => void } | null = null;
   const list = h("div", { class: "coach-list", role: "log", "aria-live": "polite", style: "display:flex;flex-direction:column;gap:12px" });
   const composer = h("div", {});
   const status = h("p", { class: "small muted", role: "status" });
@@ -122,6 +125,17 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
     } }, st.label)));
 
   // "New" is built once and shown as soon as there is a turn (it was missing until the screen reopened).
+  const talkBtn = h("button", { class: "btn text small", onclick: () => {
+    if (talk) return;
+    status.textContent = "";
+    talk = talkPanel({ ask: (t) => turn(t), onExit: () => { talk = null; talkBtn.hidden = false; newComposer(); } });
+    talkBtn.hidden = true;
+    newComposer();
+  } }, "Talk");
+  talkBtn.hidden = !canRecord();
+  // Leaving the coach by any route turns the mic off.
+  const offOnLeave = () => { if (!/^#coach\/?$/.test(location.hash)) { talk?.stop(); talk = null; window.removeEventListener("hashchange", offOnLeave); } };
+  window.addEventListener("hashchange", offOnLeave);
   const newBtn = h("button", { class: "btn text small", onclick: () => { convId = null; starter = null; msgs.length = 0; status.textContent = ""; draw(); newComposer(); } }, "New");
   const draw = () => {
     list.replaceChildren(...msgs.map((m) => bubble(m, names)));
@@ -130,7 +144,7 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
     requestAnimationFrame(() => composer.scrollIntoView({ block: "end", behavior: "smooth" }));
   };
   // keep: text to put back in the box (a send that failed keeps what he typed).
-  const newComposer = (keep = "") => composer.replaceChildren(sayMore({
+  const newComposer = (keep = "") => talk ? composer.replaceChildren(talk.el) : composer.replaceChildren(sayMore({
     value: keep,
     prompt: msgs.length ? "Reply" : "What is going on?",
     placeholder: "Type, or tap the mic.",
@@ -139,27 +153,35 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
     onText: (t) => send(t),
   }));
 
+  const showCare = (care?: Care) => {
+    talk?.stop();
+    talk = null;
+    talkBtn.hidden = !canRecord();
+    composer.replaceChildren(care ? careCard(care) : careCard(), h("button", { class: "btn text", style: "align-self:center", onclick: () => newComposer() }, "Back"));
+  };
   async function send(text: string): Promise<boolean> {
-    if (suggestsCrisis(text)) {
-      composer.replaceChildren(careCard(), h("button", { class: "btn text", style: "align-self:center", onclick: () => newComposer() }, "Back"));
-      return true;
-    }
+    const a = await turn(text);
+    return a !== null;
+  }
+  /** One turn. Resolves with the reply, "crisis" (care shown), or null (error shown, text kept). */
+  async function turn(text: string): Promise<TalkAnswer> {
+    if (suggestsCrisis(text)) { showCare(); return "crisis"; }
     const history = msgs.slice(-16).map(({ role, text: t }) => ({ role, text: t }));
     msgs.push({ role: "user", text });
     draw();
-    composer.replaceChildren(h("div", { class: "note uc-thinking fade", role: "status" },
+    if (!talk) composer.replaceChildren(h("div", { class: "note uc-thinking fade", role: "status" },
       h("div", { class: "breath-ring", "aria-hidden": "true" }, h("div", { class: "breath-orb" })), h("span", {}, "Thinking...")));
     try {
       const res = await fetch("/api/coach/message", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text, history, conversation_id: convId, starter }),
+        body: JSON.stringify({ text, history, conversation_id: convId, starter, ...(talk ? { voice: true } : {}) }),
       });
       const b = (await res.json().catch(() => ({}))) as { reply?: string; action?: Action | null; conversation_id?: number | null; crisis?: Care; error?: string };
       if (b.crisis) {
         msgs.pop();
         draw();
-        composer.replaceChildren(careCard(b.crisis), h("button", { class: "btn text", style: "align-self:center", onclick: () => newComposer() }, "Back"));
-        return true;
+        showCare(b.crisis);
+        return "crisis";
       }
       if (res.status === 401) throw new Error("Your session ended. Reload the page to sign in again.");
       if (!res.ok || !b.reply) {
@@ -171,14 +193,14 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
       msgs.push({ role: "assistant", text: b.reply, action: b.action ?? null });
       status.textContent = "";
       draw();
-      newComposer();
-      return true;
+      if (!talk) newComposer();
+      return { reply: b.reply };
     } catch (e) {
       msgs.pop();
       draw();
-      newComposer(starter && msgs.length === 0 ? "" : text);
+      if (!talk) newComposer(starter && msgs.length === 0 ? "" : text);
       status.textContent = (e as Error).message;
-      return false;
+      return null;
     }
   }
 
@@ -188,8 +210,9 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
         h("span", {}, "Coach"),
         h("span", { class: "row", style: "gap:14px;flex:none" },
           host.feedback(),
+          talkBtn,
           newBtn,
-          h("button", { class: "btn text small", onclick: leave }, "Close")))),
+          h("button", { class: "btn text small", onclick: () => { talk?.stop(); leave(); } }, "Close")))),
     h("div", { class: "screen fade", style: "gap:16px" },
       h("div", {},
         h("h1", {}, "What do you ", h("em", { class: "gold" }, "need?")),

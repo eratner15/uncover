@@ -19,6 +19,7 @@ function door(title: string, line: string, onclick: () => void, primary = false)
 export function renderUncover(host: UncoverHost): boolean {
   if (!/^#uncover\/?$/.test(location.hash)) return false;
   const paths = door("Where you are, and what next", "3 paths for the next 2 weeks, each with a master prompt", go("#paths"), !host.firstUncoverOpen());
+  const ideas = door("Idea inbox", "New ideas cool here for 72 hours", go("#ideas/uncover"));
   const merge = door("Merge threads", "Find threads that are really one thing", go("#merge"));
   const restart = door("Restart a project", "Where was I? Next step and one command", go("#restart"));
   const stalls = door("Where things stall", "Stalled threads by stage", go("#stalls"));
@@ -27,6 +28,7 @@ export function renderUncover(host: UncoverHost): boolean {
   const retro = door("Monthly retro", "What compounds, what leveled off, what to remove", go("#retro/uncover"));
   const serving = door("Still serving you?", "Keep, change or drop each ritual", go("#serving/uncover"));
   const north = door("What success looks like", "Your north stars for the next 12 months", go("#northstar/uncover"));
+  const brain = door("Your days and your brain", "Day ring, energy, hard transitions, patterns", go("#brain/uncover"));
   const map = door("Your map", "All your threads, and what I see", () => void openMap({ show: host.show, back: () => void renderUncover(host) }));
   host.show(h("div", { class: "app-col" },
     h("div", { class: "top" },
@@ -39,9 +41,15 @@ export function renderUncover(host: UncoverHost): boolean {
       h("h1", { class: "serif", style: "font-size:30px;line-height:1.1" }, "Build path"),
       h("p", { class: "muted" }, "Your ideas and threads, and what to build next. Fewer, bigger, finished."),
       host.firstUncoverOpen() ? h("button", { class: "btn primary", onclick: host.resume }, "Continue First Uncover") : null,
-      paths.el, north.el, merge.el, restart.el, stalls.el, playbook.el, curve.el, retro.el, serving.el, map.el)));
+      paths.el, ideas.el, north.el, brain.el, merge.el, restart.el, stalls.el, playbook.el, curve.el, retro.el, serving.el, map.el)));
   void get<{ stars: string[] }>("/api/northstar").then((n) => {
     if (n?.stars.length) north.sub.textContent = n.stars[0]!;
+  });
+  void get<{ counts: { inbox: number; ready: number; parked: number } }>("/api/ideas").then((d) => {
+    if (!d) return;
+    const { inbox, ready, parked } = d.counts;
+    if (!inbox && !parked) return;
+    ideas.sub.textContent = `${inbox} ${inbox === 1 ? "idea" : "ideas"}, ${ready} ready to score${parked ? `. ${parked} parked` : ""}`;
   });
   void get<{ plan: { paths: Array<{ name: string }> } | null }>("/api/paths").then((p) => {
     const first = p?.plan?.paths[0];

@@ -354,3 +354,30 @@ Also: the coach context's `active_experiment` section is now filled (running exp
 **Tests.** Vitest 703/703. Typecheck clean. `npm run gates` all passed (twice: before and after the merge).
 **Deploy.** Preview, version 1322e0cf. D1 exported first (local file in the session container; D1 Time Travel also covers it). Migrations 0038 and 0039 applied. Live smoke test: sign-in, Home, App health, export, Settings 200; no cookie gives 401.
 **Needs Evan.** Phone setup (6, H). Optional tokens: C (calendar links), 3 (GitHub token), E (Notion token), D (mail). Advised: offline copy of ENCRYPTION_KEY. G (ASRS wording) still open.
+
+## 2026-12-11 (build/loop, daytime cloud session, M9 items 2 to 4, M10, coach talk mode)
+**Built.** M9 `#brain` "Your days and your brain" (Day Rings, energy curve, transition and behavior cards, tools sweep; encrypted, migration 0040; coach reads it). Spec audit agent proposed M10 "Close the loops". M10 by 4 parallel worktree agents, each on its own dev port: parked threads come back and weekly review loops (rose and thorn patterns, "change" verdict experiment, decision log, north stars); idea inbox with 72 h cooling, score, one in one out and the mirror (migration 0041); living Map (accept, swap, remove the 7; park, kill, absorb; glow and fade; migration 0042); cost card in Settings and Wins Wall on bad days. Coach talk mode (Evan asked for a voice): Whisper in, Deepgram Aura 2 out through Workers AI, phone voice fallback, hands-free, no audio stored, budget fail-closed, crisis ends talk mode.
+**Infra.** `scripts/dev-reset.sh` takes INSPECTOR_PORT so dev servers can run in parallel.
+**Tests.** Vitest 773/773. Typecheck clean. `npm run gates` 46/46.
+**Deploy.** Preview 4ce42f93 (M9), then 18bea036 (M10 and talk mode). D1 exported before each migration. Live checks: `/api/coach/speak` returns MP3 audio; ideas, map, cost and review routes 200; month spend $0.002.
+**Needs Evan.** New: M (idea gate settings), N (Map 7 order), O (one experiment at a time), L (idea scoring). Phone setup still yours.
+
+## 2026-12-11 (build/loop, nightly scheduled session, about 01:13 to 02:40 UTC)
+**Did.** Feedback (`app_feedback` on the preview D1 through the Cloudflare connector): 0 notes. Baseline on `build/loop`: Vitest 773/773, `npm run gates` 46/46, `npm run test:clock` pass at +20, +45 and +120 days. No milestone was chosen after M10, so the run opened M11 "Spec gaps, round 2" with two items that need no decision (Needs Evan P):
+1. Weekly review as one HTML page (section 10.6.7): `GET /api/review/report`, current week live or a closed week from its saved numbers; self-contained, no script, strict CSP, escaped; "Open the week as a page" and "Save the page" on the closed screens.
+2. Planned versus actual Day Ring: `GET /api/brain/today` and a "Today against your plan" card on `#brain` (plan outer ring, today's focus sessions inner ring, one plain outcome line; weekend and no-plan lines).
+Self-improvement job: no change (0 daily-flow runs in 7 days). Logged in `docs/IMPROVEMENT_LOG.md`.
+**Method.** Built in a side git worktree while the baseline gates ran, then cherry-picked.
+**Fixed during the run.** The new review-check step first used `context().newPage()` on a page made by `browser.newPage()`, which Playwright refuses; it now opens its own page with the session cookie.
+**Tests.** Vitest 791/791 (+18: reviewReport 9, dayActual 9). Typecheck, check:gen and guard clean. `npm run gates` 46/46 with the new checks (review +5, brain +5).
+**Deploy.** None: no Cloudflare credentials (the connector reads D1 only). No migration. Command under Needs Evan P.
+**Cost.** App API spend: $0 (no model calls in the new code; tests mock nothing new). Build session: one Opus session, about 1.5 hours (most of it two full gate runs).
+**Needs Evan.** New: P (M11 picked by the nightly; deploy it; what next, or pause). Still open: M, N, O, L, G, H (no push subscription), optional C, D, E, 3.
+
+## 2026-12-12 (build/loop, nightly scheduled session, about 06:13 to 06:35 UTC)
+**Did.** No answer to Needs Evan P and no milestone open, so per P the run did only feedback, the self-improvement job and fixes. Feedback (`app_feedback` on the preview D1 through the Cloudflare connector): 0 notes. Cron health: the 2026-12-11 daily jobs ran (stall detection ok; repo, GitHub and Notion skip without tokens). No bug found, so no fix.
+**Self-improvement job.** No change: 0 daily-flow runs, 0 calm sessions, 0 transitions, 0 coach messages, 0 push subscriptions in 7 days. Logged in `docs/IMPROVEMENT_LOG.md`.
+**Tests.** Vitest 791/791. Typecheck and check:gen clean. `npm run test:clock` pass at +20, +45 and +120 days (installed faketime in the session container). Full `npm run gates` not rerun: the code tree is the same commit that passed 46/46 last night.
+**Deploy.** None: no Cloudflare credentials (the connector reads D1 only). M11 still waits (no migration).
+**Cost.** App API spend: $0. Build session: one Opus session, about 20 minutes.
+**Needs Evan.** P (deploy M11; pick a direction or pause the nightly build). Still open: M, N, O, L, G, H (no push subscription), optional C, D, E, 3.

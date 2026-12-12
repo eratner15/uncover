@@ -5,7 +5,7 @@ importScripts("/sw-outbox.js");
 
 // Written by `npm run build:web` (scripts/sw-version.ts): a hash of the SHELL files. Do not edit by hand.
 // When the shell changes, the version changes and "activate" removes the old caches.
-var VERSION = "uncover-0ffa60c34752";
+var VERSION = "uncover-781e4854332f";
 var SHELL_CACHE = VERSION + "-shell";
 var ASSET_CACHE = VERSION + "-assets";
 var SHELL = ["/", "/offline", "/manifest.webmanifest", "/app.css", "/js/app.js", "/js/pwa.js", "/sw-outbox.js", "/icons/icon-192.png", "/apple-touch-icon.png", "/breathe", "/js/breathe.js"];

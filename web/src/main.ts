@@ -22,6 +22,8 @@ import { renderRsd } from "./rsd";
 import { renderLift } from "./lift";
 import { renderTravel } from "./travel";
 import { renderNorthStar } from "./northstar";
+import { renderBrain } from "./brain";
+import { renderIdeas } from "./ideas";
 import { renderSummary } from "./summary";
 import { renderCurve } from "./curve";
 import { renderServing } from "./serving";
@@ -206,6 +208,8 @@ const factsHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbac
 const thoughtHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "thought", context: {} })) };
 const rsdHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "rsd", context: {} })) };
 const liftHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "lift", context: {} })) };
+const brainHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "brain", context: {} })) };
+const ideasHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "ideas", context: {} })) };
 const northHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "northstar", context: {} })) };
 const travelHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "travel", context: {} })) };
 const summaryHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "summary", context: {} })) };
@@ -230,6 +234,8 @@ window.addEventListener("hashchange", () => {
   if (renderLift(liftHost)) return;
   if (renderTravel(travelHost)) return;
   if (renderNorthStar(northHost)) return;
+  if (renderBrain(brainHost)) return;
+  if (renderIdeas(ideasHost)) return;
   if (renderSummary(summaryHost)) return;
   if (renderCurve(curveHost)) return;
   if (renderServing(servingHost)) return;
@@ -268,6 +274,8 @@ async function boot(): Promise<void> {
     if (renderLift(liftHost)) return;
     if (renderTravel(travelHost)) return;
     if (renderNorthStar(northHost)) return;
+    if (renderBrain(brainHost)) return;
+    if (renderIdeas(ideasHost)) return;
     if (renderSummary(summaryHost)) return;
     if (renderCurve(curveHost)) return;
     if (renderServing(servingHost)) return;

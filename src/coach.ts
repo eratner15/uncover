@@ -4,6 +4,7 @@
 // Safety: crisis words stop the turn before any model call (care and 988, nothing stored). The coach
 // system prompt with the safety rules goes first on every call (src/llm.ts). Conversation text is
 // stored only encrypted; without ENCRYPTION_KEY nothing is stored. The coach drafts only.
+import { brainContextLines } from "./brain";
 import type { Env } from "./env";
 import { skillContextLine } from "./skills";
 import { plateauContext } from "./plateau";
@@ -14,6 +15,8 @@ import { decryptField, encryptField, importKey } from "./crypto";
 import { renderContextPack } from "./prompts";
 import { localNow, validTimeZone } from "./push/schedule";
 import { calendarDay, type Fetcher } from "./morning";
+import { parkedDue, parkedLine } from "./shared/review";
+import { PARK_DAYS } from "./shared/decision";
 import { actionFromKey, actionKey, cleanHistory, COACH_JOB, MAX_TURN_CHARS, parseReply, STARTERS, type Turn } from "./shared/coach";
 
 const json = (data: unknown, status = 200): Response =>
@@ -28,11 +31,14 @@ async function tz(env: Env): Promise<string> {
   return row?.value && validTimeZone(row.value) ? row.value : "America/New_York";
 }
 
-type T = { id: number; name: string; domain: string; status: string; focus_slot: number | null; rank_position: number | null; next_step: string | null; stall_reason: string | null; why_it_matters: string | null; definition_of_done: string | null };
+type T = { id: number; name: string; domain: string; status: string; focus_slot: number | null; rank_position: number | null; next_step: string | null; stall_reason: string | null; why_it_matters: string | null; definition_of_done: string | null; decision_due_at?: string | null };
 
 const line = (t: T) => [`- [${t.id}] ${t.name} (${t.domain}, ${t.status}${t.focus_slot ? `, focus ${t.focus_slot}` : ""})`,
   t.next_step && `next: ${t.next_step}`, t.why_it_matters && `why: ${t.why_it_matters}`, t.definition_of_done && `done when: ${t.definition_of_done}`, t.stall_reason && `stall: ${t.stall_reason}`]
   .filter(Boolean).join("; ");
+
+/** Added to the job in talk mode. The safety rules still go first (src/llm.ts buildSystem). */
+export const VOICE_STYLE = "Talk mode: Evan is speaking, and your reply is read out loud. Answer in 1 to 3 short spoken sentences. No lists, no headings, no symbols, no links. Still end with one question or one action.";
 
 /** The context pack: what the coach knows about Evan right now. Returns the text and the thread ids in it. */
 export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher): Promise<{ pack: string; threadIds: Set<number> }> {
@@ -40,7 +46,7 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
   const local = localNow(now, zone);
   const q = <R>(sql: string, ...b: unknown[]) => env.DB.prepare(sql).bind(...b).all<R>().then((r) => r.results).catch(() => [] as R[]);
   const [threads, beliefs, playbook, checkins, evenings, notebook, session, cal] = await Promise.all([
-    q<T>(`SELECT id, name, domain, status, focus_slot, rank_position, next_step, stall_reason, why_it_matters, definition_of_done FROM threads
+    q<T>(`SELECT id, name, domain, status, focus_slot, rank_position, next_step, stall_reason, why_it_matters, definition_of_done, decision_due_at FROM threads
           WHERE domain != 'Self' AND status NOT IN ('done','killed') ORDER BY focus_slot IS NULL, focus_slot, rank_position IS NULL, rank_position, id LIMIT 40`),
     q<{ statement: string; confidence: string; status: string; evidence: string; group_label: string | null }>(`SELECT statement, confidence, status, evidence, group_label FROM beliefs WHERE status != 'rejected' ORDER BY (status IN ('confirmed','corrected')) DESC, value_score DESC LIMIT 30`),
     q<{ category: string; rule: string; graduated: number }>(`SELECT category, rule, graduated FROM playbook WHERE dropped_at IS NULL ORDER BY graduated, evidence_count DESC LIMIT 8`),
@@ -52,6 +58,7 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
   ]);
   const fmt = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
   const skillLine = await skillContextLine(env, now);
+  const brain = await brainContextLines(env);
   const [plateauLine, ritualLine, experiment] = await Promise.all([
     plateauContext(env, now),
     ritualContextLine(env, now),
@@ -73,8 +80,11 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
       cal?.connected ? (cal.events.length ? cal.events.map((e) => `- ${e.allDay ? "all day" : `${fmt(e.start)} to ${fmt(e.end)}`}: ${e.title}`).join("\n") : "No events today.") : "Calendars not connected."]
       .filter(Boolean).join("\n"),
     active_threads: active.slice(0, 15).map(line).join("\n"),
-    stalled_threads: threads.filter((t) => t.status === "stalled").slice(0, 10).map(line).join("\n"),
-    confirmed_beliefs_top: beliefs.filter((b) => b.status === "confirmed" || b.status === "corrected").slice(0, 15).map((b) => `- ${b.group_label === "North star" ? "North star: " : ""}${b.statement}${correction(b.evidence)}`).join("\n"),
+    stalled_threads: [...threads.filter((t) => t.status === "stalled").slice(0, 10).map(line),
+      // M10 item 1: a parked thread whose review date came is due for a call (keep parked, restart or kill).
+      ...threads.filter((t) => parkedDue(t, now)).slice(0, 10).map((t) => `${line(t)}; ${parkedLine(t.decision_due_at!, PARK_DAYS)} (due for a call in the weekly review)`)].join("\n"),
+    confirmed_beliefs_top: beliefs.filter((b) => b.status === "confirmed" || b.status === "corrected").slice(0, 15).map((b) => `- ${b.group_label === "North star" ? "North star: " : ""}${b.statement}${correction(b.evidence)}`)
+      .concat(brain.map((l) => `- ${l}`)).join("\n"),
     open_inferences: beliefs.filter((b) => b.status === "unconfirmed" && b.confidence === "inferred").slice(0, 5).map((b) => `- I think: ${b.statement}`).join("\n"),
     top_playbook_rules: [...playbook.map((p) => `- ${p.category}: ${p.rule}${p.graduated ? " (graduated: automatic now, do not prompt for it)" : ""}`), skillLine].filter(Boolean).join("\n"),
     active_experiment: [experiment ? `- ${experiment.hypothesis}${experiment.metric ? ` (measure: ${experiment.metric})` : ""}, until ${experiment.end_at.slice(0, 10)}` : "", plateauLine, ritualLine].filter(Boolean).join("\n"),
@@ -141,6 +151,8 @@ export async function handleCoach(request: Request, env: Env, url: URL, deps: Co
   const starter = typeof body.starter === "string" && STARTERS.some((s) => s.key === body.starter) ? body.starter : null;
   const convId = Number.isInteger(body.conversation_id) ? (body.conversation_id as number) : null;
   const history = cleanHistory(body.history);
+  // Talk mode: the reply is read out loud, so it must be short and plain.
+  const voice = body.voice === true;
 
   // Crisis protocol: stop coaching, care and 988, store nothing, log only the fact.
   if (suggestsCrisis(text)) {
@@ -153,7 +165,7 @@ export async function handleCoach(request: Request, env: Env, url: URL, deps: Co
   let raw: string;
   try {
     raw = (await callClaude(env, {
-      job: "coach_chat", system: COACH_JOB, cachedContext: pack,
+      job: "coach_chat", system: voice ? `${COACH_JOB}\n\n${VOICE_STYLE}` : COACH_JOB, cachedContext: pack,
       messages: messages.map((m) => ({ role: m.role, content: m.text })), fetchImpl: deps.fetchImpl, now: deps.now,
     })).text;
   } catch (e) {

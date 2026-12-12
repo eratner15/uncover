@@ -65,6 +65,9 @@
   .cn details summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); cursor: pointer; font-size: 15px; }
   .ah-line { margin: 4px 0 0; }
   .ah-line.warn { color: var(--accent); font-weight: 600; }
+  .mc-spent { font: 400 28px/1.2 Fraunces, Georgia, serif; margin: 4px 0 8px; }
+  .mc-bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; margin: 0 0 6px; }
+  .mc-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
   .danger { background: transparent; color: var(--text); border: 1px solid var(--line); }
   .danger-go { background: var(--accent); color: var(--on-accent); border: 0; }
   .danger-go:disabled { opacity: .5; cursor: not-allowed; }
@@ -122,6 +125,12 @@
     <h2 id="ah-h">App health</h2>
     <p class="muted">The jobs that run on their own, in the last 24 hours.</p>
     <div id="ah-list" aria-live="polite"><p class="muted">Checking...</p></div>
+  </section>
+
+  <section aria-labelledby="mc-h" id="mc">
+    <h2 id="mc-h">Model cost</h2>
+    <p class="muted">What the AI model calls cost this month, in US dollars.</p>
+    <div id="mc-body" aria-live="polite"><p class="muted">Checking...</p></div>
   </section>
 
   <section aria-labelledby="yd-h">

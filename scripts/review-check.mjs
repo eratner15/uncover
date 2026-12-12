@@ -127,6 +127,20 @@ check("experiment starts", await page.getByText(/Your experiment starts now/).is
 check("the skill starts and shows on Home", await page.getByText("Skill of the week: Check the facts. It shows on Home.").isVisible());
 const done = await page.evaluate(() => fetch("/api/review").then((r) => r.json()));
 check("week marked done", done.done === true);
+// M11 item 1 (section 10.6.7): the week as one HTML page, opened from the closed screen.
+const reportLink = page.getByRole("link", { name: "Open the week as a page" });
+check("closed screen links the week as a page", await reportLink.isVisible());
+check("save link downloads the page", ((await page.getByRole("link", { name: "Save the page" }).getAttribute("href")) ?? "").includes("download=1"));
+const reportHref = await reportLink.getAttribute("href");
+const rep = await page.evaluate(async (href) => { const r = await fetch(href); return { status: r.status, type: r.headers.get("content-type"), csp: r.headers.get("content-security-policy"), text: await r.text() }; }, reportHref);
+check("report page is HTML with a strict policy", rep.status === 200 && /^text\/html/.test(rep.type ?? "") && /default-src 'none'/.test(rep.csp ?? ""), `${rep.status} ${rep.type}`);
+check("report page says the week is closed, no script, no em dash", rep.text.includes("Week closed.") && !/<script/i.test(rep.text) && !rep.text.includes("—"));
+{ const rp = await b.newPage({ viewport: { width: 390, height: 844 }, timezoneId: "America/New_York" });
+  await rp.context().addCookies(await page.context().cookies());
+  await rp.goto(BASE + reportHref);
+  check("report page has no sideways scroll at 390 px", !(await rp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
+  await rp.screenshot({ path: `${OUT}/review-report.png`, fullPage: true });
+  await rp.close(); }
 await page.getByRole("button", { name: "Back to Home" }).click();
 await page.getByText("Today's one thing").waitFor();
 await page.waitForTimeout(500);

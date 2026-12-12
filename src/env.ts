@@ -4,8 +4,8 @@ export interface Env {
   ASSETS?: Fetcher;
   AUDIO?: R2Bucket;
   CONTEXT?: KVNamespace;
-  /** Workers AI (Whisper speech to text). Optional: voice routes answer 503 without it. */
-  AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
+  /** Workers AI (Whisper speech to text, Aura text to speech). Optional: voice routes answer 503 without it. */
+  AI?: { run(model: string, input: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown> };
 
   /** "local" | "preview" | "production". Only "local" skips Cloudflare Access checks. */
   ENVIRONMENT: string;

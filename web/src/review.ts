@@ -6,13 +6,13 @@
 import { h } from "./dom";
 import { careCard, type Care } from "./care";
 import { suggestsCrisis } from "../../src/shared/crisis";
-import { frictionLine, type FlowFriction } from "../../src/shared/review";
+import { frictionLine, parkedLine, type FlowFriction, type PatternCandidate } from "../../src/shared/review";
 import { CATEGORIES, guessCategory, ruleFromExperiment } from "../../src/shared/playbook";
 import { LAYERS, OPTION_COST, PARK_DAYS, suggestDecision, type StackAnswers } from "../../src/shared/decision";
 
 export interface ReviewHost { show: (el: HTMLElement) => void; feedback: () => HTMLElement }
 
-type Thread = { id: number; name: string; domain: string; status: string; next_step: string | null; stall_reason: string | null; last_activity_at: string | null; why_it_matters?: string | null; second?: boolean };
+type Thread = { id: number; name: string; domain: string; status: string; next_step: string | null; stall_reason: string | null; last_activity_at: string | null; why_it_matters?: string | null; decision_due_at?: string | null; second?: boolean };
 type Read = { observations: string[]; experiment: { text: string; measure: string } | null; notebook: string };
 type Exp = { id: number; hypothesis: string; metric: string | null; start_at: string | null; end_at: string | null; verdict: string | null } | null;
 export type ReviewState = {
@@ -29,7 +29,11 @@ export type ReviewState = {
   skill?: SkillInfo;
   curve?: { total: number; this_week: number; line: string };
   plateau?: PlateauInfo | null;
+  north_stars?: string[];
+  patterns?: PatternCandidate[];
+  changes?: Change[];
 };
+type Change = { flow: string; label: string; text: string; measure: string };
 type PlateauInfo = { state: string; line: string; signals: string[]; proposal: { change: string; rest: string } | null; choice: string | null; rest_until: string | null; ask: boolean };
 type SkillInfo = {
   current: { key: string; label: string; what: string; line: string; ready: string | null } | null;
@@ -64,6 +68,35 @@ function frame(host: ReviewHost, step: number, ...children: Array<HTMLElement | 
 const stat = (big: string, small: string) =>
   h("div", { class: "card", style: "display:flex;flex-direction:column;gap:2px;padding:12px" },
     h("span", { class: "serif", style: "font-size:24px" }, big), h("span", { class: "small muted" }, small));
+
+/**
+ * M10 item 4: one tap writes a suggestion (an experiment or a playbook rule). Nothing is written without the tap.
+ * The text comes from the server; the phone sends only which suggestion.
+ */
+function oneTap(host: ReviewHost, step: number, kicker: string, lines: Array<HTMLElement | null>, label: string, path: string, body: unknown, doneText: string, attr: string): HTMLElement {
+  const status = h("p", { class: "small", role: "status" });
+  const go = h("button", { class: "btn" }, label);
+  const card = h("div", { class: "card", [attr]: "", style: "display:flex;flex-direction:column;gap:8px;padding:14px" }, h("p", { class: "kicker" }, kicker), ...lines, go, status);
+  go.addEventListener("click", async () => {
+    go.setAttribute("disabled", "");
+    try {
+      const r = await api<{ ok?: true; crisis?: Care }>(path, body);
+      if (r.crisis) { host.show(frame(host, step, careCard(r.crisis))); return; }
+      card.replaceChildren(h("p", { class: "kicker" }, kicker), h("p", { class: "small" }, doneText));
+    } catch (e) { status.textContent = (e as Error).message; go.removeAttribute("disabled"); }
+  });
+  return card;
+}
+
+const patternCard = (host: ReviewHost, p: PatternCandidate) => p.kind === "thorn"
+  ? oneTap(host, 0, "Repeated thorn", [h("p", { class: "small" }, p.line), h("p", { class: "small muted" }, `Experiment: ${p.text.replace(/^I think /, "")}`)],
+      "Start this experiment", "/api/review/pattern", { kind: p.kind, word: p.word }, "Started. It runs for 7 days. The coach knows.", "data-pattern-thorn")
+  : oneTap(host, 0, "Repeated rose", [h("p", { class: "small" }, p.line), h("p", { class: "small muted" }, `Playbook rule: ${p.text}`)],
+      "Add to my playbook", "/api/review/pattern", { kind: p.kind, word: p.word }, "Added to your playbook. The coach protects it from now on.", "data-pattern-rose");
+
+const changeCard = (host: ReviewHost, step: number, c: Change) =>
+  oneTap(host, step, `You chose to change ${c.label}`, [h("p", { class: "small" }, c.text.replace(/^I think (.)/, (_m, ch: string) => ch.toUpperCase())), h("p", { class: "small muted" }, `Measure: ${c.measure}`)],
+    "Start this change", "/api/review/change", { flow: c.flow }, "Started. It runs for 7 days. Next review asks keep, change or drop.", "data-change");
 
 /** "switches, on time on average" / "switches, 30 min early on average", never a signed number. */
 function switchLine(count: number, avg: number | null): string {
@@ -125,11 +158,22 @@ function stepWeek(host: ReviewHost, s: ReviewState): void {
         h("p", { class: "small" }, ch.line),
         ...ch.rows.map((r) => h("p", { class: "small muted" }, `${r.label}: mood ${r.lift > 0 ? "up" : r.lift < 0 ? "down" : "same"}${r.lift ? ` ${Math.abs(r.lift)}` : ""}, ${r.rated} rated`)))
     : null;
-  host.show(frame(host, 0, grid, plateauCard, catchCard, calmCard, split, friction,
+  // M10 item 4d: his north stars as context, only when saved.
+  const stars = s.north_stars?.length
+    ? h("div", { class: "card", "data-north-stars": "", style: "display:flex;flex-direction:column;gap:6px;padding:14px" },
+        h("p", { class: "kicker" }, "Your north stars"),
+        h("ul", { style: "margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px" }, ...s.north_stars.map((x) => h("li", { class: "small" }, x))))
+    : null;
+  // M10 item 4a: repeated thorns and roses from the last 4 weeks. One tap each; he can ignore them.
+  const pats = s.patterns ?? [];
+  host.show(frame(host, 0, stars, grid, plateauCard, catchCard, calmCard, split, friction,
     tag && tag.key !== "none" ? h("p", { class: "small" }, `Most common thing that slowed a switch: ${tag.label} (${tag.count}).`) : null,
     wins,
+    pats.length ? h("p", { class: "small muted" }, "Your evening reviews repeat these words. A tap starts one. You can skip them.") : null,
+    ...pats.map((p) => patternCard(host, p)),
     s.curve ? h("button", { class: "btn text small", style: "align-self:flex-start;text-align:left", onclick: () => { location.hash = "#curve/review"; } }, `Compounding Curve: ${s.curve.line}`) : null,
     h("button", { class: "btn text small", style: "align-self:flex-start", onclick: () => { location.hash = "#summary/review"; } }, "One-page summary for a clinician"),
+    h("button", { class: "btn text small", style: "align-self:flex-start", onclick: () => { location.hash = "#review/decisions"; } }, "Decision log"),
     h("button", { class: "btn primary", onclick: () => stepTriage(host, s, 0) }, s.triage.length ? `Next: ${s.triage.length} ${s.triage.length === 1 ? "thread needs" : "threads need"} a decision` : "Next")));
 }
 
@@ -145,7 +189,7 @@ function stepTriage(host: ReviewHost, s: ReviewState, i: number): void {
   const send = async (decision: string) => {
     const step = input.value.trim();
     if (step && suggestsCrisis(step)) { host.show(frame(host, 1, careCard())); return; }
-    if ((decision === "finish" || decision === "shrink") && !step) { msg.textContent = "Write the next step first."; input.focus(); return; }
+    if ((decision === "finish" || decision === "shrink" || decision === "restart") && !step) { msg.textContent = "Write the next step first."; input.focus(); return; }
     save.setAttribute("disabled", "");
     try {
       const r = await api<{ ok?: true; crisis?: Care }>("/api/review/triage", { thread_id: t.id, decision, step: step || undefined });
@@ -154,7 +198,13 @@ function stepTriage(host: ReviewHost, s: ReviewState, i: number): void {
     } catch (e) { msg.textContent = (e as Error).message; save.removeAttribute("disabled"); }
   };
   save.addEventListener("click", () => { if (chosen) void send(chosen); });
-  const choices: Array<[string, string, string]> = [
+  // M10 item 1: a parked thread whose 30 days are up asks keep parked, restart or kill.
+  const parked = t.status === "parked" && !!t.decision_due_at;
+  const choices: Array<[string, string, string]> = parked ? [
+    ["park", "Keep it parked", `Ask again in ${PARK_DAYS} days`],
+    ["restart", "Restart it", "Write the first step back"],
+    ["kill", "Kill it", "Let it go on purpose"],
+  ] : [
     ["finish", "Finish", "Do the last step this week"],
     ["shrink", "Shrink", "Make it smaller and keep going"],
     ["park", "Park", "Stop for now, keep the notes"],
@@ -167,8 +217,8 @@ function stepTriage(host: ReviewHost, s: ReviewState, i: number): void {
       b.setAttribute("aria-pressed", String(on));
       b.style.borderColor = on ? "var(--amber)" : "";
     });
-    stepBox.hidden = !(key === "finish" || key === "shrink");
-    input.placeholder = key === "shrink" ? "The smaller next step is ..." : "The last step is ...";
+    stepBox.hidden = !(key === "finish" || key === "shrink" || key === "restart");
+    input.placeholder = key === "shrink" ? "The smaller next step is ..." : key === "restart" ? "The first step back is ..." : "The last step is ...";
     save.hidden = false;
     msg.textContent = "";
   };
@@ -180,9 +230,10 @@ function stepTriage(host: ReviewHost, s: ReviewState, i: number): void {
   host.show(frame(host, 1,
     h("p", { class: "kicker" }, `Thread ${i + 1} of ${s.triage.length}`),
     t.second ? h("p", { class: "small", style: "color:var(--amber)" }, "Second review in a row with no call. This time it gets one. Not now parks it.") : null,
+    parked ? h("p", { "data-parked-due": "", style: "font-weight:600" }, parkedLine(t.decision_due_at!, PARK_DAYS)) : null,
     h("div", { class: "card", style: "display:flex;flex-direction:column;gap:4px;padding:14px" },
       h("p", { class: "serif", style: "font-size:21px;overflow-wrap:anywhere" }, t.name),
-      h("p", { class: "small muted" }, `${t.domain} · ${days == null ? "no activity logged" : `no activity for ${days} days`}`),
+      h("p", { class: "small muted" }, parked ? `${t.domain} · parked` : `${t.domain} · ${days == null ? "no activity logged" : `no activity for ${days} days`}`),
       t.next_step ? h("p", { class: "small" }, `Last next step: ${t.next_step}`) : null,
       t.stall_reason ? h("p", { class: "small" }, `Why it stalled: ${t.stall_reason}`) : null),
     h("div", { style: "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" }, ...buttons),
@@ -377,7 +428,7 @@ function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
     try {
       const rule = verdict === "keep" ? ruleInput.value.trim() : "";
       if (rule && suggestsCrisis(rule)) { host.show(frame(host, 3, careCard())); return; }
-      const r = await api<{ cut?: string[]; playbook_rule_id?: number | null; plateau?: string | null; skill?: { started: string | null; graduated: string | null } }>("/api/review/done", { accept_experiment: accept, last_experiment_id: last?.id, last_verdict: verdict ?? undefined, friction, playbook_rule: rule ? { rule, category: ruleCat } : undefined, skill: skillChoice ?? undefined, plateau: plateauChoice ?? undefined });
+      const r = await api<{ cut?: string[]; playbook_rule_id?: number | null; plateau?: string | null; skill?: { started: string | null; graduated: string | null }; changes?: Change[] }>("/api/review/done", { accept_experiment: accept, last_experiment_id: last?.id, last_verdict: verdict ?? undefined, friction, playbook_rule: rule ? { rule, category: ruleCat } : undefined, skill: skillChoice ?? undefined, plateau: plateauChoice ?? undefined });
       const label = (k: string | null | undefined) => (k ? sk?.options.find((o) => o.key === k)?.label ?? sk?.current?.label ?? k : null);
       host.show(frame(host, 3,
         h("p", { class: "serif", style: "font-size:22px" }, "Week closed."),
@@ -387,7 +438,9 @@ function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
         r.plateau === "change" ? h("p", { class: "small" }, "Change it is. The coach knows and backs it.") : null,
         r.skill?.graduated ? h("p", { class: "small" }, `${sk?.current?.label ?? "Your skill"} is automatic now. The app stops prompting for it.`) : null,
         r.skill?.started ? h("p", { class: "small" }, `Skill of the week: ${label(r.skill.started)}. It shows on Home.`) : null,
+        ...(r.changes ?? []).map((c) => changeCard(host, 3, c)),
         r.cut?.length ? h("p", { class: "small" }, `Cut: ${flagged.filter((f) => r.cut!.includes(f.flow)).map((f) => f.label).join(", ")}. Less app is progress.${r.cut.includes("evening_review") ? " The evening ping is off. Settings can turn it back on." : ""}`) : null,
+        reportLinks(s.week),
         h("button", { class: "btn primary", onclick: leave }, "Back to Home")));
     } catch (e) { msg.textContent = (e as Error).message; finish.removeAttribute("disabled"); }
   });
@@ -407,7 +460,47 @@ function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
     finish, msg));
 }
 
+/** M11 item 1 (section 10.6.7): the week as one HTML page. He opens, prints or saves it; the app sends it nowhere. */
+function reportLinks(week?: string): HTMLElement {
+  const q = week ? `?week=${encodeURIComponent(week)}` : "";
+  const link = (href: string, text: string, extra: Record<string, string>) =>
+    h("a", { class: "btn", href, style: "display:flex;align-items:center;justify-content:center;text-decoration:none", ...extra }, text);
+  return h("div", { "data-review-report": "", style: "display:flex;flex-direction:column;gap:8px" },
+    link(`/api/review/report${q}`, "Open the week as a page", { target: "_blank", rel: "noopener" }),
+    link(`/api/review/report${q}${q ? "&" : "?"}download=1`, "Save the page", { download: "" }));
+}
+
+/** M10 item 4c: the decision log. Read only, newest first. */
+type LoggedDecision = { id: number; week: string | null; stakes: string; signal: string; value: string; suggested: string | null; decision: string; commitment: string | null; created_at: string; thread: string | null };
+const optLabel = (key: "stakes" | "signal" | "values", v: string) => LAYERS.find((l) => l.key === key)?.opts.find(([o]) => o === v)?.[1] ?? v;
+
+function renderDecisionLog(host: ReviewHost): void {
+  const back = h("button", { class: "btn", onclick: () => { location.hash = "#review"; } }, "Back to the review");
+  const page = (...children: Array<HTMLElement | null>) => h("div", { class: "app-col" },
+    h("div", { class: "top" }, h("div", { class: "between kicker" }, h("span", {}, "Weekly review"),
+      h("span", { class: "row", style: "gap:14px;flex:none" }, host.feedback(), h("button", { class: "btn text small", onclick: leave }, "Close")))),
+    h("div", { class: "screen fade", style: "gap:16px" }, h("h1", { class: "serif", style: "font-size:28px;line-height:1.15" }, "Decision log"), ...children));
+  host.show(page(h("p", { class: "muted", role: "status" }, "Getting your decisions...")));
+  api<{ decisions: LoggedDecision[] }>("/api/review/decisions")
+    .then(({ decisions }) => {
+      if (location.hash !== "#review/decisions") return;
+      if (!decisions.length) { host.show(page(h("p", {}, "No decisions yet. Hard calls you make with the Decision Stack show here."), back)); return; }
+      host.show(page(
+        h("p", { class: "small muted" }, "Your hard calls, newest first. Read only."),
+        h("ol", { "data-decision-log": "", style: "list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px" },
+          ...decisions.map((d) => h("li", { class: "card", style: "display:flex;flex-direction:column;gap:4px;padding:14px" },
+            h("p", { class: "small muted" }, `${new Date(d.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}${d.week ? ` · ${d.week}` : ""}`),
+            h("p", { style: "font-weight:600;overflow-wrap:anywhere" }, `${DECISION_LABEL[d.decision] ?? d.decision}: ${d.thread ?? "A thread you deleted"}`),
+            h("p", { class: "small" }, `Stakes: ${optLabel("stakes", d.stakes)} Signal: ${optLabel("signal", d.signal)} Reason: ${optLabel("values", d.value)}.`),
+            d.suggested && d.suggested !== d.decision ? h("p", { class: "small muted" }, `The stack said ${DECISION_LABEL[d.suggested] ?? d.suggested}. You chose ${DECISION_LABEL[d.decision] ?? d.decision}.`) : null,
+            d.commitment ? h("p", { class: "small", style: "overflow-wrap:anywhere" }, d.decision === "kill" ? `Lesson: ${d.commitment}` : `Next step: ${d.commitment}`) : null))),
+        back));
+    })
+    .catch((e) => host.show(page(h("p", { class: "error", role: "alert" }, (e as Error).message), back)));
+}
+
 export function renderReview(host: ReviewHost): boolean {
+  if (location.hash === "#review/decisions") { renderDecisionLog(host); return true; }
   if (!/^#review\/?$/.test(location.hash)) return false;
   host.show(frame(host, 0, h("p", { class: "muted", role: "status" }, "Getting your week...")));
   loadReview()
@@ -415,8 +508,10 @@ export function renderReview(host: ReviewHost): boolean {
       if (!/^#review\/?$/.test(location.hash)) return;
       if (s.done) {
         host.show(frame(host, 3, h("p", {}, "You already closed this week. The next review opens on Friday."),
+          ...(s.changes ?? []).map((c) => changeCard(host, 3, c)),
           s.read ? h("div", { style: "display:flex;flex-direction:column;gap:8px" }, ...s.read.observations.map((o) => h("p", { class: "small" }, o))) : null,
           h("button", { class: "btn", onclick: () => stepWeek(host, s) }, "See the numbers again"),
+          reportLinks(s.week),
           h("button", { class: "btn primary", onclick: leave }, "Back to Home")));
         return;
       }

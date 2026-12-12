@@ -44,6 +44,7 @@ step facts 60 node scripts/facts-check.mjs
 step thought 60 node scripts/thought-check.mjs
 step rsd 60 node scripts/rsd-check.mjs
 step lift 60 node scripts/lift-check.mjs
+step m10-small 0 node scripts/m10-small-check.mjs
 step summary 0 node scripts/summary-check.mjs
 step curve 0 node scripts/curve-check.mjs
 step plateau 0 node scripts/plateau-check.mjs
@@ -58,6 +59,10 @@ step calm 0 node scripts/calm-check.mjs
 step calm-triggers 0 node scripts/calm-triggers-check.mjs
 step travel 60 node scripts/travel-check.mjs
 step northstar 0 node scripts/northstar-check.mjs
+step brain 0 node scripts/brain-check.mjs
+step talk 0 node scripts/talk-check.mjs
+step ideas 0 node scripts/ideas-check.mjs
+step review-loops 0 node scripts/review-loops-check.mjs
 fresh; step flow-edges 0 node scripts/flow-check.mjs
 fresh; step iphone 0 node scripts/iphone-check.mjs
 fresh; step evening 60 node scripts/evening-screens.mjs
