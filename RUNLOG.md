@@ -381,3 +381,29 @@ Self-improvement job: no change (0 daily-flow runs in 7 days). Logged in `docs/I
 **Deploy.** None: no Cloudflare credentials (the connector reads D1 only). M11 still waits (no migration).
 **Cost.** App API spend: $0. Build session: one Opus session, about 20 minutes.
 **Needs Evan.** P (deploy M11; pick a direction or pause the nightly build). Still open: M, N, O, L, G, H (no push subscription), optional C, D, E, 3.
+
+## 2026-12-12 (build/loop, Astra phase 0)
+
+Read the handoff and project rules. Claimed phases 0 to 4. Used a separate checkout for the starting gates and screenshot review. The original run passed the 791 unit tests and missed the Evening time limit by 3 seconds. The Cloudflare feedback read failed. Replayed the December 12 signal snapshot using the planner. It recommended no automatic changes. The preview command reported missing credentials. Used local test accounts throughout. No live entries, migration or deploy.
+
+## 2026-12-12 (build/loop, Astra phase 1)
+
+Reviewed the five flows and the two return paths. The phone review is linked in STATUS.md with two synthetic examples. Start moved about 290 CSS pixels up in the Saturday fixture. Zero recorded activity cannot tell us whether Home was opened. Kept IA changes as proposals. See Needs Evan Q to T.
+
+## 2026-12-12 (build/loop, Astra phase 2)
+
+Moved Home, Morning, Focus, Transition, Evening, Coach and Talk to classes in app.css. Added SYSTEM.md and design lint with limits on older exceptions. Checked layout in both themes. The fixed-clock class comparison matched 14 of 16 cases. Morning grew one pixel for a three-line task. Checked long input. Updated light text and 988 link targets. No changes to crisis checks, encryption or delivery rules.
+
+## 2026-12-12 (build/loop, Astra phase 3)
+
+Added shot, visual, visual:approve and shared route and state audits. Restored the 11 missing Settings, install and breathing captures. Added 86 new baselines. Reviewed all 381 images with local data. Pinned Playwright and added pngjs. Used local SQLite fixture setup in place of repeated Wrangler CLI launches. Map and Focus now support direct links. Fixed the glow around the enlarged Map targets and a stale Home response that could replace Repair. A test now forces the late response. The return test waits for the Home button to render before timing the tap guard. Real phone checks remain open.
+
+## 2026-12-12 (build/loop, Astra phase 4 and session end)
+
+Prepared E19 at the user's request. Home starts with the two-minute action. Adjustments stay one tap away. The empty state reuses the frozen path. No new event tracking. The test verifies the existing confirmed focus row. Wait for 14 full local days after deployment before a verdict.
+
+A clean install and the full local gates passed 47 of 47. Typecheck, generated files, design lint, visual fixtures, 791 unit tests, 82 onboarding checks and 78 direct route checks passed. Home took 28 seconds and Evening took 34 seconds including screenshots. The state audits ran on 495 views including direct routes and transient states. The gate flagged 8 pixel comparisons for review. Four involved breathing frames, two involved narrow-screen rendering and two showed an earlier Map build captured before the dot fix. The full Map gate checked the corrected build.
+
+The preview preflight skipped deployment. Cloudflare and Access configuration was absent. The live walkthrough, current feedback read, real iPhone Talk, push and E19 timing remain pending. No real model calls or live writes. Never merge to main from this session.
+
+Retested First Uncover and Home on the corrected build. Both Map captures show the glow on the dot. Accepted the reviewed captures. The strict comparison on this set returned 0 differences across 381 files. Dates, running timers and fonts can still produce diffs in a fresh run.

@@ -2,16 +2,13 @@
 
 **Astra design review, 2026-12-12.** [Read the phone review](https://github.com/eratner15/uncover/blob/build/loop/docs/design/REVIEW.md) • [System](docs/design/SYSTEM.md) • [Quick shots](docs/design/SHOT.md) • [Visual review](docs/design/VISUAL.md) • [iPhone](docs/design/DEVICE_CHECKS.md)
 
-Phases 0 to 4 claimed on build/loop. Local checks in progress. E19 is pending release. Read [the experiment](docs/experiments.md#e19-start-with-two-minutes) before another Home change.
+**Session end, Astra, December 12.**
 
-Last updated: 2026-12-12 (nightly: no answer to Needs Evan P, so the run did only feedback, the self-improvement job and checks; no new code; live app is still version 18bea036)
-
-**Session end (nightly 2026-12-12).**
-1. What works now: everything through M10 and coach talk mode is live at uncover.ratlinks.com (18bea036). M11 (weekly review as one HTML page, "Today against your plan") is in `build/loop` only and waits for a deploy.
-2. Incomplete: nothing claimed. No milestone is open. Next runs do only the self-improvement job and fixes until Evan answers P.
-3. Open decisions: Needs Evan P, M, N, O, L, G, H and the optional connections C, D, E, 3.
-4. First step next session: read this file, run `npm run feedback`, then `npm run gates` and `npm run deploy:preview:full` if credentials are present.
-5. Checks this run: Vitest 791/791, typecheck and check:gen clean, `npm run test:clock` pass at +20, +45 and +120 days. Feedback: 0 notes. Usage: 0 daily-flow runs in 7 days.
+1. On build/loop, Home puts the two-minute step first. The daily screens use shared classes. Direct Map and Focus links work. The review, system, quick screenshot tool, lint, visual regression and state audits are ready.
+2. Checks passed locally. All 47 gates passed with 791 unit tests and 82 onboarding checks. The reviewed baseline has 381 screenshots. The visual gate reports pixel changes and fails on missing or added captures. Use the strict command for a zero-difference check.
+3. The preview has not changed in this session. M11 and [E19](docs/experiments.md#e19-start-with-two-minutes) await deployment. The last recorded live version is 18bea036. No account data was added or modified. The phone walkthrough and hardware tests remain open.
+4. Next, use an authorized preview environment on build/loop. Run `npm run feedback`, `npm run improve`, then `npm run deploy:preview:full` after the checks. Verify the new shell on the installed iPhone. Record the first full local day for E19. Review after 14 days. Hold other adoption changes until then.
+5. See Needs Evan Q to T, H and 6. Prior questions stay open. No new milestone selected.
 
 **Design review handoff (2026-12-12):** `docs/HANDOFF_ASTRA.md` hands the design review and the design workflow to Astra 6.3.
 
