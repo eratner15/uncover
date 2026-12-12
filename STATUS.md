@@ -1,13 +1,13 @@
 # STATUS
 
-Last updated: 2026-12-11 (nightly: M11 items 1 and 2 built and pushed to `build/loop`, not deployed; live app is still version 18bea036)
+Last updated: 2026-12-12 (nightly: no answer to Needs Evan P, so the run did only feedback, the self-improvement job and checks; no new code; live app is still version 18bea036)
 
-**Session end (nightly 2026-12-11).**
-1. What works now: everything through M10 and coach talk mode is live at uncover.ratlinks.com (18bea036). New in `build/loop` only: the weekly review as one HTML page (M11 item 1) and "Today against your plan" on `#brain` (M11 item 2).
-2. Incomplete: nothing claimed. M11 needs only the deploy (no migration).
-3. Open decisions: Needs Evan P (new), M, N, O, L, G, H and the optional connections C, D, E, 3.
-4. First step next session: read this file, run `npm run gates`, then `npm run deploy:preview:full`.
-5. Test first, after the deploy: close next week's review, then tap "Open the week as a page". On `#brain`, paint your typical weekday and run one focus session; the "Today against your plan" card shows both rings.
+**Session end (nightly 2026-12-12).**
+1. What works now: everything through M10 and coach talk mode is live at uncover.ratlinks.com (18bea036). M11 (weekly review as one HTML page, "Today against your plan") is in `build/loop` only and waits for a deploy.
+2. Incomplete: nothing claimed. No milestone is open. Next runs do only the self-improvement job and fixes until Evan answers P.
+3. Open decisions: Needs Evan P, M, N, O, L, G, H and the optional connections C, D, E, 3.
+4. First step next session: read this file, run `npm run feedback`, then `npm run gates` and `npm run deploy:preview:full` if credentials are present.
+5. Checks this run: Vitest 791/791, typecheck and check:gen clean, `npm run test:clock` pass at +20, +45 and +120 days. Feedback: 0 notes. Usage: 0 daily-flow runs in 7 days.
 
 **Read BUILD_LOOP.md next. It sets the milestones (M1 to M5) and the loop rules.**
 

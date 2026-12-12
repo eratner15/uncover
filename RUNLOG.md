@@ -373,3 +373,11 @@ Self-improvement job: no change (0 daily-flow runs in 7 days). Logged in `docs/I
 **Deploy.** None: no Cloudflare credentials (the connector reads D1 only). No migration. Command under Needs Evan P.
 **Cost.** App API spend: $0 (no model calls in the new code; tests mock nothing new). Build session: one Opus session, about 1.5 hours (most of it two full gate runs).
 **Needs Evan.** New: P (M11 picked by the nightly; deploy it; what next, or pause). Still open: M, N, O, L, G, H (no push subscription), optional C, D, E, 3.
+
+## 2026-12-12 (build/loop, nightly scheduled session, about 06:13 to 06:35 UTC)
+**Did.** No answer to Needs Evan P and no milestone open, so per P the run did only feedback, the self-improvement job and fixes. Feedback (`app_feedback` on the preview D1 through the Cloudflare connector): 0 notes. Cron health: the 2026-12-11 daily jobs ran (stall detection ok; repo, GitHub and Notion skip without tokens). No bug found, so no fix.
+**Self-improvement job.** No change: 0 daily-flow runs, 0 calm sessions, 0 transitions, 0 coach messages, 0 push subscriptions in 7 days. Logged in `docs/IMPROVEMENT_LOG.md`.
+**Tests.** Vitest 791/791. Typecheck and check:gen clean. `npm run test:clock` pass at +20, +45 and +120 days (installed faketime in the session container). Full `npm run gates` not rerun: the code tree is the same commit that passed 46/46 last night.
+**Deploy.** None: no Cloudflare credentials (the connector reads D1 only). M11 still waits (no migration).
+**Cost.** App API spend: $0. Build session: one Opus session, about 20 minutes.
+**Needs Evan.** P (deploy M11; pick a direction or pause the nightly build). Still open: M, N, O, L, G, H (no push subscription), optional C, D, E, 3.

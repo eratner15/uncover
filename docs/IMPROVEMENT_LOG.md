@@ -160,3 +160,19 @@ migration 0042 (everything through M10 is deployed).
 - `npm run test:clock` (+20, +45, +120 days): 773/773 each time. No time bombs.
 
 **Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only (guard: `npm run guard`).
+
+## Self-improvement run 2026-12-12 (nightly)
+
+**Signals.** Preview D1 `uncover-preview`, read through the Cloudflare connector, 2026-12-06 to 2026-12-12.
+Daily-flow runs: 0 (0 friction rows in 14 days, 0 calm sessions, 0 transitions, 0 coach messages, 0 evening reviews;
+1 idea in the inbox, 0 wins). Open feedback: 0. Active push subscriptions: 0. Evening ping setting: on. The preview D1
+is at migration 0042. Daily cron jobs on 2026-12-11 ran (stall detection ok; repo, GitHub and Notion jobs skip for
+lack of tokens, as expected).
+
+**Changes.** None (`npm run improve -- --signals`: no daily-flow runs in 7 days).
+
+**Notes.**
+- Sixth run with no real use. The evening ping still cannot reach Evan: no phone is subscribed (Needs Evan H).
+- `npm run test:clock` (+20, +45, +120 days): 791/791 each time. No time bombs.
+
+**Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only (guard: `npm run guard`).
