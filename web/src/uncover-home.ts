@@ -1,7 +1,6 @@
 // The Uncover space (Evan, 2026-12-06: "two separate products: the AI coach, and Uncover, a path for ideation and
 // building"). One app, two doors: Home is the daily coach; #uncover is the build path for threads and ideas.
 import { h } from "./dom";
-import { openMap } from "./map";
 
 export interface UncoverHost { show: (el: HTMLElement) => void; feedback: () => HTMLElement; firstUncoverOpen: () => boolean; resume: () => void }
 
@@ -29,7 +28,7 @@ export function renderUncover(host: UncoverHost): boolean {
   const serving = door("Still serving you?", "Keep, change or drop each ritual", go("#serving/uncover"));
   const north = door("What success looks like", "Your north stars for the next 12 months", go("#northstar/uncover"));
   const brain = door("Your days and your brain", "Day ring, energy, hard transitions, patterns", go("#brain/uncover"));
-  const map = door("Your map", "All your threads, and what I see", () => void openMap({ show: host.show, back: () => void renderUncover(host) }));
+  const map = door("Your map", "All your threads, and what I see", go("#map/uncover"));
   host.show(h("div", { class: "app-col" },
     h("div", { class: "top" },
       h("div", { class: "between kicker" },

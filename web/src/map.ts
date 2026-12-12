@@ -48,9 +48,9 @@ const LABEL: Record<StarState, string> = { active: "Alive", stalled: "Stuck", pa
 const CSS = `
 .uc-map{gap:18px;padding-top:max(22px,env(safe-area-inset-top))}
 .uc-map .sky{margin-top:4px}
-.uc-map .star{border:0;padding:0;cursor:pointer}
-.uc-map .star::after{content:"";position:absolute;inset:-10px;border-radius:50%}
-.uc-map .star[aria-pressed="true"]{outline:2px solid var(--amber);outline-offset:3px}
+.uc-map .star{width:44px;height:44px;border:0;padding:0;cursor:pointer;background:transparent;box-shadow:none}
+.uc-map .star::after{content:"";position:absolute;inset:calc(22px - var(--radius));border-radius:50%;background:var(--star-color);box-shadow:0 0 12px var(--sc,transparent)}
+.uc-map .star[aria-pressed="true"]::after{outline:2px solid var(--amber);outline-offset:3px}
 .uc-map .star.closed{animation:none}
 .uc-map .tally{font-size:13px;color:var(--muted);line-height:1.5}
 .uc-map .sec{display:flex;flex-direction:column;gap:10px}
@@ -76,7 +76,8 @@ const CSS = `
 .uc-map .stars-list li::before{content:"";position:absolute;left:2px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber)}
 .uc-map .brain li{font-size:14px;color:var(--ink-2)}
 .uc-map .brain li::before{background:var(--muted);box-shadow:none}
-.uc-map .star.lit{box-shadow:0 0 18px 3px var(--sc,transparent);animation:uc-lit 1.6s ease-out 1 both,twinkle 4s ease-in-out 1.6s infinite}
+.uc-map .star.lit::after{box-shadow:0 0 18px 3px var(--sc,transparent)}
+.uc-map .star.lit{animation:uc-lit 1.6s ease-out 1 both,twinkle 4s ease-in-out 1.6s infinite}
 .uc-map .star.closed.fading{animation:uc-fade 1.4s ease-in 1 both}
 @keyframes uc-lit{0%{transform:scale(1);filter:brightness(1)}35%{transform:scale(1.45);filter:brightness(1.6)}100%{transform:scale(1);filter:brightness(1.15)}}
 @keyframes uc-fade{0%{opacity:1;transform:scale(1.6)}100%{opacity:.25;transform:scale(1)}}
@@ -109,12 +110,24 @@ async function deepen(): Promise<{ ok?: boolean; reason?: string; map?: MapData;
 
 let host: MapHost;
 
-export async function openMap(h0: MapHost): Promise<void> {
+export function renderMap(show: MapHost["show"]): boolean {
+  const route = location.hash;
+  if (route !== "#map" && route !== "#map/uncover") return false;
+  void openMap({
+    show: (el) => { if (location.hash === route) show(el); },
+    back: () => { location.hash = route === "#map/uncover" ? "#uncover" : ""; },
+  });
+  return true;
+}
+
+async function openMap(h0: MapHost): Promise<void> {
   host = h0;
   injectStyles();
   try {
-    render(await getMap());
+    const data = await getMap();
+    if (host === h0) render(data);
   } catch (e) {
+    if (host !== h0) return;
     host.show(h("div", { class: "screen uc-map" }, top(),
       h("p", { class: "error", role: "alert" }, (e as Error).message),
       h("button", { class: "btn", onclick: () => void openMap(host) }, "Try again")));
@@ -134,7 +147,7 @@ function sky(d: MapData, detail: HTMLElement): HTMLElement {
     btn.setAttribute("aria-pressed", "true");
     const seven = d.active_seven.find((x) => x.id === s.id);
     detail.replaceChildren(h("div", { class: "note detail fade", role: "status" },
-      h("span", { class: "kicker", style: `color:${COLOR[s.state]}` }, `${s.domain} · ${LABEL[s.state]}${s.rank ? ` · Rank ${s.rank}` : ""}`),
+      h("span", { class: "kicker" }, `${s.domain} · ${LABEL[s.state]}${s.rank ? ` · Rank ${s.rank}` : ""}`),
       h("span", { class: "serif", style: "font-size:20px;color:var(--ink)" }, s.name),
       seven?.next_step ? h("span", {}, `Next step: ${seven.next_step}`) : null,
       seven?.blocker ? h("span", { class: "small muted" }, `In the way: ${seven.blocker}`) : null));
@@ -146,9 +159,19 @@ function sky(d: MapData, detail: HTMLElement): HTMLElement {
       "data-id": String(s.id),
       "aria-label": `${s.name}, ${LABEL[s.state]}${s.lit ? ", active today" : ""}`,
       "aria-pressed": "false",
-      style: `left:${s.x - s.size / 2}px;top:${s.y - s.size / 2}px;width:${s.size}px;height:${s.size}px;background:${COLOR[s.state]};--sc:${glow};opacity:${s.state === "closed" ? 0.25 : 1};animation-delay:${(i % 7) * 0.5}s`,
+      style: `left:${s.x - 22}px;top:${s.y - 22}px;--radius:${s.size / 2}px;--star-color:${COLOR[s.state]};--sc:${glow};opacity:${s.state === "closed" ? 0.25 : 1};animation-delay:${(i % 7) * 0.5}s`,
     });
-    btn.addEventListener("click", () => pick(s, btn));
+    btn.addEventListener("click", (e) => {
+      // A dense cluster can have overlapping tap areas. Choose the closest center for a
+      // pointer, but preserve the focused button for keyboard and assistive activation.
+      if (!e.detail) return pick(s, btn);
+      const box = el.getBoundingClientRect();
+      const distance = (t: Star) => Math.hypot(t.x + box.left + el.clientLeft - e.clientX, t.y + box.top + el.clientTop - e.clientY);
+      const nearest = d.stars.reduce((a, b) => distance(a) <= distance(b) ? a : b);
+      const target = el.querySelector<HTMLElement>(`[data-id="${nearest.id}"]`)!;
+      target.focus({ preventScroll: true });
+      pick(nearest, target);
+    });
     el.append(btn);
   });
   // Labels for the active 7: right of the star, else left, else none, so names never overlap.
@@ -208,7 +231,11 @@ function confirmSheet(opts: { title: string; body: string; confirm: string; dang
   if (document.querySelector(".sheet")) return;
   const back = document.activeElement as HTMLElement | null;
   let picked: number | null = null;
-  const close = () => { backdrop.remove(); back?.focus?.(); };
+  const dismiss = () => {
+    window.removeEventListener("hashchange", dismiss);
+    backdrop.remove();
+  };
+  const close = () => { dismiss(); back?.focus?.(); };
   const msg = h("p", { class: "error", role: "alert" });
   const go = h("button", { class: opts.danger ? "btn" : "btn primary", disabled: !!opts.pick }, opts.confirm);
   const picker = opts.pick ? h("div", { class: "map-pick", role: "radiogroup", "aria-label": opts.pick.label },
@@ -229,7 +256,7 @@ function confirmSheet(opts: { title: string; body: string; confirm: string; dang
     msg.textContent = "";
     try {
       await opts.run(picked);
-      backdrop.remove();
+      dismiss();
     } catch (e) {
       msg.textContent = (e as Error).message;
       go.removeAttribute("disabled");
@@ -242,6 +269,7 @@ function confirmSheet(opts: { title: string; body: string; confirm: string; dang
     h("button", { class: "btn text", style: "align-self:center", onclick: close }, "Cancel"));
   const backdrop = h("div", { class: "sheet-backdrop", onclick: (e: Event) => { if (e.target === backdrop) close(); } }, sheet);
   backdrop.addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === "Escape") close(); });
+  window.addEventListener("hashchange", dismiss);
   document.body.append(backdrop);
   ((picker?.querySelector("[role=radio]") as HTMLElement | null) ?? go).focus();
 }

@@ -25,15 +25,6 @@ export const QUESTION: Record<Field, string> = {
   tomorrow_first_step: "Tomorrow's first step.",
 };
 
-export const COLOR: Record<Field, string> = {
-  rose: "var(--stuck)",
-  thorn: "var(--dead)",
-  bud: "var(--alive)",
-  biggest_win: "var(--amber)",
-  grateful_for: "var(--unsure)",
-  tomorrow_first_step: "var(--muted)",
-};
-
 export const DOMAINS = ["LCS", "Cafecito", "Joy+Revenue", "Personal", "Self"] as const;
 
 export const COPY = {

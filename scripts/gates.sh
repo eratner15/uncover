@@ -1,30 +1,41 @@
 #!/usr/bin/env bash
 # M1 quality gates (BUILD_LOOP.md item 10). One command, local only:
 #   npm run gates            screenshots go to a temp folder
-#   OUT=docs/screens npm run gates   refresh the committed screenshots
+#   OUT=docs/screens npm run gates   capture separately for visual review
 # Order: static checks, then each browser walk-through on its own fresh local database.
 # Every browser run is 390 x 844 (the iPhone check uses an emulated iPhone 13), dark and light.
 # The evening and Home runs must finish in 60 s or less (timed, screenshots included).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export BASE="${BASE:-http://localhost:8788}"
-export OUT="${OUT:-$(mktemp -d)/screens}"
+# Protect the baseline and avoid stale files hiding missing screenshots.
+if [[ -z ${OUT:-} || $(realpath -m "$OUT") == "$(realpath docs/screens)" ]]; then
+  OUT="$(mktemp -d)/screens"
+fi
+export OUT="${OUT%/}"
+if [[ -n $(find "$OUT" -maxdepth 1 -name '*.png' -print -quit 2>/dev/null) ]]; then
+  echo "Choose an empty OUT folder for this run."; exit 1
+fi
+echo "Captures: $OUT"
+LOG_PREFIX="${GATE_LOG_PREFIX:-/tmp/gate}"
 mkdir -p "$OUT"
 fails=()
 step() { # name, max seconds (0 = no limit), command...
   local name="$1" max="$2"; shift 2
   local t0=$SECONDS
-  if "$@" >"/tmp/gate-$name.log" 2>&1; then
+  if "$@" >"$LOG_PREFIX-$name.log" 2>&1; then
     local dt=$((SECONDS - t0))
     if [ "$max" -gt 0 ] && [ "$dt" -gt "$max" ]; then fails+=("$name (${dt}s > ${max}s)"); echo "FAIL $name ${dt}s (limit ${max}s)";
     else echo "ok   $name ${dt}s"; fi
   else
-    fails+=("$name"); echo "FAIL $name (log: /tmp/gate-$name.log)"; tail -5 "/tmp/gate-$name.log"
+    fails+=("$name"); echo "FAIL $name (log: $LOG_PREFIX-$name.log)"; tail -5 "$LOG_PREFIX-$name.log"
   fi
 }
-fresh() { bash scripts/dev-reset.sh >/dev/null 2>&1; }
+fresh() { bash scripts/dev-reset.sh >"$LOG_PREFIX-reset.log" 2>&1 || { echo "Local reset failed"; exit 1; }; }
 
 step typecheck 0 npm run typecheck
+step design 0 npm run design:lint
+step visual-tests 0 node scripts/visual-test.mjs
 step tests 0 npm test
 step generated 0 npm run check:gen
 fresh; step first-uncover 0 node scripts/screens.mjs
@@ -67,10 +78,10 @@ fresh; step flow-edges 0 node scripts/flow-check.mjs
 fresh; step iphone 0 node scripts/iphone-check.mjs
 fresh; step evening 60 node scripts/evening-screens.mjs
 fresh; step map 0 node scripts/map-screens.mjs
-step taps 0 node scripts/tap-audit.mjs
-step contrast 0 node scripts/contrast-audit.mjs
-step a11y 0 node scripts/a11y-audit.mjs
+step route-audits 0 node scripts/route-audit.mjs
 
+step visual 0 node scripts/visual.mjs "$OUT" --report
+echo "Visual review: $OUT-diff/index.html"
 echo "screens: $OUT"
 # Marker for scripts/deploy-production.ts: the commit the gates passed on. Only written for a clean tree,
 # so the marker always names exactly the code that was checked. Git-ignored.

@@ -1,3 +1,4 @@
+import { auditedShot, auditBoth } from "./state-audit.mjs";
 // Playwright pass over Your Map v1 at 390 x 844 in dark and light. Saves docs/screens/map-*.png.
 // Living map (M10 item 3): accept, swap and remove in the active 7; park, kill and absorb other threads, each with one
 // confirm; north stars and "Your days and your brain"; glow and fade classes, and no animation with reduced motion.
@@ -57,7 +58,7 @@ async function shot(name, full = false) {
   await page.waitForTimeout(400);
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.screenshot({ path: `${OUT}/map-${name}-${theme}.png`, fullPage: full });
+    await auditedShot(page, { path: `${OUT}/map-${name}-${theme}.png`, fullPage: full });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 }
@@ -82,8 +83,13 @@ check("no em dashes", !/—/.test(text));
 await shot("v1");
 await shot("v1-full", true);
 
+check("only the visible dot glows, not the full tap area", await page.locator(".uc-map .star.lit").evaluateAll(stars =>
+  stars.length > 0 && stars.every(star => getComputedStyle(star).boxShadow === "none" && getComputedStyle(star, "::after").boxShadow !== "none")));
 // Tap a star.
-await page.locator(".uc-map .star.stalled").first().click();
+const star = page.locator(".uc-map .star.stalled").first();
+const center = await star.boundingBox();
+await page.mouse.click(center.x + center.width / 2, center.y + center.height / 2);
+check("a tap selects the closest star", await star.getAttribute("aria-pressed") === "true");
 await page.locator(".uc-map .detail").waitFor();
 check("tapping a star shows its detail", await page.locator(".uc-map .detail").isVisible());
 await shot("star");
@@ -132,8 +138,7 @@ async function axe(scope) {
   }, scope);
 }
 async function smallTaps(scope) {
-  // Stars are drawn small on purpose; each has a 20 px larger hit area (::after), so they are left out here.
-  return page.evaluate((sel) => [...document.querySelectorAll(`${sel} button:not(.star)`)].filter((b) => {
+  return page.evaluate((sel) => [...document.querySelectorAll(`${sel} button`)].filter((b) => {
     const r = b.getBoundingClientRect();
     return r.width > 0 && (r.height < 44 || r.width < 44);
   }).map((b) => b.textContent.trim()), scope);
@@ -193,10 +198,16 @@ check(`swap puts ${pickName} in and ${outT.name} out`, after.active_seven[6].nam
 // Remove one: the list shrinks to 6 and offers Add.
 const rmT = after.active_seven[5];
 await page.getByRole("button", { name: `Remove ${rmT.name}`, exact: true }).click();
+await auditBoth(page, "map-remove-sheet");
 await confirmBtn("Remove").click();
 await sheet.waitFor({ state: "detached" });
 await page.getByText("Your active 6").waitFor();
 check("remove leaves 6 and offers Add a thread", (await page.locator(".uc-map .seven").count()) === 6 && (await btn("Add a thread").isVisible()));
+
+await btn("Add a thread").click();
+await sheet.waitFor();
+await auditBoth(page, "map-add-sheet");
+await sheet.getByRole("button", { name: "Cancel" }).click();
 
 // Cancel changes nothing.
 await page.getByRole("button", { name: `Kill ${rmT.name}`, exact: true }).click();
@@ -217,6 +228,7 @@ check("a thread with activity today glows", (await page.locator(".uc-map .star.l
 after = await (await fetch(`${BASE}/api/map`)).json();
 const parkT = after.others.find((o) => o.state !== "parked");
 await page.getByRole("button", { name: `Park ${parkT.name}`, exact: true }).click();
+await auditBoth(page, "map-park-sheet");
 await confirmBtn("Park").click();
 await sheet.waitFor({ state: "detached" });
 after = await (await fetch(`${BASE}/api/map`)).json();
@@ -254,6 +266,18 @@ await page.locator(".uc-map .sky").waitFor();
 await btn("Back").click();
 await page.getByText("Today's one thing").waitFor();
 check("Back returns to Home", true);
+
+await page.goto(BASE + "/#map");
+await page.locator(".uc-map .sky").waitFor();
+await page.reload();
+await page.locator(".uc-map .sky").waitFor();
+check("direct link survives reload", new URL(page.url()).hash === "#map");
+await page.goto(BASE + "/#uncover");
+await page.getByRole("button", { name: /^Your map/ }).click();
+await page.locator(".uc-map .sky").waitFor();
+await btn("Back").click();
+await page.getByRole("heading", { name: "Build path" }).waitFor();
+check("Back returns to Uncover", new URL(page.url()).hash === "#uncover");
 
 check(`no console errors (${errors.length})`, errors.length === 0);
 console.log(checks.join("\n"));

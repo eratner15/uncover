@@ -8,7 +8,7 @@ import * as api from "./api";
 import { CATCH_DAYS, isAngerThorn } from "../../../src/shared/snap";
 import { suggestsCrisis } from "../../../src/shared/crisis";
 import {
-  COLOR, COPY, DOMAINS, LABEL, MAX_RECORD_MS, QUESTION,
+  COPY, DOMAINS, LABEL, MAX_RECORD_MS, QUESTION,
   applyFix, cardRows, clock, doneLine, elapsedSeconds, hasContent, ideaLine, pickMime, shortDate, withSuggestedWin,
   type Field, type Fields,
 } from "./model";
@@ -42,10 +42,10 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
   function show(name: string, ...children: Array<HTMLElement | null>): void {
     screen = name;
     recorder && name !== "recording" && (recorder.cancel(), (recorder = null));
-    const bar = h("div", { class: "between", style: "align-items:center;min-height:44px" },
-      h("a", { class: "btn text", href: "/", style: "display:inline-flex;align-items:center;text-decoration:none" }, COPY.home),
+    const bar = h("div", { class: "between review-bar" },
+      h("a", { class: "btn text button-link", href: "/" }, COPY.home),
       feedbackButton(where));
-    root.replaceChildren(h("div", { class: "screen ev", style: "padding-top:max(16px,env(safe-area-inset-top))" }, bar, ...children));
+    root.replaceChildren(h("div", { class: "screen ev review-screen" }, bar, ...children));
     window.scrollTo(0, 0);
     readyAt = performance.now() + SETTLE_MS;
     const heading = root.querySelector("h1,h2") as HTMLElement | null;
@@ -128,19 +128,19 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
     rec.start();
     screen = "recording";
     const stop = h("button", { class: "ev-mic rec", "aria-label": COPY.stop, onclick: () => recorder?.stop() }, stopIcon());
-    root.replaceChildren(h("div", { class: "screen ev", style: "padding-top:max(16px,env(safe-area-inset-top))" },
-      h("div", { class: "between", style: "align-items:center;min-height:44px" },
+    root.replaceChildren(h("div", { class: "screen ev review-screen" },
+      h("div", { class: "between review-bar" },
         h("button", { class: "btn text", onclick: () => { recorder?.cancel(); recorder = null; prompt(); } }, "Cancel"), h("span")),
       h("div", { class: "ev-center fade" },
         h("p", { class: "kicker amber" }, COPY.listening),
-        h("h2", { class: "ev-title", style: "font-size:26px" }, "Rose, thorn, bud, biggest win."),
+        h("h2", { class: "ev-title title-medium" }, "Rose, thorn, bud, biggest win."),
         stop, time)));
     stop.focus({ preventScroll: true });
   }
 
   function working(): void {
     show("working", h("div", { class: "ev-center fade" },
-      h("div", { class: "breath-ring", style: "width:120px;height:120px", "aria-hidden": "true" }, h("div", { class: "breath-orb", style: "width:110px;height:110px" })),
+      h("div", { class: "breath-ring orb-large", "aria-hidden": "true" }, h("div", { class: "breath-orb orb-medium" })),
       h("p", { class: "muted", role: "status" }, COPY.reading)));
   }
 
@@ -196,12 +196,12 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
     const c = card!;
     const rows = cardRows(c.fields).map((f, i, all) => {
       const value = c.fields[f];
-      const label = h("span", { class: "ev-label", style: `color:${COLOR[f]}` }, LABEL[f]);
+      const label = h("span", { class: `ev-label ev-${f}` }, LABEL[f]);
       const text = h("span", { class: value ? "ev-value" : "ev-value muted" }, value ?? COPY.notHeard,
         f === "biggest_win" && c.suggested ? h("span", { class: "ev-sugg" }, COPY.suggested) : null);
       const attrs = { class: `ev-row${i === all.length - 1 ? " last" : ""}${picking ? " pick" : ""}` };
       return picking
-        ? h("button", { ...attrs, "aria-label": `Fix ${LABEL[f]}`, onclick: () => fixField(f) }, label, text)
+        ? h("button", { ...attrs, onclick: () => fixField(f) }, label, text)
         : h("div", attrs, label, text);
     });
     const ideas = ideaLine(c.ideas);
@@ -223,16 +223,13 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
     // M4 item 2: daily catch log. One optional tap. Counts catches, never a score.
     const catchRow = picking ? null : h("div", { class: "ev-top", role: "radiogroup", "aria-label": "Anger today" },
       h("p", { class: "kicker" }, "Anger today"),
-      h("div", { style: "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" },
-        ...CATCH_DAYS.map((d) => h("button", { class: "btn small", role: "radio", "aria-checked": String(catchDay === d.key), "data-catch": d.key,
-          style: `min-height:48px;${catchDay === d.key ? "border-color:var(--amber);color:var(--amber)" : ""}`,
+      h("div", { class: "grid-pair" },
+        ...CATCH_DAYS.map((d) => h("button", { class: "btn small choice catch-choice", role: "radio", "aria-checked": String(catchDay === d.key), "data-catch": d.key,
           onclick: (e: Event) => {
             catchDay = catchDay === d.key ? null : d.key;
             for (const b of (e.currentTarget as HTMLElement).parentElement!.children) {
               const on = (b as HTMLElement).dataset.catch === catchDay;
               b.setAttribute("aria-checked", String(on));
-              (b as HTMLElement).style.borderColor = on ? "var(--amber)" : "";
-              (b as HTMLElement).style.color = on ? "var(--amber)" : "";
             }
           } }, d.label))));
     // M6 item 5: threads touched today, one optional line each ("where it stands").
@@ -241,14 +238,14 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
       h("p", { class: "kicker" }, "Threads you touched today"),
       ...touched.map((t) => {
         const box = h("input", { type: "text", "aria-label": `Where ${t.name} stands`, placeholder: "Where it stands, one line (optional)", maxlength: "200", "data-thread-line": String(t.id),
-          style: "width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit" }) as HTMLInputElement;
+          class: "thread-entry" }) as HTMLInputElement;
         box.value = threadLines.get(t.id) ?? "";
         box.addEventListener("input", () => threadLines.set(t.id, box.value));
-        return h("label", { style: "display:flex;flex-direction:column;gap:4px" }, h("span", { style: "font-weight:600" }, t.name), box);
+        return h("label", { class: "stack-label" }, h("span", { class: "semibold" }, t.name), box);
       }));
     const actions = picking
-      ? h("button", { class: "btn text", style: "align-self:center", onclick: () => renderCard() }, "Back")
-      : h("div", { class: "ev-actions", style: "display:grid;gap:10px" + (c.fixed ? "" : ";grid-template-columns:repeat(2,minmax(0,1fr))") },
+      ? h("button", { class: "btn text self-center", onclick: () => renderCard() }, "Back")
+      : h("div", { class: c.fixed ? "ev-actions" : "ev-actions grid2" },
           c.fixed ? null : h("button", { class: "btn", onclick: () => renderCard(true) }, COPY.fixOne),
           h("button", { class: "btn primary", onclick: () => guard(confirm) }, COPY.looksRight));
     show(picking ? "fix-pick" : "card",
@@ -269,7 +266,7 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
     const box = h("textarea", { "aria-label": QUESTION[f], rows: "3" }) as HTMLTextAreaElement;
     box.value = c.fields[f] ?? "";
     show("fix",
-      h("p", { class: "kicker", style: `color:${COLOR[f]}` }, LABEL[f]),
+      h("p", { class: `kicker ev-${f}` }, LABEL[f]),
       h("h2", {}, QUESTION[f]),
       box,
       h("button", { class: "btn primary", onclick: () => {
@@ -278,7 +275,7 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
         c.fixed = f;
         renderCard();
       } }, COPY.fixSave),
-      h("button", { class: "btn text", style: "align-self:center", onclick: () => renderCard(true) }, "Back"));
+      h("button", { class: "btn text self-center", onclick: () => renderCard(true) }, "Back"));
     queueMicrotask(() => {
       box.focus({ preventScroll: true });
       box.setSelectionRange(box.value.length, box.value.length);
@@ -321,11 +318,11 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
 
   function crisis(): void {
     card = null;
-    show("crisis", h("div", { class: "ev-center fade", style: "gap:18px" },
+    show("crisis", h("div", { class: "ev-center fade gap-roomy" },
       h("h1", { class: "ev-title" }, COPY.crisisTitle),
-      h("p", { style: "font-size:17px;line-height:1.5" }, COPY.crisisBody),
+      h("p", { class: "lead-body" }, COPY.crisisBody),
       h("p", { class: "ev-care" }, COPY.crisisCall),
-      h("div", { class: "grid2", style: "width:100%" },
+      h("div", { class: "grid2 full-width" },
         h("a", { class: "btn primary ev-a", href: "tel:988" }, COPY.call988),
         h("a", { class: "btn ev-a", href: "sms:988" }, COPY.text988)),
       h("p", { class: "muted" }, COPY.crisisPerson),
@@ -335,16 +332,16 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
   function done(line: string, skipped = false, anger = false): void {
     show("done", h("div", { class: "ev-center fade" },
       h("h1", { class: "ev-title" }, "Done.", h("br"), "Go live your ", h("em", { class: "gold" }, "night.")),
-      h("p", { class: "muted", style: "font-size:15px;line-height:1.5;max-width:30ch" }, line),
+      h("p", { class: "muted review-line" }, line),
       // M6 item 5: a thorn about a snap gets one calm next step, never a lecture.
-      anger ? h("p", { style: "font-size:15px;line-height:1.5;max-width:32ch" }, "Your thorn sounds like a snap. When you have 2 minutes, look at what led to it.") : null,
+      anger ? h("p", { class: "review-tip" }, "Your thorn sounds like a snap. When you have 2 minutes, look at what led to it.") : null,
       anger ? h("div", { class: "ev-stack" },
         h("a", { class: "btn ev-a", href: "/#chain/evening", "data-anger": "chain" }, "Look at the chain (2 min)"),
         h("a", { class: "btn text ev-a", href: "/#repair/evening" }, "Draft a repair line")) : null,
       h("div", { class: "ev-stack" },
         h("button", { class: "btn", onclick: () => void windDown() }, COPY.windDown),
         skipped
-          ? h("div", {}, h("p", { class: "muted", style: "font-size:14px;margin:8px 0 0" }, COPY.winsProof),
+          ? h("div", {}, h("p", { class: "muted wins-proof" }, COPY.winsProof),
             h("a", { class: "btn text ev-a", href: "/wins", "data-bad-day": "wins" }, COPY.seeWins))
           : h("a", { class: "btn text ev-a", href: "/wins" }, COPY.winsWall),
         h("a", { class: "btn text ev-a", href: "/" }, COPY.close))));
@@ -368,7 +365,7 @@ export function mountEvening(root: HTMLElement, opts: { mic: boolean }): void {
 
   // ---- Boot ----------------------------------------------------------------------
   show("loading", h("div", { class: "ev-center" },
-    h("div", { class: "breath-ring", style: "width:120px;height:120px", "aria-hidden": "true" }, h("div", { class: "breath-orb", style: "width:110px;height:110px" }))));
+    h("div", { class: "breath-ring orb-large", "aria-hidden": "true" }, h("div", { class: "breath-orb orb-medium" }))));
   api.getEvening().then((s) => {
     state = s;
     if (s.review) return already(s.review);
@@ -414,9 +411,9 @@ export function mountWins(root: HTMLElement): void {
             h("span", { class: "kicker" }, shortDate(w.date), w.domain ? ` · ${w.domain}` : ""),
             h("p", { class: "serif" }, w.text))))
       : h("p", { class: "muted" }, COPY.winsEmpty);
-    root.replaceChildren(h("div", { class: "screen ev", style: "padding-top:max(16px,env(safe-area-inset-top))" },
-      h("div", { class: "between", style: "align-items:center;min-height:44px" },
-        h("a", { class: "btn text", href: "/", style: "display:inline-flex;align-items:center;text-decoration:none" }, COPY.home),
+    root.replaceChildren(h("div", { class: "screen ev review-screen" },
+      h("div", { class: "between review-bar" },
+        h("a", { class: "btn text button-link", href: "/" }, COPY.home),
         feedbackButton(where)),
       h("h1", {}, COPY.winsTitle),
       chips, grid));

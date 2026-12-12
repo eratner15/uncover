@@ -28,8 +28,8 @@ async function threadPost(body: Record<string, unknown>): Promise<{ ok?: boolean
 }
 
 function confirmChange(label: string, body: Record<string, unknown>, done: string, primary = false): HTMLElement {
-  const box = h("div", { style: "display:flex;flex-direction:column;gap:6px" });
-  const note = h("p", { class: "small", role: "status", style: "color:var(--amber)" });
+  const box = h("div", { class: "stack-tight" });
+  const note = h("p", { class: "small accent", role: "status" });
   const btn = h("button", { class: primary ? "btn primary" : "btn", "data-thread-change": String(body.kind) }, label);
   btn.addEventListener("click", async () => {
     btn.setAttribute("disabled", "");
@@ -44,24 +44,24 @@ function confirmChange(label: string, body: Record<string, unknown>, done: strin
 }
 
 function newThread(name: string): HTMLElement {
-  const box = h("div", { class: "card", style: "display:flex;flex-direction:column;gap:8px;padding:12px" });
+  const box = h("div", { class: "card suggestion-panel" });
   const ask = h("button", { class: "btn", "data-thread-change": "new" }, `Add a thread: ${name}`);
   ask.addEventListener("click", async () => {
     const open = await fetch("/api/coach/thread", { credentials: "same-origin" }).then((r) => r.json() as Promise<{ open: number }>).catch(() => ({ open: 0 }));
-    const note = h("p", { class: "small", role: "status", style: "color:var(--amber)" });
-    const pick = (domain: string) => h("button", { class: "btn small", style: "min-height:44px", onclick: async () => {
+    const note = h("p", { class: "small accent", role: "status" });
+    const pick = (domain: string) => h("button", { class: "btn small compact", onclick: async () => {
       const r = await threadPost({ kind: "new", name, domain });
       if (r?.crisis) { box.replaceChildren(careCard(r.crisis as Care)); return; }
       if (!r?.ok) { note.textContent = "Not saved. Try again."; return; }
-      box.replaceChildren(h("p", { class: "small", role: "status", style: "color:var(--amber)" }, `Added to ${domain}. You now have ${r.open} open threads.`));
+      box.replaceChildren(h("p", { class: "small accent", role: "status" }, `Added to ${domain}. You now have ${r.open} open threads.`));
     } }, domain);
     const inbox = h("button", { class: "btn text small", onclick: async () => {
       const r = await fetch("/api/home/capture", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: name }) }).catch(() => null);
-      box.replaceChildren(h("p", { class: "small", role: "status", style: "color:var(--amber)" }, r?.ok ? "In the idea inbox. It cools for 72 hours." : "Not saved. Try again."));
+      box.replaceChildren(h("p", { class: "small accent", role: "status" }, r?.ok ? "In the idea inbox. It cools for 72 hours." : "Not saved. Try again."));
     } }, "Put it in the idea inbox instead");
     box.replaceChildren(
       h("p", {}, `You have ${open.open} open threads. Finishing beats starting. Add it anyway? Pick its area.`),
-      h("div", { style: "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" }, ...THREAD_DOMAINS.map(pick)),
+      h("div", { class: "grid-pair" }, ...THREAD_DOMAINS.map(pick)),
       inbox, note);
   });
   box.append(ask);
@@ -90,11 +90,9 @@ function actionButton(a: Action, names: Map<number, string>): HTMLElement {
 
 function bubble(m: Msg, names: Map<number, string>): HTMLElement {
   const mine = m.role === "user";
-  return h("div", { class: `coach-msg ${mine ? "me" : "coach"}`, style: `align-self:${mine ? "flex-end" : "flex-start"};max-width:88%;display:flex;flex-direction:column;gap:8px` },
+  return h("div", { class: `coach-msg ${mine ? "me" : "coach"}` },
     h("div", {
-      style: `padding:12px 14px;border-radius:18px;font-size:15.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;${mine
-        ? "background:color-mix(in oklab,var(--amber) 16%,var(--card-2));border:1px solid color-mix(in oklab,var(--amber) 35%,transparent)"
-        : "background:var(--card-2);border:1px solid var(--line-2)"}`,
+      class: "coach-bubble",
     }, m.text),
     m.action ? actionButton(m.action, names) : null);
 }
@@ -112,11 +110,11 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
   const msgs: Msg[] = [...(s.conversation?.messages ?? [])];
   // Talk mode: the composer holds the talk panel instead of the text box.
   let talk: { el: HTMLElement; stop: () => void } | null = null;
-  const list = h("div", { class: "coach-list", role: "log", "aria-live": "polite", style: "display:flex;flex-direction:column;gap:12px" });
+  const list = h("div", { class: "coach-list stack", role: "log", "aria-live": "polite" });
   const composer = h("div", {});
   const status = h("p", { class: "small muted", role: "status" });
-  const starters = h("div", { style: "display:flex;flex-wrap:wrap;gap:8px" },
-    s.starters.map((st) => h("button", { class: "btn small", style: "min-height:44px", onclick: () => {
+  const starters = h("div", { class: "wrap-actions" },
+    s.starters.map((st) => h("button", { class: "btn small compact", onclick: () => {
       // Anger needs the body first, not a chat: the snap quick start opens the Snap kit (under 60 seconds).
       if (st.key === "snap") { location.hash = "#snap/coach"; return; }
       // A sting needs a fact and story split before a chat: it opens the RSD reframe.
@@ -157,7 +155,7 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
     talk?.stop();
     talk = null;
     talkBtn.hidden = !canRecord();
-    composer.replaceChildren(care ? careCard(care) : careCard(), h("button", { class: "btn text", style: "align-self:center", onclick: () => newComposer() }, "Back"));
+    composer.replaceChildren(care ? careCard(care) : careCard(), h("button", { class: "btn text self-center", onclick: () => newComposer() }, "Back"));
   };
   async function send(text: string): Promise<boolean> {
     const a = await turn(text);
@@ -208,15 +206,15 @@ function chat(host: CoachHost, s: CoachState, names: Map<number, string>): void 
     h("div", { class: "top" },
       h("div", { class: "between kicker" },
         h("span", {}, "Coach"),
-        h("span", { class: "row", style: "gap:14px;flex:none" },
+        h("span", { class: "row header-actions" },
           host.feedback(),
           talkBtn,
           newBtn,
           h("button", { class: "btn text small", onclick: () => { talk?.stop(); leave(); } }, "Close")))),
-    h("div", { class: "screen fade", style: "gap:16px" },
+    h("div", { class: "screen fade" },
       h("div", {},
         h("h1", {}, "What do you ", h("em", { class: "gold" }, "need?")),
-        h("p", { class: "muted small", style: "margin-top:6px" }, "I know your threads, focus and day. One step at a time. I never send anything for you.")),
+        h("p", { class: "muted small above-tight" }, "I know your threads, focus and day. One step at a time. I never send anything for you.")),
       s.ready ? null : h("p", { class: "note" }, "The coach needs the Claude API key on the server."),
       starters, list, status, composer)));
   draw();

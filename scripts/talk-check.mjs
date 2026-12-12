@@ -1,3 +1,4 @@
+import { auditedShot, auditBoth } from "./state-audit.mjs";
 // Coach talk mode (Evan 2026-12-11: "add a voice too that I can talk to"). 390 x 844, dark and light.
 // Chromium's fake mic plays a steady tone, so turns end with a tap. Local dev has no Workers AI, so the
 // transcript, the coach reply and the coach voice are mocked; the speak route itself is tested in test/speak.test.ts.
@@ -19,7 +20,7 @@ const shot = async (name) => {
   await page.waitForTimeout(300);
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.screenshot({ path: `${OUT}/talk-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/talk-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -84,6 +85,7 @@ await big.click();
 await page.waitForTimeout(500);
 await big.click();
 await page.getByText("I am glad you told me.").waitFor();
+await auditBoth(page, "talk-care");
 check("crisis words show the care card", true);
 check("crisis: nothing sent to the coach", calls.message === before);
 check("crisis: talk mode ends", (await page.locator(".talk-btn").count()) === 0);
@@ -98,4 +100,4 @@ check("Type instead gives the text box", (await page.getByRole("textbox").count(
 check("no page errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `talk-check: ${failed} failed` : "talk-check: all passed");
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;

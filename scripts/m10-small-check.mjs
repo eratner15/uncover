@@ -1,3 +1,4 @@
+import { auditedShot, auditBoth } from "./state-audit.mjs";
 // M10 item 5: the Model cost card in Settings, and the Wins Wall offered on bad days (low-mood path and "Rough day, skip").
 // Needs a finished First Uncover (run after scripts/screens.mjs, as in npm run gates). Changes no data: the evening
 // state and the skip are mocked, so the real review for tonight stays as it is.
@@ -19,7 +20,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/m10-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/m10-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -42,6 +43,13 @@ check("no em dash in the card", noDash(await mc()));
 check("no sideways scroll on Settings", !(await overflow()));
 await page.locator("#mc").scrollIntoViewIfNeeded();
 await shot("cost");
+
+// Inspect the confirmation only. Never submit a delete request.
+await page.locator("#yd-delete").click();
+await page.locator("#yd-confirm").waitFor();
+check("delete starts disabled", await page.locator("#yd-go").isDisabled());
+await auditBoth(page, "settings-delete-confirm");
+await page.locator("#yd-cancel").click();
 
 // Over the stop (mocked): a one-line note shows.
 await page.route("**/api/cost", (r) => r.fulfill({ json: { month_to_date_usd: 42.5, cap_usd: 50, stop_at_usd: 40, remaining_usd: 7.5, stopped: true, month: "2026-12" } }));
@@ -97,4 +105,4 @@ check("skip link opens the Wins Wall", new URL(page.url()).pathname === "/wins")
 check("no page errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `${failed} failed` : "all passed");
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;

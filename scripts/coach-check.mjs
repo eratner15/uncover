@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Coach in a box walk-through. Run on a local DB after First Uncover (gates run it after the morning check).
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/coach-check.mjs
 // Local dev has no Claude key, so the model reply is mocked in the browser. The API path has unit tests.
@@ -16,7 +17,7 @@ const check = (name, ok, detail = "") => { console.log(`${ok ? "PASS" : "FAIL"} 
 const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.screenshot({ path: `${OUT}/coach-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/coach-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };

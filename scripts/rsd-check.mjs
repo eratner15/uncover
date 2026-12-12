@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // RSD reframe walk-through (M4 item 7). Timed: under 60 s. Local dev has no model key, so the draft is the plain path
 // (his words in "What was said or done"; he writes the story and picks a reading).
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/rsd-check.mjs
@@ -20,7 +21,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/rsd-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/rsd-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };

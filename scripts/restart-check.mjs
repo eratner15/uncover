@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Restart kits walk-through (M2 item 4). Run on a local DB after First Uncover (the gates do).
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/restart-check.mjs
 import { createRequire } from "node:module";
@@ -18,7 +19,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/restart-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/restart-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -102,4 +103,4 @@ console.log(`kicker: ${kicker}`);
 check("no page errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `restart-check: ${failed} failed` : "restart-check: all passed");
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;

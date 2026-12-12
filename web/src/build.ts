@@ -133,7 +133,7 @@ function mergeScreen(host: BuildHost, s: MergeState): void {
 
 function pathCard(p: PathView, i: number): HTMLElement {
   const msg = h("p", { class: "small", role: "status", "aria-live": "polite" });
-  const pre = h("pre", { hidden: true, "aria-label": `Master prompt for ${p.name}`, style: "margin:0;padding:12px;border-radius:12px;background:var(--card-2);white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:360px;overflow:auto" }, p.prompt);
+  const pre = h("pre", { hidden: true, tabindex: "0", "aria-label": `Master prompt for ${p.name}`, style: "margin:0;padding:12px;border-radius:12px;background:var(--card-2);white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:360px;overflow:auto" }, p.prompt);
   const show = h("button", { class: "btn text small" }, "Show the prompt");
   show.addEventListener("click", () => { pre.hidden = !pre.hidden; show.textContent = pre.hidden ? "Show the prompt" : "Hide the prompt"; });
   const copy = h("button", { class: i === 0 ? "btn primary" : "btn" }, "Copy master prompt");

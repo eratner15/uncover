@@ -1,15 +1,15 @@
+import { auditedShot, auditBoth } from "./state-audit.mjs";
 // Idea inbox walk-through (M10 item 2). Needs a finished First Uncover (run after scripts/screens.mjs).
 // Seeds test ideas in the local D1 (one fresh, three past the 72-hour cooling), then: list, cooling, score,
 // one in, one out, a new thread, add to a thread, the shiny-object mirror, park and kill. 390 x 844, dark and light.
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/ideas-check.mjs
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { sql } from "./local-fixture.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = process.env.BASE ?? "http://localhost:8788";
 const OUT = process.env.OUT ?? "/tmp/ideas-check";
 mkdirSync(OUT, { recursive: true });
-const sql = (q) => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "uncover", "--local", "--json", "--command", q], { stdio: "pipe" }).toString())[0]?.results ?? [];
 
 const P = "Ideas check:";
 const ago = (h) => new Date(Date.now() - h * 3600000).toISOString();
@@ -29,7 +29,7 @@ const shot = async (name) => {
   await page.waitForTimeout(300);
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.screenshot({ path: `${OUT}/ideas-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/ideas-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -41,6 +41,7 @@ const toList = async () => { await btn("Back to ideas").click(); await heading("
 const rate = async (vals) => {
   const qs = ["How well does it fit your north stars?", "How big is it?", "How much energy does it give you?", "How much does it overlap an open thread?"];
   for (let i = 0; i < 4; i++) await page.getByRole("radiogroup", { name: qs[i] }).getByRole("radio").nth(vals[i] - 1).click();
+  await auditBoth(page, "ideas-score-filled");
   await btn("Save the score").click();
 };
 
@@ -74,6 +75,7 @@ check("no sideways scroll (score)", !(await overflow()));
 await shot("score");
 await rate([5, 2, 4, 1]);
 await page.getByText("Score 18 of 20. It passes. It can become a thread.").waitFor();
+await auditBoth(page, "ideas-score-passed");
 check("score saves and passes", true);
 await btn("Make it a thread").click();
 await heading("Make it a thread.").waitFor();
@@ -86,6 +88,7 @@ if (oneOut) {
 }
 await btn("Make the thread").click();
 await page.getByText("I am glad you told me.").waitFor();
+await auditBoth(page, "ideas-care");
 check("crisis words in the name show the care card", true);
 const open = (await (await page.request.get(BASE + "/api/ideas")).json()).open_threads;
 check("one in, one out shows only at the cap", oneOut === open >= 7, `open ${open}, shown ${oneOut}`);
@@ -122,8 +125,10 @@ await rate([4, 1, 4, 5]);
 await page.getByText(/It overlaps an open thread\. Add it to that thread\./).waitFor();
 await btn("Add it to a thread").click();
 await heading("Which thread does it belong to?").waitFor();
+await auditBoth(page, "ideas-choose-thread");
 await page.locator("button.btn.opt").first().click();
 await heading("Added.").waitFor();
+await auditBoth(page, "ideas-added");
 check("high overlap adds it to a thread", true);
 await toList();
 
@@ -136,6 +141,7 @@ check("no sideways scroll (mirror)", !(await overflow()));
 await shot("mirror");
 await btn("It is new. Park it").click();
 await heading("Parked.").waitFor();
+await auditBoth(page, "ideas-parked");
 check("park from the mirror is one tap", true);
 await toList();
 check("parked ideas show under Parked", await page.getByText(/^Parked \(\d+\)$/).isVisible());
@@ -144,6 +150,7 @@ check("parked ideas show under Parked", await page.getByText(/^Parked \(\d+\)$/)
 await card("a golf swing app").click();
 await btn("Kill it").click();
 await heading("Killed.").waitFor();
+await auditBoth(page, "ideas-killed");
 const k = sql(`SELECT outcome FROM idea_inbox WHERE idea = '${P} a golf swing app'`)[0];
 check("kill is one tap", k?.outcome === "killed", JSON.stringify(k));
 await btn("Close").click();
@@ -153,4 +160,4 @@ check("Close goes back to Uncover", (await page.evaluate(() => location.hash)) =
 check("no page errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `ideas-check: ${failed} failed` : "ideas-check: all passed");
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;

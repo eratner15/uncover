@@ -1,9 +1,10 @@
+import { auditedShot } from "./state-audit.mjs";
 // Playwright walk-through of the evening review at 390 x 844, dark and light. Local dev server only.
 // Usage: bash scripts/dev-reset.sh && BASE=http://localhost:8788 node scripts/evening-screens.mjs
 // Voice path: the mic is Chromium's fake device and /api/evening/voice is mocked (local dev has no Workers AI).
 // Text path, skip and crisis use the real local API (keyword parse, since local dev has no Anthropic key).
 import { createRequire } from "node:module";
-import { execFileSync } from "node:child_process";
+import { sql } from "./local-fixture.mjs";
 import { mkdirSync } from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
@@ -12,7 +13,6 @@ const OUT = process.env.OUT ?? "docs/screens";
 const SCALE = Number(process.env.SCALE ?? 2);
 mkdirSync(OUT, { recursive: true });
 
-const sql = (q) => execFileSync("npx", ["wrangler", "d1", "execute", "uncover", "--local", "--command", q], { stdio: "pipe" });
 
 // Tonight's review date in New York, with the 4 a.m. rollover (src/evening/routes.ts eveningDate).
 const fmt = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(d);
@@ -35,7 +35,7 @@ async function shot(name) {
   await page.waitForTimeout(450);
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.screenshot({ path: `${OUT}/evening-${name}-${theme}.png` });
+    await auditedShot(page, { path: `${OUT}/evening-${name}-${theme}.png` });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 }
@@ -78,7 +78,8 @@ await page.getByRole("heading", { name: "Here is your day." }).waitFor();
 await shot("card");
 await tap("Fix one field");
 await shot("fix-pick");
-await tap("Fix Thorn");
+await page.waitForTimeout(320);
+await page.getByRole("button", { name: /^Thorn\b/i }).click();
 await page.getByRole("textbox").fill("Left late for the 3:00 again. Third time this week.");
 await shot("fix");
 await tap("Save");
@@ -138,7 +139,7 @@ timings.text_ms = Date.now() - t0;
   check("catch tap posts the picked day", req.postDataJSON()?.day === "caught", req.postData() ?? "");
   check("catch reply is ok", res?.status() === 200 && (await res.json()).ok === true, String(res?.status())); }
 
-{ const r = JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "uncover", "--local", "--json", "--command", "SELECT COUNT(*) AS n FROM thread_events WHERE source = 'evening' AND summary = 'Evening update: Slide one is done.'"], { stdio: "pipe" }).toString())[0].results[0];
+{ const r = sql("SELECT COUNT(*) AS n FROM thread_events WHERE source = 'evening' AND summary = 'Evening update: Slide one is done.'")[0];
   check("thread line saved as one evening event", r.n === 1, JSON.stringify(r)); }
 
 // ---- M6 item 5: a thorn about a snap offers the chain analysis and a repair line ----
@@ -171,8 +172,7 @@ await tap("Read it");
 await page.getByRole("heading", { name: "I am glad you said it." }).waitFor();
 await shot("crisis");
 
-const rows = JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "uncover", "--local", "--json", "--command",
-  "SELECT (SELECT COUNT(*) FROM evening_reviews) AS reviews, (SELECT COUNT(*) FROM wins) AS wins, (SELECT COUNT(*) FROM idea_inbox) AS ideas, (SELECT COUNT(*) FROM friction_metrics WHERE flow='evening_review') AS friction, (SELECT done FROM checkins LIMIT 1) AS done, (SELECT COUNT(*) FROM run_log WHERE job='crisis_protocol') AS crisis"], { stdio: "pipe" }).toString())[0].results[0];
+const rows = sql("SELECT (SELECT COUNT(*) FROM evening_reviews) AS reviews, (SELECT COUNT(*) FROM wins) AS wins, (SELECT COUNT(*) FROM idea_inbox) AS ideas, (SELECT COUNT(*) FROM friction_metrics WHERE flow='evening_review') AS friction, (SELECT done FROM checkins LIMIT 1) AS done, (SELECT COUNT(*) FROM run_log WHERE job='crisis_protocol') AS crisis")[0];
 
 await browser.close();
 console.log(JSON.stringify({ timings, db: rows, errors }, null, 2));

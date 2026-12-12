@@ -1,16 +1,16 @@
+import { auditedShot } from "./state-audit.mjs";
 // Weekly review loops (M10 items 1 and 4). Run on a local DB after First Uncover (the gates do).
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/review-loops-check.mjs
 // Seeds (local database only): repeated thorns and roses, a parked thread whose 30 days are up, a past
 // decision, a north star and an evening review skipped often enough to need keep, change or cut.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { sql } from "./local-fixture.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = process.env.BASE ?? "http://localhost:8788";
 const OUT = process.env.OUT ?? "/tmp/review-loops-check";
 mkdirSync(OUT, { recursive: true });
 
-const sql = (command) => execFileSync("npx", ["wrangler", "d1", "execute", "uncover", "--local", "--command", command], { stdio: "ignore" });
 const day = (n) => `date('now','-${n} days')`;
 sql([
   // A new week to review (an earlier gate step may have closed this one).
@@ -37,7 +37,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/review-loops-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/review-loops-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -129,4 +129,4 @@ check("the change offer is gone once started", (after.changes ?? []).length === 
 check("no page errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `review-loops-check: ${failed} failed` : "review-loops-check: all passed");
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;

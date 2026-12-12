@@ -1,3 +1,4 @@
+import { auditedShot, auditBoth } from "./state-audit.mjs";
 // "Your days and your brain" walk-through (M9 items 2 and 3). 390 x 844, dark and light.
 // Local dev has no ENCRYPTION_KEY, so parts show "Not saved" (the encrypted save is covered in test/brain.test.ts).
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/brain-check.mjs
@@ -20,7 +21,7 @@ const shot = async (name) => {
   await page.waitForTimeout(300);
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.screenshot({ path: `${OUT}/brain-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/brain-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -153,6 +154,7 @@ const before = sent.length;
 await page.getByLabel("One per line, or split with commas", { exact: true }).fill("I want to kill myself");
 await btn("Add to my tools").click();
 await page.getByText("I am glad you told me.").waitFor();
+await auditBoth(page, "brain-care");
 check("crisis words show the care card", true);
 check("crisis: nothing sent", sent.length === before);
 await btn("Back").click();
@@ -172,4 +174,4 @@ check("Close goes home", (await page.evaluate(() => location.hash)) === "");
 check("no page errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `brain-check: ${failed} failed` : "brain-check: all passed");
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;

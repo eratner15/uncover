@@ -55,8 +55,8 @@ export function talkPanel(opts: TalkOpts): { el: HTMLElement; stop: () => void }
 
   const label = h("span", {}, "Tap to talk");
   const main = h("button", { class: "talk-btn", "data-phase": "idle" }, micIcon(34), label);
-  const status = h("p", { class: "small muted", role: "status", "aria-live": "polite", style: "text-align:center;min-height:20px" });
-  const hands = h("button", { class: "chip", "aria-pressed": String(handsFree), style: "align-self:center" }, "Hands-free");
+  const status = h("p", { class: "small muted talk-status", role: "status", "aria-live": "polite" });
+  const hands = h("button", { class: "chip self-center", "aria-pressed": String(handsFree) }, "Hands-free");
   hands.addEventListener("click", () => { handsFree = !handsFree; writeHandsFree(handsFree); hands.setAttribute("aria-pressed", String(handsFree)); });
 
   const set = (p: Phase, text: string, note = "") => {
@@ -218,9 +218,9 @@ export function talkPanel(opts: TalkOpts): { el: HTMLElement; stop: () => void }
     ctx = null;
   }
 
-  const el = h("div", { class: "fade talk", style: "display:flex;flex-direction:column;align-items:stretch;gap:12px" },
+  const el = h("div", { class: "fade talk talk-stack" },
     main, status, hands,
-    h("p", { class: "small muted", style: "text-align:center;margin:0" }, "No audio is saved. What you say shows in the chat."),
-    h("button", { class: "btn text", style: "align-self:center", onclick: () => { stop(); opts.onExit(); } }, "Type instead"));
+    h("p", { class: "small muted align-center" }, "No audio is saved. What you say shows in the chat."),
+    h("button", { class: "btn text self-center", onclick: () => { stop(); opts.onExit(); } }, "Type instead"));
   return { el, stop };
 }
