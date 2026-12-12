@@ -9,6 +9,8 @@ Last updated: 2026-12-12 (nightly: no answer to Needs Evan P, so the run did onl
 4. First step next session: read this file, run `npm run feedback`, then `npm run gates` and `npm run deploy:preview:full` if credentials are present.
 5. Checks this run: Vitest 791/791, typecheck and check:gen clean, `npm run test:clock` pass at +20, +45 and +120 days. Feedback: 0 notes. Usage: 0 daily-flow runs in 7 days.
 
+**Design review handoff (2026-12-12):** `docs/HANDOFF_ASTRA.md` hands the design review and the design workflow to Astra 6.3.
+
 **Read BUILD_LOOP.md next. It sets the milestones (M1 to M5) and the loop rules.**
 
 ## Done milestone: M11 "Spec gaps, round 2" (nightly 2026-12-11)
