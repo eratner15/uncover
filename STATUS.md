@@ -1,5 +1,6 @@
 # STATUS
 
+**Claimed by Astra, 2026-12-12.** Design handoff phases 0 through 4 on build/loop. Start with the daily loop.
 Last updated: 2026-12-12 (nightly: no answer to Needs Evan P, so the run did only feedback, the self-improvement job and checks; no new code; live app is still version 18bea036)
 
 **Session end (nightly 2026-12-12).**
