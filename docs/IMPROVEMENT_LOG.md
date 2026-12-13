@@ -180,3 +180,15 @@ lack of tokens, as expected).
 ## Design review 2026-12-12
 
 The read-only planner used the December 12 snapshot above. The live feedback and signal commands lacked preview access here. The planner still recommends no automatic change. The separate design handoff asks for one test of the first action. [E19](experiments.md#e19-start-with-two-minutes) is pending deployment. Its only metric is distinct local days with a confirmed Home start. No new analytics or personal text is needed. Keep the other proposals on hold.
+
+## Nightly 2026-12-13
+
+**Signals (preview D1, read through the Cloudflare connector).** Open feedback: 0. Friction rows in 14 days: 0. Calm sessions, transitions and coach messages in 7 days: 0. Active push subscriptions: 0. Cron: the 2026-12-12 daily jobs ran (stall detection ok; repo, GitHub and Notion skip without tokens). No errors in `run_log` in 3 days.
+
+**Changes.** None. There is no use to act on. E19 is not deployed, so it has no data yet.
+
+**Notes.**
+- Seventh run with no real use. The evening ping still cannot reach Evan (Needs Evan H).
+- `npm run test:clock` (+20, +45, +120 days): 791/791. No time bombs.
+
+**Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only.

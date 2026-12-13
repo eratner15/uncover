@@ -10,6 +10,8 @@
 4. Next, use an authorized preview environment on build/loop. Run `npm run feedback`, `npm run improve`, then `npm run deploy:preview:full` after the checks. Verify the new shell on the installed iPhone. Record the first full local day for E19. Review after 14 days. Hold other adoption changes until then.
 5. See Needs Evan Q to T, H and 6. Prior questions stay open. No new milestone selected.
 
+**Nightly 2026-12-13.** No answer to Needs Evan P, so the run did only feedback, the self-improvement job and fixes. Feedback: 0 notes. Usage in 7 days: 0 (flows, calm, transitions, coach, push). Cron healthy, no errors. No change made. Vitest 791/791, typecheck, check:gen, design lint and `npm run test:clock` pass. Not deployed (no Cloudflare deploy credentials). Open: P, T, Q to S, H, M, N, O, L, G.
+
 **Design review handoff (2026-12-12):** `docs/HANDOFF_ASTRA.md` hands the design review and the design workflow to Astra 6.3.
 
 **Read BUILD_LOOP.md next. It sets the milestones (M1 to M5) and the loop rules.**

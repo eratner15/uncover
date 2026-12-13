@@ -407,3 +407,11 @@ A clean install and the full local gates passed 47 of 47. Typecheck, generated f
 The preview preflight skipped deployment. Cloudflare and Access configuration was absent. The live walkthrough, current feedback read, real iPhone Talk, push and E19 timing remain pending. No real model calls or live writes. Never merge to main from this session.
 
 Retested First Uncover and Home on the corrected build. Both Map captures show the glow on the dot. Accepted the reviewed captures. The strict comparison on this set returned 0 differences across 381 files. Dates, running timers and fonts can still produce diffs in a fresh run.
+
+## 2026-12-13 (build/loop, nightly scheduled session, about 06:13 to 07:20 UTC)
+**Did.** No answer to Needs Evan P and no open milestone, so per P the run did only feedback, the self-improvement job and fixes. Feedback (`app_feedback` on the preview D1 through the Cloudflare connector): 0 notes. Cron health: the 2026-12-12 daily jobs ran; no `run_log` errors in 3 days. No bug found, so no fix.
+**Self-improvement job.** No change: 0 friction rows in 14 days, 0 calm sessions, 0 transitions, 0 coach messages and 0 push subscriptions in 7 days. E19 waits for a deploy. Logged in `docs/IMPROVEMENT_LOG.md`.
+**Tests.** Vitest 791/791. Typecheck, check:gen and design lint clean. `npm run test:clock` pass. Full `npm run gates` not rerun: the Astra session passed 47/47 on this code, and this run changed only docs.
+**Deploy.** None: no Cloudflare deploy credentials (the connector reads D1 only).
+**Cost.** App API spend: $0. Build session: one Opus session, about 1 hour (most of it a package install for the clock test).
+**Needs Evan.** P (deploy build/loop; pick a direction or pause the nightly build). T (preview credentials). Q to S (design questions). H (no push subscription). Still open: M, N, O, L, G, optional C, D, E, 3.
