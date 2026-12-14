@@ -12,6 +12,8 @@
 
 **Nightly 2026-12-13.** No answer to Needs Evan P, so the run did only feedback, the self-improvement job and fixes. Feedback: 0 notes. Usage in 7 days: 0 (flows, calm, transitions, coach, push). Cron healthy, no errors. No change made. Vitest 791/791, typecheck, check:gen, design lint and `npm run test:clock` pass. Not deployed (no Cloudflare deploy credentials). Open: P, T, Q to S, H, M, N, O, L, G.
 
+**Nightly 2026-12-14.** Still no answer to Needs Evan P, so the run did only feedback, the self-improvement job and fixes. Feedback: 0 notes. Usage in 7 days: 0 (flows, calm, transitions, coach, push). Cron healthy, no errors. No change made. Vitest 791/791, typecheck, check:gen and design lint pass. Not deployed (no Cloudflare deploy credentials). The nightly build has had nothing to act on for 4 nights. Consider P (a) "pause the nightly build" until you use the app. Open: P, T, Q to S, H, M, N, O, L, G.
+
 **Design review handoff (2026-12-12):** `docs/HANDOFF_ASTRA.md` hands the design review and the design workflow to Astra 6.3.
 
 **Read BUILD_LOOP.md next. It sets the milestones (M1 to M5) and the loop rules.**
