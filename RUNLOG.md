@@ -444,3 +444,10 @@ Retested First Uncover and Home on the corrected build. Both Map captures show t
 **Tests.** None needed (docs only).
 **Deploy.** None. Live stays 4ca422ca.
 **Needs Evan.** Phone steps (H), GitHub token (3), Notion (E), a Remote Control folder for the PC scan (4).
+
+## 2026-12-15 (build/loop, daytime cloud session, M/N/O and chat-first week)
+**Did.** (1) Reset APP_PASSWORD to the value Evan gave (stdin to wrangler, never written to a file), cleared failed sign-in rows, tested sign-in live (200); data intact (37 threads). (2) Built Needs Evan M, N, O (subagent commit 45a0e5b): one in, one out counts the active 7; an accepted Map 7 sets the order for Home and the coach; one experiment at a time (migration 0043 adds replaced_at, replaced_by). Open point from that work: Focus and the morning check-in still read Focus picks, so they can differ from Home when a 7 is accepted. (3) Chat connection `src/mcp.ts` (MCP over HTTP, 12 tools, token path, run_log count), tested locally end to end incl. the crisis path. MCP_TOKEN set as a Worker secret. (4) Nightly scheduled task: chat-first week rules (no new screens until 2026-12-22, count use, write the report). (5) Live iPhone screenshots of 9 screens sent to Evan; gate screenshots of the M/N/O screens sent.
+**Tests.** Vitest 813/813 plus 5 MCP tests; `npm run gates` 47/47.
+**Deploy.** Migration 0043 applied to the preview D1 (backup first). The Worker release fails at Cloudflare with code 10013 on the deployments API, even for the version that is already live; the upload itself works. A retry loop runs. Live code is still 4ca422ca plus two secret-only versions.
+**Cost.** App API spend: about $0. Build session: one Opus session plus one subagent.
+**Needs Evan.** Add the chat connection in Claude (Settings > Connectors). H (phone ping), 3 (GitHub token), E (Notion), 4 (Remote Control folder).
