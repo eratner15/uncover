@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { looksReal, missingVars, previewConfig, main } from "../scripts/deploy-preview";
+import { accessFromBindings, looksReal, missingVars, previewConfig, main, withLiveAccess } from "../scripts/deploy-preview";
 
 const base = readFileSync(join(__dirname, "..", "wrangler.toml"), "utf8");
 const ID = "3f2a9c1e-1111-4222-8333-944455556666";
@@ -55,5 +55,39 @@ describe("preview backup", () => {
     const mig = src.indexOf("wrangler(migrateArgs(PREVIEW_DB");
     expect(exp).toBeGreaterThan(0);
     expect(mig).toBeGreaterThan(exp);
+  });
+});
+
+describe("Access vars from the live Worker", () => {
+  const bindings = [
+    { type: "plain_text", name: "ACCESS_AUD", text: "aud123" },
+    { type: "plain_text", name: "ACCESS_TEAM_DOMAIN", text: "evan.cloudflareaccess.com" },
+    { type: "secret_text", name: "APP_PASSWORD" },
+    { type: "plain_text", name: "ENVIRONMENT", text: "preview" },
+  ];
+  const ok = (async () => new Response(JSON.stringify({ success: true, result: { bindings } }))) as unknown as typeof fetch;
+
+  it("keeps only the two plain-text Access vars", () => {
+    expect(accessFromBindings(bindings)).toEqual({ ACCESS_AUD: "aud123", ACCESS_TEAM_DOMAIN: "evan.cloudflareaccess.com" });
+  });
+
+  it("fills missing Access vars when the token and account are set", async () => {
+    const env = await withLiveAccess({ CLOUDFLARE_API_TOKEN: "t", CLOUDFLARE_ACCOUNT_ID: "a" }, ok);
+    expect(missingVars(env)).toEqual([]);
+  });
+
+  it("does not call the API without credentials, and keeps values already set", async () => {
+    let calls = 0;
+    const spy = (async () => { calls++; return new Response("{}"); }) as unknown as typeof fetch;
+    expect(missingVars(await withLiveAccess({}, spy))).toHaveLength(4);
+    const set = { CLOUDFLARE_API_TOKEN: "t", CLOUDFLARE_ACCOUNT_ID: "a", ACCESS_TEAM_DOMAIN: "x", ACCESS_AUD: "y" };
+    expect(await withLiveAccess(set, spy)).toBe(set);
+    expect(calls).toBe(0);
+  });
+
+  it("leaves env as is when the API fails", async () => {
+    const bad = (async () => new Response("no", { status: 403 })) as unknown as typeof fetch;
+    const env = await withLiveAccess({ CLOUDFLARE_API_TOKEN: "t", CLOUDFLARE_ACCOUNT_ID: "a" }, bad);
+    expect(missingVars(env)).toEqual(["ACCESS_TEAM_DOMAIN", "ACCESS_AUD"]);
   });
 });

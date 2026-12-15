@@ -114,8 +114,9 @@ export function loginPage(): Response {
 <input type="text" name="username" value="evan" autocomplete="username" hidden>
 <label style="width:100%;display:flex;flex-direction:column;gap:8px;text-align:left">
 <span class="kicker">Password</span>
-<input id="pw" type="password" autocomplete="current-password" required style="min-height:56px;border-radius:16px;border:1px solid var(--btn-line);background:var(--card-2);color:var(--ink);font:inherit;font-size:17px;padding:0 16px">
+<input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required style="min-height:56px;border-radius:16px;border:1px solid var(--btn-line);background:var(--card-2);color:var(--ink);font:inherit;font-size:17px;padding:0 16px">
 </label>
+<label style="align-self:flex-start;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer"><input id="show" type="checkbox" style="width:22px;height:22px"><span>Show password</span></label>
 <p id="msg" class="error" role="alert"></p>
 <button class="btn primary" style="width:100%" type="submit">Sign in</button>
 <p class="muted small">You stay signed in on this phone for ${SESSION_DAYS} days.</p>
@@ -124,11 +125,12 @@ export function loginPage(): Response {
 const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t;
 const f=document.getElementById("f"),pw=document.getElementById("pw"),msg=document.getElementById("msg");
 pw.focus();
+document.getElementById("show").addEventListener("change",(e)=>{pw.type=e.target.checked?"text":"password";pw.focus();});
 f.addEventListener("submit",async(e)=>{e.preventDefault();msg.textContent="";
 const r=await fetch("/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:pw.value})}).catch(()=>null);
 if(r&&r.ok){const n=new URLSearchParams(location.search).get("next")||"/";location.replace(n.startsWith("/")&&!n.startsWith("//")&&!n.startsWith("/\\\\")?n:"/");return;}
 const b=r?await r.json().catch(()=>({})):{};
-msg.textContent=b.error==="locked"?"Too many tries. Wait 15 minutes, then try again.":b.error==="not_set"?"No password is set yet. Set APP_PASSWORD in Cloudflare first.":r?"That password is not right.":"No connection. Try again.";
+msg.textContent=b.error==="locked"?"Too many tries. Wait 15 minutes, then try again.":b.error==="not_set"?"No password is set yet. Set APP_PASSWORD in Cloudflare first.":r?"That password is not right. Check capital letters and symbols. Tap Show password to see what you typed.":"No connection. Try again.";
 pw.select();});
 </script>
 </body></html>`;

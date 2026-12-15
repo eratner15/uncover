@@ -17,6 +17,13 @@ if [[ -n $(find "$OUT" -maxdepth 1 -name '*.png' -print -quit 2>/dev/null) ]]; t
   echo "Choose an empty OUT folder for this run."; exit 1
 fi
 echo "Captures: $OUT"
+# Cloud sessions carry a browser build that can differ from the pinned Playwright. Use it only when
+# the pinned browser is missing (scripts/pw-browser.mjs checks again before it changes anything).
+if [[ -x /opt/pw-browsers/chromium ]] && ! node -e 'process.exit(require("fs").existsSync(require("playwright").chromium.executablePath())?0:1)' 2>/dev/null; then
+  export PW_CHROMIUM=/opt/pw-browsers/chromium
+  export NODE_OPTIONS="${NODE_OPTIONS:-} --import $PWD/scripts/pw-browser.mjs"
+  echo "Browser: pinned Playwright browser missing, using $PW_CHROMIUM"
+fi
 LOG_PREFIX="${GATE_LOG_PREFIX:-/tmp/gate}"
 mkdir -p "$OUT"
 fails=()
