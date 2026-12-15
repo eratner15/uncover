@@ -431,3 +431,10 @@ Retested First Uncover and Home on the corrected build. Both Map captures show t
 **Deploy.** None: no Cloudflare deploy credentials (the connector reads D1 only).
 **Cost.** App API spend: $0. Build session: one Opus session, about 12 minutes.
 **Needs Evan.** P (deploy build/loop; pick a direction or pause the nightly build). T (preview credentials). Q to S (design questions). H (no push subscription). Still open: M, N, O, L, G, optional C, D, E, 3.
+
+## 2026-12-15 (build/loop, daytime cloud session, about 13:10 to 13:45 UTC)
+**Did.** Worked the nightly HANDOFF_DEPLOY plan. (1) Sign-in: the live password check passes (200), so no reset was needed; the failed tries were typing. The sign-in page now turns off autocapitalize and autocorrect, adds "Show password" and a clearer wrong-password line. (2) Deploy: `scripts/deploy-preview.ts` now reads ACCESS_TEAM_DOMAIN and ACCESS_AUD from the live Worker's plain-text vars when they are missing, so the Cloudflare token and account ID are enough. Deployed build/loop as 4ca422ca (D1 backup first; no migrations). (3) Gates: the 12-12 Playwright pin (1.61) has no browser in cloud containers, so every browser gate failed; `scripts/pw-browser.mjs` (loaded by gates.sh only when the pinned browser is missing) launches `/opt/pw-browsers/chromium`. (4) The "Uncover nightly build" scheduled task step 4 now runs the gates and deploys the preview when there are new commits, and notifies with the version id. (5) VAPID keys were already set; the phone steps stay with Evan (H).
+**Tests.** `npm run gates` 47/47 (vitest incl. 4 new deploy tests). Live: login 200; /health, /, /api/brain, /api/brain/today, /api/review, /api/ideas, /api/map, /api/cost 200; no cookie 401; sign-in page shows "Show password".
+**Deploy.** Preview 4ca422ca. Production not touched.
+**Cost.** App API spend: about $0. Build session: one Opus session, about 35 minutes.
+**Needs Evan.** H (phone: Add to Home Screen, Settings > Turn on notifications > Send a test). P (pick a direction or pause). Q to S, M, N, O, L, G, optional C, D, E, 3.
