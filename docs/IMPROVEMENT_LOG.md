@@ -204,3 +204,15 @@ The read-only planner used the December 12 snapshot above. The live feedback and
 - Vitest 791/791, typecheck, check:gen and design lint clean.
 
 **Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only.
+
+## Nightly 2026-12-15
+
+**Signals (preview D1, read through the Cloudflare connector).** Open feedback: 0. Friction rows in 14 days: 0. Calm sessions, transitions and coach messages in 7 days: 0. Active push subscriptions: 0. Cron: the 2026-12-14 daily jobs ran (stall detection ok; repo, GitHub and Notion skip without tokens). No errors in `run_log` in 3 days.
+
+**Changes.** None. There is no use to act on. E19 is not deployed, so it has no data yet.
+
+**Notes.**
+- Ninth run with no real use. The evening ping still cannot reach Evan (Needs Evan H).
+- Vitest 791/791, typecheck, check:gen and design lint clean.
+
+**Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only.
