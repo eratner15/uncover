@@ -173,7 +173,8 @@ async function callTool(env: Env, origin: string, dispatch: Dispatch, name: stri
   const tool = TOOLS.find((t) => t.name === name);
   if (!tool) return { content: [{ type: "text", text: `Unknown tool: ${name}` }], isError: true };
   const { method, path, body } = tool.call(args ?? {});
-  const headers: Record<string, string> = { cookie: `${COOKIE}=${await makeSession(env)}` };
+  // Local dev signs in by itself and has no password to sign a session with.
+  const headers: Record<string, string> = env.APP_PASSWORD ? { cookie: `${COOKIE}=${await makeSession(env)}` } : {};
   if (body) headers["content-type"] = "application/json";
   const res = await dispatch(new Request(origin + path, { method, headers, body: body ? JSON.stringify(body) : undefined }));
   // Count chat use for the chat-first week report: the tool name only, never the text.
