@@ -221,6 +221,22 @@ Evan asked: "what do I need to do next to get this ready for primetime". An agen
 
 ## Needs Evan
 
+**Evan's answers, 2026-12-15 (interview in the daytime session). Nightly runs: build these in this order, smallest first.**
+1. P: "Small next steps". Build the run's list: (a) the coach reads "today against your plan"; (b) one Friday weekly-review push (Friday only, never on top of the evening ping); (c) a list of past weekly pages. Then stop and ask again.
+2. M: "count only the active 7". "One in, one out" counts only the active 7 threads, not all open threads.
+3. N: "yes, one order everywhere". Accepting the 7 on the Map also sets the order Home and the coach read.
+4. O: "one at a time, new replaces old". A new experiment replaces the open one; one keep, change or drop question a week.
+5. Q: "Hard to choose". He opened the app but did not know where to start. Keep E19 (two-minute start first) and cut choices on first screens.
+6. S: "Two-minute start" leads the day (E19 as live). Morning stays available below.
+7. R: keep all 4 places on the Uncover screen: Paths, Ideas, Map, Your days and brain. (Note: Q says choosing is hard; check E19 at 14 days before adding doors.)
+8. L: keep the in-app idea score (pass mark 12 of 20).
+9. D: "skip mail". Item M3.9 is closed: no Gmail, no LCS mail. Calendar plus manual capture.
+10. Connections Evan will set up himself: GitHub token (3) and Notion (E). Calendars (C): not now.
+11. G: checked 2026-12-15 against public sources (Harvard NCS 6-question screener PDF): items 1, 2 and 6 and the scoring (4 or more in the shaded boxes; Sometimes or more for 1 to 3, Often or more for 4 to 6) match. Items 3 to 5 match the published form as known, but no public page showed their full text. Exact text: WHO license page at NYU.
+12. H: Evan sets up the evening ping on the iPhone himself.
+13. 2 (service token): skip. Sign-in is the app password now.
+14. 4 (PC project scan): Evan wants it run through Remote Control. Blocked 2026-12-15: computer LCS035 lists only the "billing" folder and does not offer it to cloud sessions. To unblock: in the Claude desktop app on the PC, Settings > Claude Code > Remote Control, add the code folder, and update the app.
+
 Q. **What happened the last time you meant to use Uncover?** Was it hard to open, hard to choose, or did you start work outside the app? Default to the two-minute action first. Test only E19.
 
 R. **Which three places should lead Uncover?** Default to Paths, Ideas and Map. Keep the current list until E19 has a verdict.

@@ -438,3 +438,9 @@ Retested First Uncover and Home on the corrected build. Both Map captures show t
 **Deploy.** Preview 4ca422ca. Production not touched.
 **Cost.** App API spend: about $0. Build session: one Opus session, about 35 minutes.
 **Needs Evan.** H (phone: Add to Home Screen, Settings > Turn on notifications > Send a test). P (pick a direction or pause). Q to S, M, N, O, L, G, optional C, D, E, 3.
+
+## 2026-12-15 (build/loop, daytime cloud session, interview)
+**Did.** Interviewed Evan on every open Needs Evan item and wrote the answers at the top of "Needs Evan" in STATUS.md (P, M, N, O, Q, R, S, L, D, G, H, 2, 4, and which connections he will set up). Checked the ASRS wording against public sources (G). The PC scan (4) is blocked: no Remote Control folder on LCS035 is usable from cloud sessions.
+**Tests.** None needed (docs only).
+**Deploy.** None. Live stays 4ca422ca.
+**Needs Evan.** Phone steps (H), GitHub token (3), Notion (E), a Remote Control folder for the PC scan (4).
