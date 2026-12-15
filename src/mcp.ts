@@ -8,6 +8,7 @@
 // - No tool sends a message to anyone. No tool reads encrypted health fields back out.
 import { COOKIE, makeSession, same } from "./auth";
 import type { Env } from "./env";
+import { writeRunLog } from "./runlog";
 
 type Json = Record<string, unknown>;
 type Dispatch = (r: Request) => Promise<Response>;
@@ -175,6 +176,8 @@ async function callTool(env: Env, origin: string, dispatch: Dispatch, name: stri
   const headers: Record<string, string> = { cookie: `${COOKIE}=${await makeSession(env)}` };
   if (body) headers["content-type"] = "application/json";
   const res = await dispatch(new Request(origin + path, { method, headers, body: body ? JSON.stringify(body) : undefined }));
+  // Count chat use for the chat-first week report: the tool name only, never the text.
+  await writeRunLog(env.DB, { job: `mcp_${tool.name}`, status: res.status >= 400 ? "error" : "ok", error: res.status >= 400 ? `HTTP ${res.status}` : null, startedAt: new Date().toISOString() }).catch(() => {});
   let text = await res.text();
   if (text.length > MAX_TEXT) text = text.slice(0, MAX_TEXT) + "\n[cut: the result was longer]";
   return { content: [{ type: "text", text }], isError: res.status >= 400 };
