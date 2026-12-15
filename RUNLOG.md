@@ -451,3 +451,4 @@ Retested First Uncover and Home on the corrected build. Both Map captures show t
 **Deploy.** Migration 0043 applied to the preview D1 (backup first). The Worker release fails at Cloudflare with code 10013 on the deployments API, even for the version that is already live; the upload itself works. A retry loop runs. Live code is still 4ca422ca plus two secret-only versions.
 **Cost.** App API spend: about $0. Build session: one Opus session plus one subagent.
 **Needs Evan.** Add the chat connection in Claude (Settings > Connectors). H (phone ping), 3 (GitHub token), E (Notion), 4 (Remote Control folder).
+**Deploy update.** Cloudflare 10013 cleared after about 25 minutes; live version 70a38513. Live check: /health 200, MCP tools/list 12, uncover_today ok, wrong token 404.
