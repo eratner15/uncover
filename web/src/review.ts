@@ -32,6 +32,8 @@ export type ReviewState = {
   north_stars?: string[];
   patterns?: PatternCandidate[];
   changes?: Change[];
+  /** Needs Evan O: the one open experiment. A new one replaces it. */
+  open_experiment?: { id: number; hypothesis: string } | null;
 };
 type Change = { flow: string; label: string; text: string; measure: string };
 type PlateauInfo = { state: string; line: string; signals: string[]; proposal: { change: string; rest: string } | null; choice: string | null; rest_until: string | null; ask: boolean };
@@ -88,15 +90,20 @@ function oneTap(host: ReviewHost, step: number, kicker: string, lines: Array<HTM
   return card;
 }
 
-const patternCard = (host: ReviewHost, p: PatternCandidate) => p.kind === "thorn"
-  ? oneTap(host, 0, "Repeated thorn", [h("p", { class: "small" }, p.line), h("p", { class: "small muted" }, `Experiment: ${p.text.replace(/^I think /, "")}`)],
-      "Start this experiment", "/api/review/pattern", { kind: p.kind, word: p.word }, "Started. It runs for 7 days. The coach knows.", "data-pattern-thorn")
+/** Needs Evan O: one experiment at a time. A new one replaces the open one. */
+const replacesLine = (open: string | null | undefined) =>
+  open ? h("p", { class: "small muted", "data-replaces": "" }, `One experiment at a time. This replaces: ${open.replace(/^I think /, "")}`) : null;
+const STARTED = "Started. It runs for 7 days. It replaces any open experiment. Next review asks keep, change or drop.";
+
+const patternCard = (host: ReviewHost, p: PatternCandidate, open?: string | null) => p.kind === "thorn"
+  ? oneTap(host, 0, "Repeated thorn", [h("p", { class: "small" }, p.line), h("p", { class: "small muted" }, `Experiment: ${p.text.replace(/^I think /, "")}`), replacesLine(open)],
+      "Start this experiment", "/api/review/pattern", { kind: p.kind, word: p.word }, STARTED, "data-pattern-thorn")
   : oneTap(host, 0, "Repeated rose", [h("p", { class: "small" }, p.line), h("p", { class: "small muted" }, `Playbook rule: ${p.text}`)],
       "Add to my playbook", "/api/review/pattern", { kind: p.kind, word: p.word }, "Added to your playbook. The coach protects it from now on.", "data-pattern-rose");
 
-const changeCard = (host: ReviewHost, step: number, c: Change) =>
-  oneTap(host, step, `You chose to change ${c.label}`, [h("p", { class: "small" }, c.text.replace(/^I think (.)/, (_m, ch: string) => ch.toUpperCase())), h("p", { class: "small muted" }, `Measure: ${c.measure}`)],
-    "Start this change", "/api/review/change", { flow: c.flow }, "Started. It runs for 7 days. Next review asks keep, change or drop.", "data-change");
+const changeCard = (host: ReviewHost, step: number, c: Change, open?: string | null) =>
+  oneTap(host, step, `You chose to change ${c.label}`, [h("p", { class: "small" }, c.text.replace(/^I think (.)/, (_m, ch: string) => ch.toUpperCase())), h("p", { class: "small muted" }, `Measure: ${c.measure}`), replacesLine(open)],
+    "Start this change", "/api/review/change", { flow: c.flow }, STARTED, "data-change");
 
 /** "switches, on time on average" / "switches, 30 min early on average", never a signed number. */
 function switchLine(count: number, avg: number | null): string {
@@ -170,7 +177,7 @@ function stepWeek(host: ReviewHost, s: ReviewState): void {
     tag && tag.key !== "none" ? h("p", { class: "small" }, `Most common thing that slowed a switch: ${tag.label} (${tag.count}).`) : null,
     wins,
     pats.length ? h("p", { class: "small muted" }, "Your evening reviews repeat these words. A tap starts one. You can skip them.") : null,
-    ...pats.map((p) => patternCard(host, p)),
+    ...pats.map((p) => patternCard(host, p, s.open_experiment?.hypothesis)),
     s.curve ? h("button", { class: "btn text small", style: "align-self:flex-start;text-align:left", onclick: () => { location.hash = "#curve/review"; } }, `Compounding Curve: ${s.curve.line}`) : null,
     h("button", { class: "btn text small", style: "align-self:flex-start", onclick: () => { location.hash = "#summary/review"; } }, "One-page summary for a clinician"),
     h("button", { class: "btn text small", style: "align-self:flex-start", onclick: () => { location.hash = "#review/decisions"; } }, "Decision log"),
@@ -438,7 +445,7 @@ function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
         r.plateau === "change" ? h("p", { class: "small" }, "Change it is. The coach knows and backs it.") : null,
         r.skill?.graduated ? h("p", { class: "small" }, `${sk?.current?.label ?? "Your skill"} is automatic now. The app stops prompting for it.`) : null,
         r.skill?.started ? h("p", { class: "small" }, `Skill of the week: ${label(r.skill.started)}. It shows on Home.`) : null,
-        ...(r.changes ?? []).map((c) => changeCard(host, 3, c)),
+        ...(r.changes ?? []).map((c) => changeCard(host, 3, c, accept && read.experiment ? read.experiment.text : verdict && s.open_experiment?.id === last?.id ? null : s.open_experiment?.hypothesis)),
         r.cut?.length ? h("p", { class: "small" }, `Cut: ${flagged.filter((f) => r.cut!.includes(f.flow)).map((f) => f.label).join(", ")}. Less app is progress.${r.cut.includes("evening_review") ? " The evening ping is off. Settings can turn it back on." : ""}`) : null,
         reportLinks(s.week),
         h("button", { class: "btn primary", onclick: leave }, "Back to Home")));
@@ -457,6 +464,7 @@ function stepDone(host: ReviewHost, s: ReviewState, read: Read): void {
     plateauCard,
     skillCard,
     read.experiment ? pills("Try the new experiment for 7 days?", [["yes", "Yes, start it"], ["no", "Not this week"]], (v) => { accept = v === "yes"; }, "yes") : null,
+    read.experiment ? replacesLine(s.open_experiment && s.open_experiment.id !== last?.id ? s.open_experiment.hypothesis : null) : null,
     finish, msg));
 }
 
@@ -508,7 +516,7 @@ export function renderReview(host: ReviewHost): boolean {
       if (!/^#review\/?$/.test(location.hash)) return;
       if (s.done) {
         host.show(frame(host, 3, h("p", {}, "You already closed this week. The next review opens on Friday."),
-          ...(s.changes ?? []).map((c) => changeCard(host, 3, c)),
+          ...(s.changes ?? []).map((c) => changeCard(host, 3, c, s.open_experiment?.hypothesis)),
           s.read ? h("div", { style: "display:flex;flex-direction:column;gap:8px" }, ...s.read.observations.map((o) => h("p", { class: "small" }, o))) : null,
           h("button", { class: "btn", onclick: () => stepWeek(host, s) }, "See the numbers again"),
           reportLinks(s.week),

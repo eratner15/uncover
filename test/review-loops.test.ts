@@ -5,6 +5,8 @@ import { handleReview } from "../src/review";
 import { coachContext } from "../src/coach";
 import { flowChangeExperiment, keywords, needsTriage, parkedDue, parkedLine, patternCandidates, repeats } from "../src/shared/review";
 import type { Env } from "../src/env";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const NOW = new Date("2026-12-04T22:00:00Z"); // Friday 5 PM in New York
 const env = (extra: Partial<Env> = {}): Env => ({ DB: makeD1(), ENVIRONMENT: "local", ...extra });
@@ -180,5 +182,78 @@ describe("a fresh one-tap experiment is not judged the same week", () => {
     const e = env();
     await e.DB.prepare(`INSERT INTO experiments (hypothesis, behavior, start_at) VALUES ('Older', 'Older', '2026-11-27T22:00:00.000Z'), ('New today', 'New today', ?)`).bind(NOW.toISOString()).run();
     expect((await call(e, "/api/review")).body.last_experiment.hypothesis).toBe("Older");
+  });
+});
+
+describe("one experiment at a time, new replaces old (Needs Evan O)", () => {
+  const exp = (e: Env, id: number) => e.DB.prepare(`SELECT verdict, replaced_at, replaced_by FROM experiments WHERE id = ?`).bind(id).first<any>();
+  const old = async (e: Env, text = "Old experiment") =>
+    Number((await e.DB.prepare(`INSERT INTO experiments (hypothesis, behavior, start_at, end_at) VALUES (?, ?, '2026-11-20T22:00:00.000Z', '2026-11-27T22:00:00.000Z')`).bind(text, text).run()).meta.last_row_id);
+
+  it("a one-tap pattern experiment ends the open one as replaced, not kept or dropped", async () => {
+    const e = env({ ANTHROPIC_API_KEY: undefined });
+    const first = await old(e);
+    expect((await call(e, "/api/review")).body.open_experiment).toEqual({ id: first, hypothesis: "Old experiment" });
+    await evenings(e, [["2026-11-20", null, "Emails"], ["2026-11-27", null, "Emails"], ["2026-12-03", null, "Emails"]]);
+    const x = await call(e, "/api/review/pattern", { kind: "thorn", word: "emails" });
+    expect(await exp(e, first)).toEqual({ verdict: null, replaced_at: NOW.toISOString(), replaced_by: x.body.experiment_id });
+    expect(await exp(e, x.body.experiment_id)).toEqual({ verdict: null, replaced_at: null, replaced_by: null });
+    const g = (await call(e, "/api/review")).body;
+    expect(g.open_experiment.id).toBe(x.body.experiment_id);
+    // The replaced one never gets the keep, change or drop question. The new one is too new for this week.
+    expect(g.last_experiment).toBeNull();
+    // The coach sees only the open one.
+    const pack = (await coachContext(e, NOW, (async () => "") as never)).pack;
+    expect(pack).toContain('"emails"');
+    expect(pack).not.toContain("Old experiment");
+  });
+
+  it("a one-tap change experiment replaces the open one too", async () => {
+    const e = env();
+    const first = await old(e);
+    for (const d of ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-30", "2026-12-01", "2026-12-02"]) {
+      await e.DB.prepare(`INSERT INTO friction_metrics (flow, skipped, date) VALUES ('evening_review', 1, ?)`).bind(d).run();
+    }
+    await call(e, "/api/review/done", { friction: { evening_review: "change" } });
+    const s = await call(e, "/api/review/change", { flow: "evening_review" });
+    expect((await exp(e, first)).replaced_by).toBe(s.body.experiment_id);
+    expect((await e.DB.prepare(`SELECT COUNT(*) AS n FROM experiments WHERE verdict IS NULL AND replaced_at IS NULL`).first<{ n: number }>())!.n).toBe(1);
+  });
+
+  it("closing the week: his verdict on last week's experiment stays; any other open one is replaced", async () => {
+    const e = env();
+    const a = await old(e, "Experiment A");
+    const b = await old(e, "Experiment B");
+    await e.DB.prepare(`INSERT INTO weekly_reviews (week, read) VALUES ('2026-W49', ?)`)
+      .bind(JSON.stringify({ observations: ["I think a", "I think b", "I think c"], experiment: { text: "I think a walk helps", measure: "Walks" }, notebook: "" })).run();
+    expect((await call(e, "/api/review")).body.last_experiment.id).toBe(b);
+    const d = await call(e, "/api/review/done", { accept_experiment: true, last_experiment_id: b, last_verdict: "drop" });
+    expect(d.body.ok).toBe(true);
+    expect(await exp(e, b)).toEqual({ verdict: "drop", replaced_at: null, replaced_by: null });
+    expect(await exp(e, a)).toEqual({ verdict: null, replaced_at: NOW.toISOString(), replaced_by: d.body.experiment_id });
+    const open = await e.DB.prepare(`SELECT id FROM experiments WHERE verdict IS NULL AND replaced_at IS NULL`).all<{ id: number }>();
+    expect(open.results.map((r) => r.id)).toEqual([d.body.experiment_id]);
+  });
+
+  it("closing the week with no answer on the open experiment: the new one replaces it", async () => {
+    const e = env();
+    const a = await old(e, "Experiment A");
+    await e.DB.prepare(`INSERT INTO weekly_reviews (week, read) VALUES ('2026-W49', ?)`)
+      .bind(JSON.stringify({ observations: ["I think a", "I think b", "I think c"], experiment: { text: "I think a walk helps", measure: "Walks" }, notebook: "" })).run();
+    const d = await call(e, "/api/review/done", { accept_experiment: true });
+    expect(await exp(e, a)).toMatchObject({ verdict: null, replaced_by: d.body.experiment_id });
+  });
+
+  it("the migration leaves only the newest of several open experiments open", async () => {
+    const e = env();
+    const a = await old(e, "A");
+    const b = await old(e, "B");
+    await e.DB.prepare(`UPDATE experiments SET verdict = 'keep' WHERE id = ?`).bind(a).run();
+    const c = await old(e, "C");
+    const sql = readFileSync(join(__dirname, "..", "migrations", "0043_experiment_replaced.sql"), "utf8");
+    await e.DB.exec(sql.slice(sql.indexOf("UPDATE experiments")));
+    expect(await exp(e, a)).toEqual({ verdict: "keep", replaced_at: null, replaced_by: null });
+    expect(await exp(e, b)).toMatchObject({ verdict: null, replaced_by: c });
+    expect(await exp(e, c)).toEqual({ verdict: null, replaced_at: null, replaced_by: null });
   });
 });

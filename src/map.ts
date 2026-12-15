@@ -20,6 +20,7 @@ import { brainProfile } from "./brain";
 import { brainLines } from "./shared/brain";
 import { bringBackStatements, parkOrKillStatements, PARK_DAYS_THREAD } from "./threadStatus";
 import { accept as acceptMerge, BuildError } from "./build";
+import { savedSeven } from "./mapSeven";
 import type { Env } from "./env";
 
 const json = (data: unknown, status = 200): Response =>
@@ -86,19 +87,6 @@ async function running(env: Env, now: Date): Promise<boolean> {
 
 /** True once there is enough to read: the tournament ranked something, or at least one thread went deep. */
 const readyForDeeperRead = (all: Row[]) => all.some((t) => t.rank_position !== null || t.deep_status === "done");
-
-interface SavedSeven { ids: number[]; accepted_at: string | null }
-
-async function savedSeven(env: Env): Promise<SavedSeven | null> {
-  const r = await env.DB.prepare(`SELECT thread_ids, accepted_at FROM map_seven ORDER BY id DESC LIMIT 1`).first<{ thread_ids: string; accepted_at: string | null }>();
-  if (!r) return null;
-  try {
-    const ids = JSON.parse(r.thread_ids) as unknown;
-    return Array.isArray(ids) ? { ids: ids.filter((x): x is number => Number.isInteger(x)), accepted_at: r.accepted_at } : null;
-  } catch {
-    return null;
-  }
-}
 
 export async function getMap(env: Env, now: Date): Promise<Record<string, unknown>> {
   const all = await threads(env);

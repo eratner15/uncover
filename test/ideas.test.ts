@@ -96,7 +96,7 @@ describe("idea API", () => {
     expect(r.body.ideas[0]).toMatchObject({ cooling: true, age: "Cooled 2 hours" });
     expect(r.body.ideas[1]).toMatchObject({ cooling: false });
     expect(r.body.counts).toEqual({ inbox: 2, ready: 1, parked: 0 });
-    expect(r.body).toMatchObject({ cap: 7, open_threads: 0, one_out: false, north_stars: [] });
+    expect(r.body).toMatchObject({ cap: 7, active_threads: 0, open_threads: 0, one_out: false, seven: [], north_stars: [] });
   });
 
   it("counts opens per week and returns the mirror on the 3rd open", async () => {
@@ -142,7 +142,7 @@ describe("idea API", () => {
     await call(e, `/api/ideas/${id}/score`, GOOD);
     expect((await call(e, `/api/ideas/${id}/promote`, { name: "Portico demo", domain: "Moon" })).status).toBe(400);
     const r = await call(e, `/api/ideas/${id}/promote`, { name: "Portico demo", domain: "Cafecito" });
-    expect(r.body).toMatchObject({ ok: true, outcome: "promoted", out: null, open_threads: 4 });
+    expect(r.body).toMatchObject({ ok: true, outcome: "promoted", out: null, active_threads: 4, open_threads: 4 });
     const t = await e.DB.prepare(`SELECT name, domain, status, description FROM threads WHERE id = ?`).bind(r.body.thread_id).first<any>();
     expect(t).toEqual({ name: "Portico demo", domain: "Cafecito", status: "active", description: "Portico demo video" });
     const i = await e.DB.prepare(`SELECT outcome, thread_id FROM idea_inbox WHERE id = ?`).bind(id).first<any>();
@@ -157,13 +157,48 @@ describe("idea API", () => {
     await call(e, `/api/ideas/${id}/score`, GOOD);
     const no = await call(e, `/api/ideas/${id}/promote`, { name: "Podcast", domain: "Joy+Revenue" });
     expect(no.status).toBe(409);
-    expect(no.body).toMatchObject({ error: "one_out", open_threads: 7, cap: 7 });
+    expect(no.body).toMatchObject({ error: "one_out", active_threads: 7, cap: 7 });
     expect((await call(e, `/api/ideas/${id}/promote`, { name: "Podcast", domain: "Joy+Revenue", out: { thread_id: 1, decision: "nap" } })).status).toBe(409);
     const ok = await call(e, `/api/ideas/${id}/promote`, { name: "Podcast", domain: "Joy+Revenue", out: { thread_id: 2, decision: "park" } });
-    expect(ok.body).toMatchObject({ ok: true, out: "Thread 2", open_threads: 7 });
+    expect(ok.body).toMatchObject({ ok: true, out: "Thread 2", active_threads: 7, open_threads: 7 });
     const out = await e.DB.prepare(`SELECT status, decision_due_at FROM threads WHERE id = 2`).first<any>();
     expect(out.status).toBe("parked");
     expect(out.decision_due_at).toBe(new Date(NOW.getTime() + 30 * 24 * H).toISOString());
+  });
+
+  it("Needs Evan M: only the active 7 counts, not every open thread", async () => {
+    const e = env();
+    await threads(e, 9);
+    // He accepted 5 threads as his active 7 on Your Map. Threads 6 to 9 are open but not in the 7.
+    await e.DB.prepare(`INSERT INTO map_seven (thread_ids, change, accepted_at) VALUES (?, 'accept', ?)`).bind(JSON.stringify([3, 1, 2, 4, 5]), NOW.toISOString()).run();
+    const list = await call(e, "/api/ideas");
+    expect(list.body).toMatchObject({ active_threads: 5, open_threads: 9, one_out: false });
+    expect(list.body.seven.map((t: any) => t.id)).toEqual([3, 1, 2, 4, 5]);
+    const id = await idea(e, "Golf swing app", 100);
+    await call(e, `/api/ideas/${id}/score`, GOOD);
+    const r = await call(e, `/api/ideas/${id}/promote`, { name: "Golf app", domain: "Joy+Revenue" });
+    expect(r.body).toMatchObject({ ok: true, out: null, active_threads: 6, open_threads: 10 });
+    // The new thread joins the 7 at the end, and the 7 stays accepted.
+    const m = await e.DB.prepare(`SELECT thread_ids, change, accepted_at FROM map_seven ORDER BY id DESC LIMIT 1`).first<any>();
+    expect(JSON.parse(m.thread_ids)).toEqual([3, 1, 2, 4, 5, r.body.thread_id]);
+    expect(m).toMatchObject({ change: "add", accepted_at: NOW.toISOString() });
+  });
+
+  it("Needs Evan M: at a full 7, the thread out must be one of the 7, and the new thread takes its place", async () => {
+    const e = env();
+    await threads(e, 9);
+    await e.DB.prepare(`INSERT INTO map_seven (thread_ids, change, accepted_at) VALUES (?, 'accept', ?)`).bind(JSON.stringify([7, 6, 5, 4, 3, 2, 1]), NOW.toISOString()).run();
+    const id = await idea(e, "New newsletter", 100);
+    await call(e, `/api/ideas/${id}/score`, GOOD);
+    expect((await call(e, "/api/ideas")).body).toMatchObject({ active_threads: 7, open_threads: 9, one_out: true });
+    const outside = await call(e, `/api/ideas/${id}/promote`, { name: "Newsletter", domain: "LCS", out: { thread_id: 9, decision: "park" } });
+    expect(outside).toMatchObject({ status: 400, body: { reason: "pick a thread from your active 7" } });
+    expect((await e.DB.prepare(`SELECT status FROM threads WHERE id = 9`).first<any>()).status).toBe("active");
+    const ok = await call(e, `/api/ideas/${id}/promote`, { name: "Newsletter", domain: "LCS", out: { thread_id: 5, decision: "kill" } });
+    expect(ok.body).toMatchObject({ ok: true, out: "Thread 5", active_threads: 7 });
+    const m = await e.DB.prepare(`SELECT thread_ids, change, accepted_at FROM map_seven ORDER BY id DESC LIMIT 1`).first<any>();
+    expect(JSON.parse(m.thread_ids)).toEqual([7, 6, ok.body.thread_id, 4, 3, 2, 1]);
+    expect(m).toMatchObject({ change: "swap", accepted_at: NOW.toISOString() });
   });
 
   it("finish and kill also make room", async () => {

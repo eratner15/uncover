@@ -294,12 +294,12 @@ function sevenList(d: MapData): HTMLElement {
   const n = d.active_seven.length;
   const candidates = d.others.filter((o) => o.can_join).map((o) => ({ id: o.id, name: o.name, sub: stateLine(o) }));
   const intro = d.seven_status === "accepted"
-    ? "You accepted this set. Swap or remove a thread at any time."
+    ? "You accepted this set. Home and the coach use this order. Swap or remove a thread at any time."
     : n ? "I recommend these threads. Accept the set, swap one or remove one." : "No thread is in your active 7 now. Add one.";
   const accept = d.seven_status !== "accepted" && n
     ? h("button", { class: "btn primary", onclick: () => confirmSheet({
       title: `Accept these ${n}?`,
-      body: "These become your active threads. You can swap or remove one later.",
+      body: "These become your active threads, in this order. Home and the coach use the same order. You can swap or remove one later.",
       confirm: "Accept",
       run: () => change("/api/map/seven", { action: "accept" }, `You accepted your active ${n}.`),
     }) }, n >= 7 ? "Accept these 7" : `Accept these ${n}`)

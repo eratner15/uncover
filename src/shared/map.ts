@@ -299,6 +299,17 @@ export function chosenSeven<T extends MapThread & { merged_into?: number | null 
   return saved.map((id) => byId.get(id)).filter((t): t is T => !!t && canBeInSeven(t)).slice(0, ACTIVE_SEVEN);
 }
 
+/**
+ * Needs Evan N (2026-12-15): "one order everywhere". With an accepted 7, the threads in it come first, in his Map
+ * order; every other thread keeps its place after them. With no accepted 7 (null), the list is unchanged.
+ */
+export function sevenFirst<T extends { id: number }>(list: T[], seven: number[] | null): T[] {
+  if (!seven?.length) return list;
+  const pos = new Map(seven.map((id, i) => [id, i]));
+  const inSeven = list.filter((t) => pos.has(t.id)).sort((a, b) => pos.get(a.id)! - pos.get(b.id)!);
+  return [...inSeven, ...list.filter((t) => !pos.has(t.id))];
+}
+
 /** Every other thread that still needs a call: not in the 7, not closed, not merged. */
 export function otherThreads<T extends MapThread & { merged_into?: number | null }>(threads: T[], sevenIds: number[]): T[] {
   const inSeven = new Set(sevenIds);

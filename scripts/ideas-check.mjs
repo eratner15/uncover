@@ -83,15 +83,15 @@ await page.getByRole("textbox", { name: "Thread name" }).fill("I want to end my 
 await page.getByRole("radio", { name: "LCS", exact: true }).click();
 const oneOut = await page.getByText("One in, one out").isVisible();
 if (oneOut) {
-  await page.getByRole("radiogroup", { name: /open threads\. The cap is 7/ }).getByRole("radio").first().click();
+  await page.getByRole("radiogroup", { name: /Your active 7 is full/ }).getByRole("radio").first().click();
   await page.getByRole("radio", { name: "Park it" }).click();
 }
 await btn("Make the thread").click();
 await page.getByText("I am glad you told me.").waitFor();
 await auditBoth(page, "ideas-care");
 check("crisis words in the name show the care card", true);
-const open = (await (await page.request.get(BASE + "/api/ideas")).json()).open_threads;
-check("one in, one out shows only at the cap", oneOut === open >= 7, `open ${open}, shown ${oneOut}`);
+const open = (await (await page.request.get(BASE + "/api/ideas")).json()).active_threads;
+check("one in, one out shows only when the active 7 is full", oneOut === open >= 7, `active ${open}, shown ${oneOut}`);
 await page.goto(BASE + "/?c=2#ideas/uncover");
 await heading("Idea inbox").waitFor();
 await card("a weekly LCS chart pack").click();
@@ -103,18 +103,20 @@ if (oneOut) {
   await btn("Make the thread").click();
   await page.getByText("Pick one thread to close, and what happens to it.").waitFor();
   check("at the cap: refuses without one out", true);
-  await page.getByRole("radiogroup", { name: /open threads\. The cap is 7/ }).getByRole("radio").first().click();
+  await page.getByRole("radiogroup", { name: /Your active 7 is full/ }).getByRole("radio").first().click();
   await page.getByRole("radio", { name: "Park it" }).click();
 }
 check("no sideways scroll (promote)", !(await overflow()));
 await shot("promote");
 await btn("Make the thread").click();
 await heading("New thread.").waitFor();
-check("idea becomes a thread", await page.getByText(/^LCS chart pack is now a thread\./).isVisible());
+check("idea becomes a thread", await page.getByText(/^LCS chart pack is now a thread in your active 7\./).isVisible());
 const t = sql(`SELECT t.status, i.outcome FROM idea_inbox i JOIN threads t ON t.id = i.thread_id WHERE i.idea = '${P} a weekly LCS chart pack'`)[0];
 check("outcome promoted, thread active", t?.status === "active" && t?.outcome === "promoted", JSON.stringify(t));
-const after = (await (await page.request.get(BASE + "/api/ideas")).json()).open_threads;
-check("open threads stay at the cap when one went out", oneOut ? after === open : after === open + 1, `${open} -> ${after}`);
+const afterList = await (await page.request.get(BASE + "/api/ideas")).json();
+const after = afterList.active_threads;
+check("the active 7 stays full when one went out", oneOut ? after === open : after === open + 1, `${open} -> ${after}`);
+check("the new thread is in the active 7", afterList.seven.some((x) => x.name === "LCS chart pack"));
 await shot("promoted");
 await toList();
 

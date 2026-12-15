@@ -3,7 +3,8 @@
 //   Cooling: an idea cannot become a thread until 72 hours after capture.
 //   Score (Needs Evan L default): 4 taps, 1 to 5 each. Fit with his north stars, size (small is better), energy it
 //   gives him, overlap with an open thread. High overlap suggests "add it to that thread" instead of a new one.
-//   One in, one out: at the active cap (7), he parks, finishes or kills one open thread in the same flow.
+//   One in, one out: when his active 7 on Your Map is full, he parks, finishes or kills one of the 7 in the same flow.
+//   Only the active 7 counts (Needs Evan M, 2026-12-15), not every open thread.
 //   Mirror: the 3rd open of the same idea in one week asks if it is better or only new.
 import { ACTIVE_SEVEN } from "./map";
 
@@ -82,9 +83,9 @@ export function nextOpen(prev: { opens_week: string | null; week_opens: number }
   return { opens_week: week, week_opens: n, mirror: n > MIRROR_AFTER };
 }
 
-/** One in, one out: at or over the cap, a new thread needs one open thread out first. */
-export function needsOneOut(openThreads: number): boolean {
-  return openThreads >= ACTIVE_CAP;
+/** One in, one out: when the active 7 is full, a new thread needs one of the 7 out first. */
+export function needsOneOut(activeThreads: number): boolean {
+  return activeThreads >= ACTIVE_CAP;
 }
 
 /** Why promotion is refused, or null when it can go ahead. */

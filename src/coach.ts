@@ -5,6 +5,8 @@
 // system prompt with the safety rules goes first on every call (src/llm.ts). Conversation text is
 // stored only encrypted; without ENCRYPTION_KEY nothing is stored. The coach drafts only.
 import { brainContextLines } from "./brain";
+import { acceptedSevenIds } from "./mapSeven";
+import { sevenFirst } from "./shared/map";
 import type { Env } from "./env";
 import { skillContextLine } from "./skills";
 import { plateauContext } from "./plateau";
@@ -33,7 +35,7 @@ async function tz(env: Env): Promise<string> {
 
 type T = { id: number; name: string; domain: string; status: string; focus_slot: number | null; rank_position: number | null; next_step: string | null; stall_reason: string | null; why_it_matters: string | null; definition_of_done: string | null; decision_due_at?: string | null };
 
-const line = (t: T) => [`- [${t.id}] ${t.name} (${t.domain}, ${t.status}${t.focus_slot ? `, focus ${t.focus_slot}` : ""})`,
+const line = (t: T, seven: number[] | null = null) => [`- [${t.id}] ${t.name} (${t.domain}, ${t.status}${seven?.includes(t.id) ? `, active 7 #${seven.indexOf(t.id) + 1}` : ""}${t.focus_slot ? `, focus ${t.focus_slot}` : ""})`,
   t.next_step && `next: ${t.next_step}`, t.why_it_matters && `why: ${t.why_it_matters}`, t.definition_of_done && `done when: ${t.definition_of_done}`, t.stall_reason && `stall: ${t.stall_reason}`]
   .filter(Boolean).join("; ");
 
@@ -45,7 +47,7 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
   const zone = await tz(env);
   const local = localNow(now, zone);
   const q = <R>(sql: string, ...b: unknown[]) => env.DB.prepare(sql).bind(...b).all<R>().then((r) => r.results).catch(() => [] as R[]);
-  const [threads, beliefs, playbook, checkins, evenings, notebook, session, cal] = await Promise.all([
+  const [rows, beliefs, playbook, checkins, evenings, notebook, session, cal, saved7] = await Promise.all([
     q<T>(`SELECT id, name, domain, status, focus_slot, rank_position, next_step, stall_reason, why_it_matters, definition_of_done, decision_due_at FROM threads
           WHERE domain != 'Self' AND status NOT IN ('done','killed') ORDER BY focus_slot IS NULL, focus_slot, rank_position IS NULL, rank_position, id LIMIT 40`),
     q<{ statement: string; confidence: string; status: string; evidence: string; group_label: string | null }>(`SELECT statement, confidence, status, evidence, group_label FROM beliefs WHERE status != 'rejected' ORDER BY (status IN ('confirmed','corrected')) DESC, value_score DESC LIMIT 30`),
@@ -55,14 +57,19 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
     q<{ week: string; notes: string }>(`SELECT week, notes FROM coach_notebook WHERE approved_at IS NOT NULL AND rejected_at IS NULL ORDER BY id DESC LIMIT 1`),
     q<{ thread_name: string; step: string; started_at: string; planned_minutes: number }>(`SELECT t.name AS thread_name, s.step, s.started_at, s.planned_minutes FROM focus_sessions s JOIN threads t ON t.id = s.thread_id WHERE s.ended_at IS NULL ORDER BY s.id DESC LIMIT 1`),
     calendarDay(env, local.date, zone, calendarFetch).catch(() => null),
+    acceptedSevenIds(env),
   ]);
+  // Needs Evan N (2026-12-15): "one order everywhere". With an accepted 7 on Your Map, the coach reads that order first.
+  const live7 = saved7?.filter((id) => rows.some((r) => r.id === id && r.status !== "parked")) ?? [];
+  const seven = live7.length ? live7 : null;
+  const threads = sevenFirst(rows, seven);
   const fmt = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
   const skillLine = await skillContextLine(env, now);
   const brain = await brainContextLines(env);
   const [plateauLine, ritualLine, experiment] = await Promise.all([
     plateauContext(env, now),
     ritualContextLine(env, now),
-    env.DB.prepare(`SELECT hypothesis, metric, end_at FROM experiments WHERE verdict IS NULL AND end_at >= ? ORDER BY id DESC LIMIT 1`).bind(now.toISOString())
+    env.DB.prepare(`SELECT hypothesis, metric, end_at FROM experiments WHERE verdict IS NULL AND replaced_at IS NULL AND end_at >= ? ORDER BY id DESC LIMIT 1`).bind(now.toISOString())
       .first<{ hypothesis: string; metric: string | null; end_at: string }>().catch(() => null),
   ]);
   const correction = (ev: string) => {
@@ -79,8 +86,8 @@ export async function coachContext(env: Env, now: Date, calendarFetch?: Fetcher)
       session[0] ? `In a focus session now: ${session[0].thread_name}, step "${session[0].step}", ${session[0].planned_minutes} min from ${fmt(session[0].started_at)}.` : "",
       cal?.connected ? (cal.events.length ? cal.events.map((e) => `- ${e.allDay ? "all day" : `${fmt(e.start)} to ${fmt(e.end)}`}: ${e.title}`).join("\n") : "No events today.") : "Calendars not connected."]
       .filter(Boolean).join("\n"),
-    active_threads: active.slice(0, 15).map(line).join("\n"),
-    stalled_threads: [...threads.filter((t) => t.status === "stalled").slice(0, 10).map(line),
+    active_threads: [seven ? "Order: his accepted active 7 from Your Map comes first." : "", ...active.slice(0, 15).map((t) => line(t, seven))].filter(Boolean).join("\n"),
+    stalled_threads: [...threads.filter((t) => t.status === "stalled").slice(0, 10).map((t) => line(t, seven)),
       // M10 item 1: a parked thread whose review date came is due for a call (keep parked, restart or kill).
       ...threads.filter((t) => parkedDue(t, now)).slice(0, 10).map((t) => `${line(t)}; ${parkedLine(t.decision_due_at!, PARK_DAYS)} (due for a call in the weekly review)`)].join("\n"),
     confirmed_beliefs_top: beliefs.filter((b) => b.status === "confirmed" || b.status === "corrected").slice(0, 15).map((b) => `- ${b.group_label === "North star" ? "North star: " : ""}${b.statement}${correction(b.evidence)}`)

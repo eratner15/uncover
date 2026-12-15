@@ -117,6 +117,29 @@ describe("GET /api/home", () => {
     expect(body.outcomes.line).toBeNull();
   });
 
+  it("Needs Evan N: an accepted 7 on Your Map sets the order of the one thing, the top three and I'm frozen", async () => {
+    const e = env();
+    await seedActive(e);
+    // A changed 7 that he has not accepted yet does not change Home.
+    await e.DB.prepare(`INSERT INTO map_seven (thread_ids, change) VALUES ('[8,3,5]', 'swap')`).run();
+    expect((await get(e, "/api/home")).body.one_thing.thread_id).toBe(5);
+    await e.DB.prepare(`INSERT INTO map_seven (thread_ids, change, accepted_at) VALUES ('[8,3,5]', 'accept', ?)`).bind(NOW.toISOString()).run();
+    const { body } = await get(e, "/api/home");
+    expect(body.one_thing.thread_id).toBe(8);
+    expect(body.top_three.items.map((x: any) => x.text)).toEqual([await name(e, 8), `${await name(e, 3)}: Write the intro`, `${await name(e, 5)}: Ship the sample report`]);
+    expect((await get(e, "/api/home/frozen")).body.threads.slice(0, 3).map((t: any) => t.id)).toEqual([8, 3, 5]);
+  });
+
+  it("Needs Evan N: threads outside the accepted 7 keep their order after it, and a focus pick does not jump the 7", async () => {
+    const e = env();
+    await seedActive(e);
+    await e.DB.prepare(`UPDATE threads SET focus_slot = 1 WHERE id = 5`).run();
+    await e.DB.prepare(`INSERT INTO map_seven (thread_ids, change, accepted_at) VALUES ('[3]', 'accept', ?)`).bind(NOW.toISOString()).run();
+    const { body } = await get(e, "/api/home");
+    expect(body.one_thing.thread_id).toBe(3);
+    expect(body.top_three.items.map((x: any) => x.text)).toEqual([`${await name(e, 3)}: Write the intro`, `${await name(e, 5)}: Ship the sample report`, await name(e, 8)]);
+  });
+
   it("has no one thing before any thread is active", async () => {
     const { body } = await get(env(), "/api/home");
     expect(body.one_thing).toBeNull();

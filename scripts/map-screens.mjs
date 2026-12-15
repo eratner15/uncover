@@ -177,6 +177,12 @@ await confirmBtn("Accept").click();
 await sheet.waitFor({ state: "detached" });
 await page.getByText("You accepted this set.").waitFor();
 check("accept saves the set", (await (await fetch(`${BASE}/api/map`)).json()).seven_status === "accepted");
+{
+  // Needs Evan N: one order everywhere. Home (I'm frozen list) now follows the accepted 7.
+  const m = await (await fetch(`${BASE}/api/map`)).json();
+  const fz = await (await fetch(`${BASE}/api/home/frozen`)).json();
+  check("Home follows the accepted 7 order", fz.threads.slice(0, 3).map((t) => t.id).join() === m.active_seven.slice(0, 3).map((t) => t.id).join(), `${fz.threads.map((t) => t.id)} vs ${m.active_seven.map((t) => t.id)}`);
+}
 
 // Swap the 7th thread for another one: tap Swap, pick, confirm.
 const before = (await (await fetch(`${BASE}/api/map`)).json());

@@ -121,10 +121,13 @@ check("a change verdict offers an experiment", /A shorter evening review helps\.
 check("no sideways scroll after close", !(await overflow()));
 await noDash("close");
 await shot("change");
+check("the change says it replaces the open experiment (one at a time)", /One experiment at a time\. This replaces:/.test(await change.innerText().catch(() => "")), await change.innerText().catch(() => "none"));
 await change.getByRole("button", { name: "Start this change" }).click();
 await change.getByText(/Started\. It runs for 7 days\./).waitFor();
 const after = await page.evaluate(() => fetch("/api/review").then((r) => r.json()));
 check("the change offer is gone once started", (after.changes ?? []).length === 0);
+const openExps = sql(`SELECT hypothesis FROM experiments WHERE verdict IS NULL AND replaced_at IS NULL`);
+check("one experiment open at a time: the new one replaced the others", openExps.length === 1 && /shorter evening review/.test(openExps[0].hypothesis) && /shorter evening review/.test(after.open_experiment?.hypothesis ?? ""), JSON.stringify(openExps));
 
 check("no page errors", errors.length === 0, errors.join(" | "));
 await b.close();

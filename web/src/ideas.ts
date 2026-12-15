@@ -15,7 +15,7 @@ type Idea = {
   open_count: number; outcome: string | null;
 };
 type Thread = { id: number; name: string; domain: string; status: string };
-type List = { ideas: Idea[]; counts: { inbox: number; ready: number; parked: number }; open_threads: number; cap: number; one_out: boolean; threads: Thread[]; north_stars: string[] };
+type List = { ideas: Idea[]; counts: { inbox: number; ready: number; parked: number }; active_threads: number; open_threads: number; cap: number; one_out: boolean; seven: Thread[]; threads: Thread[]; north_stars: string[] };
 
 const close = () => { location.hash = /^#ideas\/uncover/.test(location.hash) ? "#uncover" : ""; };
 const title = (t: string) => h("h1", { class: "serif", style: "font-size:28px;line-height:1.15;overflow-wrap:anywhere" }, t);
@@ -74,8 +74,8 @@ export async function list(host: IdeasHost): Promise<void> {
   const parked = data.ideas.filter((i) => i.outcome === "parked");
   host.show(frame(host, "",
     title("Idea inbox"),
-    h("p", { class: "muted" }, "Each idea cools for 72 hours. Then you score it. A new thread needs room: one in, one out."),
-    h("p", { class: "small muted" }, `${data.open_threads} open ${data.open_threads === 1 ? "thread" : "threads"}. The cap is ${data.cap}.`),
+    h("p", { class: "muted" }, "Each idea cools for 72 hours. Then you score it. A new thread needs room in your active 7: one in, one out."),
+    h("p", { class: "small muted" }, `Your active 7 has ${data.active_threads} of ${data.cap} threads.`),
     inbox.length ? null : h("p", { class: "card", style: "padding:14px;margin:0" }, "No new ideas. Capture one from Home when it comes. Then go back to your thread."),
     ...inbox.map((i) => ideaCard(host, i, data)),
     parked.length ? h("p", { class: "kicker", style: "margin-top:8px" }, `Parked (${parked.length})`) : null,
@@ -206,9 +206,9 @@ function promote(host: IdeasHost, i: Idea, data: List): void {
   const decBtns: HTMLElement[] = [];
   const outPart = data.one_out ? h("div", { style: "display:flex;flex-direction:column;gap:8px" },
     h("p", { class: "kicker amber", style: "margin:8px 0 0" }, "One in, one out"),
-    h("p", { id: "idea-out-label", style: "margin:0" }, `You have ${data.open_threads} open threads. The cap is ${data.cap}. Pick one to close first.`),
+    h("p", { id: "idea-out-label", style: "margin:0" }, `Your active ${data.cap} is full. Pick one of them to close first.`),
     h("div", { role: "radiogroup", "aria-labelledby": "idea-out-label", style: "display:flex;flex-direction:column;gap:6px" },
-      ...data.threads.map((t) => {
+      ...data.seven.map((t) => {
         const b = h("button", { class: "btn opt", role: "radio", "aria-checked": "false", onclick: () => { outId = t.id; outBtns.forEach((x) => x.setAttribute("aria-checked", String(x === b))); } }, `${t.name} (${t.domain})`);
         outBtns.push(b);
         return b;
@@ -231,10 +231,10 @@ function promote(host: IdeasHost, i: Idea, data: List): void {
     try {
       const r = await call<{ crisis?: unknown; out?: string | null }>(`/api/ideas/${i.id}/promote`, { name: n, domain, out: data.one_out ? { thread_id: outId, decision: outDecision } : undefined });
       if (r.crisis) { host.show(frame(host, "Care", careCard())); return; }
-      done(host, "New thread.", r.out ? `${n} is now a thread. ${r.out} made room for it.` : `${n} is now a thread. Give it a first step in Focus.`);
+      done(host, "New thread.", r.out ? `${n} is now a thread in your active 7. ${r.out} made room for it.` : `${n} is now a thread in your active 7. Give it a first step in Focus.`);
     } catch (e) {
       if (e instanceof CallError && e.body.error === "one_out") {
-        // The thread count changed since this screen loaded: show it again with the one-out step.
+        // The active 7 changed since this screen loaded: show it again with the one-out step.
         try { promote(host, i, await call<List>("/api/ideas")); } catch (e2) { failed(host, e2, () => void list(host)); }
         return;
       }

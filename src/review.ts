@@ -172,11 +172,28 @@ export async function changeSuggestions(env: Env, now: Date): Promise<Array<{ fl
   return out;
 }
 
-async function startExperiment(env: Env, now: Date, e: { text: string; measure: string | null }): Promise<number> {
+/** Open experiment: no verdict and not replaced. Needs Evan O: there is never more than one. */
+export const OPEN_EXPERIMENT = `verdict IS NULL AND replaced_at IS NULL`;
+
+/** The one open experiment, or null. */
+export async function openExperiment(env: Env): Promise<{ id: number; hypothesis: string } | null> {
+  return env.DB.prepare(`SELECT id, hypothesis FROM experiments WHERE ${OPEN_EXPERIMENT} ORDER BY id DESC LIMIT 1`).first<{ id: number; hypothesis: string }>().catch(() => null);
+}
+
+/**
+ * Start one experiment for 7 days. Needs Evan O (2026-12-15): one at a time, new replaces old. Every other open
+ * experiment ends as replaced (no verdict). `answered` is an experiment that gets his verdict in
+ * the same step (the weekly close), so it is not marked replaced.
+ */
+export async function startExperiment(env: Env, now: Date, e: { text: string; measure: string | null }, answered: number | null = null): Promise<number> {
+  const stamp = now.toISOString();
   const end = new Date(now.getTime() + 7 * 86400000).toISOString();
   const ins = await env.DB.prepare(`INSERT INTO experiments (hypothesis, behavior, start_at, end_at, metric) VALUES (?, ?, ?, ?, ?)`)
-    .bind(e.text, e.text, now.toISOString(), end, e.measure || null).run();
-  return Number(ins.meta.last_row_id);
+    .bind(e.text, e.text, stamp, end, e.measure || null).run();
+  const id = Number(ins.meta.last_row_id);
+  await env.DB.prepare(`UPDATE experiments SET replaced_at = ?, replaced_by = ?, updated_at = ? WHERE ${OPEN_EXPERIMENT} AND id != ? AND id IS NOT ?`)
+    .bind(stamp, id, stamp, id, answered).run();
+  return id;
 }
 
 /** M10 item 4c: the decision log, newest first. Read only. */
@@ -254,11 +271,11 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
   const now = (deps.now ?? (() => new Date()))();
   if (request.method === "GET" && url.pathname === "/api/review") {
     const stats = await weekStats(env, now);
-    const [r, list, lastExp, prev, skill, curve, plateau, skillOff, stars, patterns, changes] = await Promise.all([
+    const [r, list, lastExp, prev, skill, curve, plateau, skillOff, stars, patterns, changes, openExp] = await Promise.all([
       row(env, stats.week),
       triageList(env, now),
       // An experiment he started in the last 3 days (a one-tap pattern or change) is too new for a verdict this week.
-      env.DB.prepare(`SELECT id, hypothesis, metric, start_at, end_at, verdict FROM experiments WHERE start_at IS NULL OR start_at < ? ORDER BY id DESC LIMIT 1`).bind(new Date(now.getTime() - 3 * 86400000).toISOString()).first(),
+      env.DB.prepare(`SELECT id, hypothesis, metric, start_at, end_at, verdict FROM experiments WHERE replaced_at IS NULL AND (start_at IS NULL OR start_at < ?) ORDER BY id DESC LIMIT 1`).bind(new Date(now.getTime() - 3 * 86400000).toISOString()).first(),
       env.DB.prepare(`SELECT left_open FROM weekly_reviews WHERE week < ? AND completed_at IS NOT NULL ORDER BY week DESC LIMIT 1`).bind(stats.week).first<{ left_open: string | null }>(),
       skillState(env, now, stats.catches),
       getCurve(env, now).catch(() => null),
@@ -267,11 +284,12 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
       northStars(env),
       patternState(env, now),
       changeSuggestions(env, now),
+      openExperiment(env),
     ]);
     // Section 10.6.3: a thread left undecided at the last closed review must get a call this time. It comes first.
     const second = new Set<number>(prev?.left_open ? (JSON.parse(prev.left_open) as number[]) : []);
     const triage = list.map((t) => ({ ...t, second: second.has(t.id) })).sort((a, b) => Number(b.second) - Number(a.second));
-    return json({ ...stats, triage, read: r?.read ? JSON.parse(r.read) : null, read_source: r?.read_source ?? null, done: !!r?.completed_at, last_experiment: lastExp ?? null, skill: skillOff ? null : skill, curve: curve ? { total: curve.total, this_week: curve.this_week, line: curve.line } : null, plateau: plateau ? plateauView(plateau) : null, north_stars: stars, patterns, changes });
+    return json({ ...stats, triage, read: r?.read ? JSON.parse(r.read) : null, read_source: r?.read_source ?? null, done: !!r?.completed_at, last_experiment: lastExp ?? null, skill: skillOff ? null : skill, curve: curve ? { total: curve.total, this_week: curve.this_week, line: curve.line } : null, plateau: plateau ? plateauView(plateau) : null, north_stars: stars, patterns, changes, open_experiment: openExp });
   }
   if (request.method === "GET" && url.pathname === "/api/review/decisions") return json({ decisions: await decisionLog(env) });
   if (request.method === "GET" && url.pathname === "/api/review/report") {
@@ -375,8 +393,10 @@ export async function handleReview(request: Request, env: Env, url: URL, deps: {
       const r = (await row(env, stats.week))!;
       const read = r.read ? (JSON.parse(r.read) as ReviewRead) : null;
       let expId: number | null = r.experiment_id;
-      if (body.accept_experiment === true && read?.experiment && !expId) expId = await startExperiment(env, now, read.experiment);
       const verdict = typeof body.last_verdict === "string" && ["keep", "change", "drop", "inconclusive"].includes(body.last_verdict) ? body.last_verdict : null;
+      // The experiment he answers now keeps his verdict. Any other open one is replaced by the new one (Needs Evan O).
+      const answered = verdict && Number.isInteger(body.last_experiment_id) ? (body.last_experiment_id as number) : null;
+      if (body.accept_experiment === true && read?.experiment && !expId) expId = await startExperiment(env, now, read.experiment, answered);
       const stmts = [
         env.DB.prepare(`UPDATE weekly_reviews SET completed_at = ?, experiment_id = ?, stats = ?, left_open = ?, updated_at = ? WHERE week = ?`)
           .bind(now.toISOString(), expId, JSON.stringify(stats), JSON.stringify((await triageList(env, now)).map((t) => t.id)), now.toISOString(), stats.week),
