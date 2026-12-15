@@ -28,7 +28,7 @@ async function hmac(keyText: string, msg: string): Promise<string> {
 }
 
 /** Equal-time string compare (both sides are fixed-length HMACs). */
-function same(a: string, b: string): boolean {
+export function same(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);

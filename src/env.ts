@@ -23,6 +23,8 @@ export interface Env {
   ENCRYPTION_KEY?: string;
   /** App password (Evan sets it in the Cloudflare dashboard). Without it nobody can sign in, except local dev. */
   APP_PASSWORD?: string;
+  /** Secret path token for the chat connection at /mcp/<token> (chat-first week, 2026-12-15). Unset: /mcp is off. */
+  MCP_TOKEN?: string;
   GITHUB_TOKEN?: string;
   /** Notion internal integration token (read content only). Pages must be shared with the integration. */
   NOTION_TOKEN?: string;

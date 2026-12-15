@@ -44,6 +44,7 @@ import { syncRepoActivity } from "./repoActivity";
 import { syncNotion } from "./notion";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { handleHome } from "./home";
+import { handleMcp } from "./mcp";
 import { handleMap } from "./map";
 import { handleData } from "./data";
 import { EVENING_CRON, handlePushRoutes, runEveningPush } from "./push/evening";
@@ -100,6 +101,9 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   // Sign-in: the app password page and its API are public. So are the few files the page and the
   // home-screen icon need. Everything else needs a session (or a Cloudflare Access token).
+  // Chat connection: its own secret path token, then the app API inside with an internal session.
+  const mcp = await handleMcp(request, env, url, (r) => route(r, env));
+  if (mcp) return mcp;
   if (url.pathname === "/login") return loginPage();
   if (url.pathname === "/api/login" && request.method === "POST") return login(request, env);
   if (url.pathname === "/api/logout" && request.method === "POST") return json({ ok: true }, 200, { "set-cookie": clearCookie });
