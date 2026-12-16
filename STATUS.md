@@ -2,6 +2,14 @@
 
 **Chat-first week, 2026-12-15 to 2026-12-22 (Evan: "Try chat first week").** Evan drives Uncover from a Claude chat through the chat connection: `src/mcp.ts`, a remote MCP server at `/mcp/<MCP_TOKEN>` (Worker secret; never print it). 12 tools: today, map, plan day, mark top, capture, ideas, evening review, wins, change the 7, park/kill/absorb, weekly review, day vs plan. Each calls the app API inside the Worker, so the crisis check, limits and encryption run unchanged. Each call logs `mcp_<tool>` in run_log (name only). The nightly build adds no new screens this week; it counts use and writes `docs/chat-first-week.md` on 2026-12-22. App password reset by Evan on 2026-12-15 (value not recorded anywhere). **Last recorded live version: 70a38513** (2026-12-15, M/N/O, migration 0043, chat connection; released after Cloudflare 10013 errors cleared). Chat connection tested live: 12 tools, wrong token 404.
 
+**Chat-first week counts (nightly report; counts only, no personal text).**
+
+| Day (UTC) | Chat tool calls | Plans saved | Captures | Evening reviews | Top items done | Threads closed |
+|---|---|---|---|---|---|---|
+| 2026-12-15 | 1 (setup test, uncover_today) | 0 | 0 | 0 | 0 | 0 |
+
+**Not deployed yet (nightly 2026-12-16):** the morning plan (and the chat "plan day" tool) now leads with the accepted Map 7, like Home and the coach (Needs Evan N). The nightly run had no Cloudflare deploy values, so the live version stays 70a38513.
+
 **Deploy, 2026-12-15 (daytime cloud session).** Live version: **4ca422ca** at https://uncover.ratlinks.com. It carries M11 (weekly review page, "Today against your plan"), E19 (two-minute start on Home) and the Astra design work. No migration. `npm run gates` 47/47 passed first. Sign-in works with the current password (tested live). The 5 failed tries on 2026-12-15 were typing, not the server: the sign-in page now has "Show password" and no autocorrect. The nightly scheduled task now runs the gates and deploys the preview by itself when build/loop has new commits (its environment has the Cloudflare token; the deploy script reads the Access values from the live Worker).
 
 **Astra design review, 2026-12-12.** [Read the phone review](https://github.com/eratner15/uncover/blob/build/loop/docs/design/REVIEW.md) • [System](docs/design/SYSTEM.md) • [Quick shots](docs/design/SHOT.md) • [Visual review](docs/design/VISUAL.md) • [iPhone](docs/design/DEVICE_CHECKS.md)
@@ -222,6 +230,9 @@ Evan asked: "what do I need to do next to get this ready for primetime". An agen
 - [x] Service worker version stamped at build time (content hash of the shell files, so it changes only when they change). All four done 2026-12-11, deployed as 1322e0cf.
 
 ## Needs Evan
+
+**Nightly 2026-12-16.** (1) This nightly run had no CLOUDFLARE_API_TOKEN and no CLOUDFLARE_ACCOUNT_ID in its environment, so it could not deploy. Add both to the scheduled task's environment, or run `npm ci && npm run gates && npm run deploy:preview:full` on build/loop. (2) Day 1 of the chat-first week had no chat use. If you have not done it, add the chat connection in Claude (Settings > Connectors, URL `https://uncover.ratlinks.com/mcp/<MCP_TOKEN>`). (3) The Focus page still shows its own Focus picks, not the accepted 7. Say "Focus follows the 7 too" if you want that (a fix, no new screen).
+
 
 **Evan's answers, 2026-12-15 (interview in the daytime session). Nightly runs: build these in this order, smallest first.**
 1. P: "Small next steps". Build the run's list: (a) the coach reads "today against your plan"; (b) one Friday weekly-review push (Friday only, never on top of the evening ping); (c) a list of past weekly pages. Then stop and ask again.

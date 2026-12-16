@@ -13,6 +13,7 @@ import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { localNow, validTimeZone } from "./push/schedule";
 import { eventsForDay, zonedToUtc, type DayEvent } from "./shared/ics";
 import { markConnector } from "./repos";
+import { acceptedSevenIds } from "./mapSeven";
 import { dayLine, firstPhysicalStep, freeBlocks, meetingMinutes, prefillTopThree, sleepHours, sleepKey, WORKDAY } from "./shared/morning";
 
 export class MorningError extends Error {}
@@ -89,6 +90,16 @@ export async function calendarDay(env: Env, day: string, tz: string, get: Fetche
 }
 
 async function focusThreads(env: Env): Promise<Array<{ id: number; name: string; next_step: string | null }>> {
+  // Needs Evan N (2026-12-15): "one order everywhere". An accepted Map 7 leads the morning plan too.
+  const seven = await acceptedSevenIds(env).catch(() => null);
+  if (seven?.length) {
+    const { results: open } = await env.DB.prepare(
+      `SELECT id, name, next_step FROM threads WHERE status NOT IN ('done','killed','parked') AND merged_into IS NULL`,
+    ).all<{ id: number; name: string; next_step: string | null }>().catch(() => ({ results: [] as Array<{ id: number; name: string; next_step: string | null }> }));
+    const byId = new Map(open.map((t) => [t.id, t]));
+    const picked = seven.map((id) => byId.get(id)).filter((t): t is { id: number; name: string; next_step: string | null } => !!t).slice(0, 3);
+    if (picked.length) return picked;
+  }
   const { results } = await env.DB.prepare(
     `SELECT id, name, next_step FROM threads WHERE focus_slot IS NOT NULL ORDER BY focus_slot LIMIT 3`,
   ).all<{ id: number; name: string; next_step: string | null }>();

@@ -452,3 +452,10 @@ Retested First Uncover and Home on the corrected build. Both Map captures show t
 **Cost.** App API spend: about $0. Build session: one Opus session plus one subagent.
 **Needs Evan.** Add the chat connection in Claude (Settings > Connectors). H (phone ping), 3 (GitHub token), E (Notion), 4 (Remote Control folder).
 **Deploy update.** Cloudflare 10013 cleared after about 25 minutes; live version 70a38513. Live check: /health 200, MCP tools/list 12, uncover_today ok, wrong token 404.
+
+## 2026-12-16 (build/loop, nightly scheduled session, about 01:13 to 01:25 UTC)
+**Did.** Chat-first week rules: no new screens. (1) Counted use on the preview D1 through the Cloudflare connector (counts only, no personal text). 2026-12-15: chat tool calls 1 (the setup test, uncover_today); plans saved 0; captures 0; evening reviews 0; top items done 0; threads closed 0. run_log errors in 3 days: 0. Open feedback notes: 0. (2) Fix for Needs Evan N: the morning plan (`src/morning.ts`, also behind the chat "plan day" tool) now leads with the accepted Map 7, skipping closed and merged threads. With no accepted 7 it keeps Focus picks, then rank.
+**Tests.** Vitest 815/815 (2 new morning tests). Typecheck clean. Full `npm run gates` not run: no deploy was possible.
+**Deploy.** None. CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set in this run's environment. Live stays 70a38513; the morning fix waits for a deploy.
+**Cost.** App API spend: $0. Build session: one Opus session, about 12 minutes.
+**Needs Evan.** Cloudflare values for the nightly run (or deploy by hand). Add the chat connection in Claude if not done. Optional: Focus page follows the 7. Still open: H, 3, E, 4.

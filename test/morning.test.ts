@@ -38,6 +38,26 @@ describe("morning launch API", () => {
     expect(m.focus[0].name).toBe("Zenith");
   });
 
+  it("leads with the accepted Map 7 over focus picks, skipping closed threads (Needs Evan N)", async () => {
+    const e = env();
+    await seedFocus(e);
+    const ids = (await e.DB.prepare(`SELECT id FROM threads ORDER BY id LIMIT 5`).all<{ id: number }>()).results.map((r) => r.id);
+    await e.DB.prepare(`UPDATE threads SET name = 'Closed one', status = 'done' WHERE id = ?`).bind(ids[4]).run();
+    await e.DB.prepare(`UPDATE threads SET name = 'Third', status = 'active', next_step = NULL WHERE id = ?`).bind(ids[2]).run();
+    await e.DB.prepare(`INSERT INTO map_seven (thread_ids, change, accepted_at) VALUES (?, 'accept', ?)`)
+      .bind(JSON.stringify([ids[4], ids[2], ids[1], ids[0]]), NOW.toISOString()).run();
+    const m = await get(e);
+    expect(m.focus.map((t: any) => t.name)).toEqual(["Third", "LCS", "Zenith"]);
+  });
+
+  it("keeps focus picks when the Map 7 is only saved, not accepted", async () => {
+    const e = env();
+    await seedFocus(e);
+    const ids = (await e.DB.prepare(`SELECT id FROM threads ORDER BY id LIMIT 2`).all<{ id: number }>()).results.map((r) => r.id);
+    await e.DB.prepare(`INSERT INTO map_seven (thread_ids, change) VALUES (?, 'swap')`).bind(JSON.stringify([ids[1], ids[0]])).run();
+    expect((await get(e)).focus[0].name).toBe("Zenith");
+  });
+
   it("reads both calendars, never returns the feed URLs, and survives one failing feed", async () => {
     const e = env({ CALENDAR_ICS_URLS: "https://calendar.google.com/calendar/ical/secret/basic.ics\nwebcal://outlook.office365.com/owa/calendar/secret/calendar.ics" });
     const m = await get(e, async (u) => {
