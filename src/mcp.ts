@@ -156,6 +156,32 @@ export const TOOLS: Tool[] = [
     inputSchema: { type: "object", properties: {} },
     call: () => ({ method: "GET", path: "/api/brain/today" }),
   },
+  {
+    name: "uncover_focus_start",
+    description: "Start a focus session on one thread (thread_id from uncover_map or uncover_today) for 5 to 120 minutes. step is optional: the one small step for this session. Starting a new session ends a running one as switched. The result has active.id: keep it for uncover_focus_end.",
+    inputSchema: {
+      type: "object",
+      properties: { thread_id: { type: "integer" }, minutes: { type: "integer", minimum: 5, maximum: 120 }, step: { type: "string", maxLength: 500 } },
+      required: ["thread_id", "minutes"],
+    },
+    call: (a) => ({ method: "POST", path: "/api/focus/start", body: { thread_id: a.thread_id, minutes: a.minutes, step: str(a.step) ?? null } }),
+  },
+  {
+    name: "uncover_focus_end",
+    description: "End the running focus session. outcome is done, moved or stuck. next_step is optional and goes on the thread. Get session_id from uncover_focus_start or uncover_focus (active.id).",
+    inputSchema: {
+      type: "object",
+      properties: { session_id: { type: "integer" }, outcome: { type: "string", enum: ["done", "moved", "stuck"] }, next_step: { type: "string", maxLength: 500 } },
+      required: ["session_id", "outcome"],
+    },
+    call: (a) => ({ method: "POST", path: "/api/focus/end", body: { session_id: a.session_id, outcome: a.outcome, next_step: str(a.next_step) ?? null } }),
+  },
+  {
+    name: "uncover_focus",
+    description: "Focus now: the up-to-3 focus threads, the other threads, threads touched today, and the running session (active) if there is one.",
+    inputSchema: { type: "object", properties: {} },
+    call: () => ({ method: "GET", path: "/api/focus" }),
+  },
 ];
 
 const rpc = (id: unknown, result: unknown) => ({ jsonrpc: "2.0", id, result });

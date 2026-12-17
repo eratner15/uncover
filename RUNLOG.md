@@ -459,3 +459,10 @@ Retested First Uncover and Home on the corrected build. Both Map captures show t
 **Deploy.** None. CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set in this run's environment. Live stays 70a38513; the morning fix waits for a deploy.
 **Cost.** App API spend: $0. Build session: one Opus session, about 12 minutes.
 **Needs Evan.** Cloudflare values for the nightly run (or deploy by hand). Add the chat connection in Claude if not done. Optional: Focus page follows the 7. Still open: H, 3, E, 4.
+
+## 2026-12-17 (build/loop, nightly scheduled session, about 01:13 to 01:25 UTC)
+**Did.** Chat-first week rules: no new screens. (1) Counted use on the preview D1 through the Cloudflare connector (counts only, no personal text). 2026-12-16: chat tool calls 0; plans saved 0; captures 0; evening reviews 0; top items done 0; threads closed 0. App use outside chat: 1 focus session ended in the app (01:52 UTC). run_log errors since 2026-12-14: 0. Feedback notes: 0. Daily cron ok (stall_detect ok; repo, activity and Notion jobs skipped for missing config, as before). (2) Chat connection: 3 new tools, `uncover_focus`, `uncover_focus_start`, `uncover_focus_end`, so a focus session can start and end from chat. They call the app's own focus routes (same checks and limits). 15 tools now.
+**Tests.** Vitest 816/816 (1 new MCP test). Typecheck clean. Full `npm run gates` not run: no deploy was possible.
+**Deploy.** None. CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set in this run's environment. Live stays 70a38513.
+**Cost.** App API spend: $0. Build session: one Opus session, about 12 minutes.
+**Needs Evan.** Cloudflare values for the nightly run (or deploy by hand). Add the chat connection in Claude if not done; 0 chat use in 2 days. Still open: H, 3, E, 4.

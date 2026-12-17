@@ -39,6 +39,17 @@ describe("chat connection (MCP)", () => {
     expect(r.result.isError).toBe(false);
   });
 
+  it("starts and ends a focus session through the app's focus routes", async () => {
+    seen.length = 0;
+    const call = async (name: string, args: unknown) =>
+      JSON.parse(((await (await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", id: 6, method: "tools/call", params: { name, arguments: args } }))!.json()) as any).result.content[0].text);
+    expect(await call("uncover_focus_start", { thread_id: 4, minutes: 25 })).toEqual({ path: "/api/focus/start", method: "POST", body: { thread_id: 4, minutes: 25, step: null } });
+    expect(await call("uncover_focus_end", { session_id: 9, outcome: "moved", next_step: "Draft the outline" })).toEqual({
+      path: "/api/focus/end", method: "POST", body: { session_id: 9, outcome: "moved", next_step: "Draft the outline" },
+    });
+    expect(await call("uncover_focus", {})).toEqual({ path: "/api/focus", method: "GET", body: null });
+  });
+
   it("reports an unknown tool and an unknown method", async () => {
     const r = await (await post(`/mcp/${TOKEN}`, { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "send_email" } }))!.json() as any;
     expect(r.result.isError).toBe(true);
