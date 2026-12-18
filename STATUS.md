@@ -8,8 +8,9 @@
 |---|---|---|---|---|---|---|
 | 2026-12-15 | 1 (setup test, uncover_today) | 0 | 0 | 0 | 0 | 0 |
 | 2026-12-16 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2026-12-17 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-App use 2026-12-16 outside chat: 1 focus session ended in the app (01:52 UTC). No chat tool call in 2 days. If the chat connection is not added in Claude yet, the week has no data to judge.
+App use 2026-12-16 outside chat: 1 focus session ended in the app (01:52 UTC). App use 2026-12-17: none (0 focus sessions, 0 check-ins). No chat tool call in 3 days. If the chat connection is not added in Claude yet, the week has no data to judge. Nightly 2026-12-18 made no code change: with no use, a new tool would be a guess.
 
 **Not deployed yet (nightly 2026-12-16 and 2026-12-17):** chat focus tools (uncover_focus, uncover_focus_start, uncover_focus_end: start and end a focus session from chat, because the one app action on 2026-12-16 was a focus session). The morning plan (and the chat "plan day" tool) now leads with the accepted Map 7, like Home and the coach (Needs Evan N). The nightly run had no Cloudflare deploy values, so the live version stays 70a38513.
 
