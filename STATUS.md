@@ -9,8 +9,9 @@
 | 2026-12-15 | 1 (setup test, uncover_today) | 0 | 0 | 0 | 0 | 0 |
 | 2026-12-16 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2026-12-17 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2026-12-18 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-App use 2026-12-16 outside chat: 1 focus session ended in the app (01:52 UTC). App use 2026-12-17: none (0 focus sessions, 0 check-ins). No chat tool call in 3 days. If the chat connection is not added in Claude yet, the week has no data to judge. Nightly 2026-12-18 made no code change: with no use, a new tool would be a guess.
+App use 2026-12-16 outside chat: 1 focus session ended in the app (01:52 UTC). App use 2026-12-17: none (0 focus sessions, 0 check-ins). App use 2026-12-18: none (0 focus sessions, 0 check-ins, 0 coach messages, 0 wins; last sign-in try 2026-12-16). No chat tool call in 4 days. If the chat connection is not added in Claude yet, the week has no data to judge. Nightly 2026-12-18 and 2026-12-19 made no code change: with no use, a new tool would be a guess.
 
 **Not deployed yet (nightly 2026-12-16 and 2026-12-17):** chat focus tools (uncover_focus, uncover_focus_start, uncover_focus_end: start and end a focus session from chat, because the one app action on 2026-12-16 was a focus session). The morning plan (and the chat "plan day" tool) now leads with the accepted Map 7, like Home and the coach (Needs Evan N). The nightly run had no Cloudflare deploy values, so the live version stays 70a38513.
 
@@ -234,6 +235,8 @@ Evan asked: "what do I need to do next to get this ready for primetime". An agen
 - [x] Service worker version stamped at build time (content hash of the shell files, so it changes only when they change). All four done 2026-12-11, deployed as 1322e0cf.
 
 ## Needs Evan
+
+**Nightly 2026-12-19.** (1) Still no CLOUDFLARE_API_TOKEN and no CLOUDFLARE_ACCOUNT_ID in the nightly environment: no deploy for 4 nights. The morning Map 7 fix and the 3 chat focus tools wait on build/loop. (2) Day 4 of the chat-first week: 0 chat tool calls and 0 app use on 2026-12-18. If the chat connection is not added in Claude, the week ends on 2026-12-22 with no data. Then the report can only say "not tested". Do you want to extend the week by 7 days from the day you add the connection?
 
 **Nightly 2026-12-17.** (1) Still no CLOUDFLARE_API_TOKEN and no CLOUDFLARE_ACCOUNT_ID in the nightly environment: no deploy for 2 nights. Two fixes wait on build/loop (morning plan follows the 7; 3 chat focus tools). Add both values to the scheduled task, or run `npm ci && npm run gates && npm run deploy:preview:full` on build/loop. (2) Day 2 of the chat-first week: 0 chat tool calls on 2026-12-15 (after the setup test) and 2026-12-16. Is the chat connection added in Claude (Settings > Connectors, URL https://uncover.ratlinks.com/mcp/<MCP_TOKEN>)? If not, the week gives no data for the 2026-12-22 decision. Option: extend the week by the days lost.
 
