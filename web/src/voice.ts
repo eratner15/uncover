@@ -5,7 +5,7 @@ export function canRecord(): boolean {
   return typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
 }
 
-async function transcribe(blob: Blob, context: string): Promise<string> {
+export async function transcribe(blob: Blob, context: string): Promise<string> {
   const res = await fetch(`/api/voice?context=${encodeURIComponent(context)}`, {
     method: "POST",
     credentials: "same-origin",

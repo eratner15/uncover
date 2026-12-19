@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Calm layer v2 walk-through (M7). Runs on /breathe (no First Uncover needed). 390 x 844, dark and light.
 // Checks: the "other calm tool" row, grounding 5-4-3-2-1, each guided meditation (clock fast-forwarded), the voice
 // toggle, the four calm cards, 5 Whys words never sent, crisis words show the 988 card, and one log row per tool.
@@ -27,7 +28,7 @@ const shot = async (name) => {
   await page.waitForTimeout(250);
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.screenshot({ path: `${OUT}/calm-${name}-${theme}.png` });
+    await auditedShot(page, { path: `${OUT}/calm-${name}-${theme}.png` });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -84,12 +85,12 @@ for (const [q, id, cue, secs] of [["settle", "settle_3", "Feel where your body t
   }
   await btn("Start").click();
   const at = { settle_3: 46, reset_90: 26, wind_down_5: 36 }[id];
-  await page.clock.runFor(at * 1000);
+  await page.clock.fastForward(at * 1000);
   const seen = (loc) => loc.waitFor({ timeout: 3000 }).then(() => true, () => false);
   check(`${id}: cue at ${at} s`, await seen(page.getByText(cue)));
   check(`${id}: time left shows`, await seen(page.getByText(/^\d:\d\d left$/)));
   if (id === "settle_3") await shot("meditate-running");
-  await page.clock.runFor((secs - at + 1) * 1000);
+  await page.clock.fastForward((secs - at + 1) * 1000);
   await page.getByText("Finished.").waitFor();
   await btn("Skip").click();
   await waitLogs(before + 1);
@@ -177,4 +178,4 @@ check("crisis: nothing logged and no words sent", logs.length === before && !pos
 check("no page errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `calm-check: ${failed} failed` : "calm-check: all passed");
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;

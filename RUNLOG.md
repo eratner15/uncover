@@ -354,3 +354,129 @@ Also: the coach context's `active_experiment` section is now filled (running exp
 **Tests.** Vitest 703/703. Typecheck clean. `npm run gates` all passed (twice: before and after the merge).
 **Deploy.** Preview, version 1322e0cf. D1 exported first (local file in the session container; D1 Time Travel also covers it). Migrations 0038 and 0039 applied. Live smoke test: sign-in, Home, App health, export, Settings 200; no cookie gives 401.
 **Needs Evan.** Phone setup (6, H). Optional tokens: C (calendar links), 3 (GitHub token), E (Notion token), D (mail). Advised: offline copy of ENCRYPTION_KEY. G (ASRS wording) still open.
+
+## 2026-12-11 (build/loop, daytime cloud session, M9 items 2 to 4, M10, coach talk mode)
+**Built.** M9 `#brain` "Your days and your brain" (Day Rings, energy curve, transition and behavior cards, tools sweep; encrypted, migration 0040; coach reads it). Spec audit agent proposed M10 "Close the loops". M10 by 4 parallel worktree agents, each on its own dev port: parked threads come back and weekly review loops (rose and thorn patterns, "change" verdict experiment, decision log, north stars); idea inbox with 72 h cooling, score, one in one out and the mirror (migration 0041); living Map (accept, swap, remove the 7; park, kill, absorb; glow and fade; migration 0042); cost card in Settings and Wins Wall on bad days. Coach talk mode (Evan asked for a voice): Whisper in, Deepgram Aura 2 out through Workers AI, phone voice fallback, hands-free, no audio stored, budget fail-closed, crisis ends talk mode.
+**Infra.** `scripts/dev-reset.sh` takes INSPECTOR_PORT so dev servers can run in parallel.
+**Tests.** Vitest 773/773. Typecheck clean. `npm run gates` 46/46.
+**Deploy.** Preview 4ce42f93 (M9), then 18bea036 (M10 and talk mode). D1 exported before each migration. Live checks: `/api/coach/speak` returns MP3 audio; ideas, map, cost and review routes 200; month spend $0.002.
+**Needs Evan.** New: M (idea gate settings), N (Map 7 order), O (one experiment at a time), L (idea scoring). Phone setup still yours.
+
+## 2026-12-11 (build/loop, nightly scheduled session, about 01:13 to 02:40 UTC)
+**Did.** Feedback (`app_feedback` on the preview D1 through the Cloudflare connector): 0 notes. Baseline on `build/loop`: Vitest 773/773, `npm run gates` 46/46, `npm run test:clock` pass at +20, +45 and +120 days. No milestone was chosen after M10, so the run opened M11 "Spec gaps, round 2" with two items that need no decision (Needs Evan P):
+1. Weekly review as one HTML page (section 10.6.7): `GET /api/review/report`, current week live or a closed week from its saved numbers; self-contained, no script, strict CSP, escaped; "Open the week as a page" and "Save the page" on the closed screens.
+2. Planned versus actual Day Ring: `GET /api/brain/today` and a "Today against your plan" card on `#brain` (plan outer ring, today's focus sessions inner ring, one plain outcome line; weekend and no-plan lines).
+Self-improvement job: no change (0 daily-flow runs in 7 days). Logged in `docs/IMPROVEMENT_LOG.md`.
+**Method.** Built in a side git worktree while the baseline gates ran, then cherry-picked.
+**Fixed during the run.** The new review-check step first used `context().newPage()` on a page made by `browser.newPage()`, which Playwright refuses; it now opens its own page with the session cookie.
+**Tests.** Vitest 791/791 (+18: reviewReport 9, dayActual 9). Typecheck, check:gen and guard clean. `npm run gates` 46/46 with the new checks (review +5, brain +5).
+**Deploy.** None: no Cloudflare credentials (the connector reads D1 only). No migration. Command under Needs Evan P.
+**Cost.** App API spend: $0 (no model calls in the new code; tests mock nothing new). Build session: one Opus session, about 1.5 hours (most of it two full gate runs).
+**Needs Evan.** New: P (M11 picked by the nightly; deploy it; what next, or pause). Still open: M, N, O, L, G, H (no push subscription), optional C, D, E, 3.
+
+## 2026-12-12 (build/loop, nightly scheduled session, about 06:13 to 06:35 UTC)
+**Did.** No answer to Needs Evan P and no milestone open, so per P the run did only feedback, the self-improvement job and fixes. Feedback (`app_feedback` on the preview D1 through the Cloudflare connector): 0 notes. Cron health: the 2026-12-11 daily jobs ran (stall detection ok; repo, GitHub and Notion skip without tokens). No bug found, so no fix.
+**Self-improvement job.** No change: 0 daily-flow runs, 0 calm sessions, 0 transitions, 0 coach messages, 0 push subscriptions in 7 days. Logged in `docs/IMPROVEMENT_LOG.md`.
+**Tests.** Vitest 791/791. Typecheck and check:gen clean. `npm run test:clock` pass at +20, +45 and +120 days (installed faketime in the session container). Full `npm run gates` not rerun: the code tree is the same commit that passed 46/46 last night.
+**Deploy.** None: no Cloudflare credentials (the connector reads D1 only). M11 still waits (no migration).
+**Cost.** App API spend: $0. Build session: one Opus session, about 20 minutes.
+**Needs Evan.** P (deploy M11; pick a direction or pause the nightly build). Still open: M, N, O, L, G, H (no push subscription), optional C, D, E, 3.
+
+## 2026-12-12 (build/loop, Astra phase 0)
+
+Read the handoff and project rules. Claimed phases 0 to 4. Used a separate checkout for the starting gates and screenshot review. The original run passed the 791 unit tests and missed the Evening time limit by 3 seconds. The Cloudflare feedback read failed. Replayed the December 12 signal snapshot using the planner. It recommended no automatic changes. The preview command reported missing credentials. Used local test accounts throughout. No live entries, migration or deploy.
+
+## 2026-12-12 (build/loop, Astra phase 1)
+
+Reviewed the five flows and the two return paths. The phone review is linked in STATUS.md with two synthetic examples. Start moved about 290 CSS pixels up in the Saturday fixture. Zero recorded activity cannot tell us whether Home was opened. Kept IA changes as proposals. See Needs Evan Q to T.
+
+## 2026-12-12 (build/loop, Astra phase 2)
+
+Moved Home, Morning, Focus, Transition, Evening, Coach and Talk to classes in app.css. Added SYSTEM.md and design lint with limits on older exceptions. Checked layout in both themes. The fixed-clock class comparison matched 14 of 16 cases. Morning grew one pixel for a three-line task. Checked long input. Updated light text and 988 link targets. No changes to crisis checks, encryption or delivery rules.
+
+## 2026-12-12 (build/loop, Astra phase 3)
+
+Added shot, visual, visual:approve and shared route and state audits. Restored the 11 missing Settings, install and breathing captures. Added 86 new baselines. Reviewed all 381 images with local data. Pinned Playwright and added pngjs. Used local SQLite fixture setup in place of repeated Wrangler CLI launches. Map and Focus now support direct links. Fixed the glow around the enlarged Map targets and a stale Home response that could replace Repair. A test now forces the late response. The return test waits for the Home button to render before timing the tap guard. Real phone checks remain open.
+
+## 2026-12-12 (build/loop, Astra phase 4 and session end)
+
+Prepared E19 at the user's request. Home starts with the two-minute action. Adjustments stay one tap away. The empty state reuses the frozen path. No new event tracking. The test verifies the existing confirmed focus row. Wait for 14 full local days after deployment before a verdict.
+
+A clean install and the full local gates passed 47 of 47. Typecheck, generated files, design lint, visual fixtures, 791 unit tests, 82 onboarding checks and 78 direct route checks passed. Home took 28 seconds and Evening took 34 seconds including screenshots. The state audits ran on 495 views including direct routes and transient states. The gate flagged 8 pixel comparisons for review. Four involved breathing frames, two involved narrow-screen rendering and two showed an earlier Map build captured before the dot fix. The full Map gate checked the corrected build.
+
+The preview preflight skipped deployment. Cloudflare and Access configuration was absent. The live walkthrough, current feedback read, real iPhone Talk, push and E19 timing remain pending. No real model calls or live writes. Never merge to main from this session.
+
+Retested First Uncover and Home on the corrected build. Both Map captures show the glow on the dot. Accepted the reviewed captures. The strict comparison on this set returned 0 differences across 381 files. Dates, running timers and fonts can still produce diffs in a fresh run.
+
+## 2026-12-13 (build/loop, nightly scheduled session, about 06:13 to 07:20 UTC)
+**Did.** No answer to Needs Evan P and no open milestone, so per P the run did only feedback, the self-improvement job and fixes. Feedback (`app_feedback` on the preview D1 through the Cloudflare connector): 0 notes. Cron health: the 2026-12-12 daily jobs ran; no `run_log` errors in 3 days. No bug found, so no fix.
+**Self-improvement job.** No change: 0 friction rows in 14 days, 0 calm sessions, 0 transitions, 0 coach messages and 0 push subscriptions in 7 days. E19 waits for a deploy. Logged in `docs/IMPROVEMENT_LOG.md`.
+**Tests.** Vitest 791/791. Typecheck, check:gen and design lint clean. `npm run test:clock` pass. Full `npm run gates` not rerun: the Astra session passed 47/47 on this code, and this run changed only docs.
+**Deploy.** None: no Cloudflare deploy credentials (the connector reads D1 only).
+**Cost.** App API spend: $0. Build session: one Opus session, about 1 hour (most of it a package install for the clock test).
+**Needs Evan.** P (deploy build/loop; pick a direction or pause the nightly build). T (preview credentials). Q to S (design questions). H (no push subscription). Still open: M, N, O, L, G, optional C, D, E, 3.
+
+## 2026-12-14 (build/loop, nightly scheduled session, about 06:13 to 06:30 UTC)
+**Did.** No answer to Needs Evan P and no open milestone, so per P the run did only feedback, the self-improvement job and fixes. Feedback (`app_feedback` on the preview D1 through the Cloudflare connector): 0 notes. Cron health: the 2026-12-13 daily jobs ran; no `run_log` errors. No bug found, so no fix.
+**Self-improvement job.** No change: 0 friction rows in 14 days, 0 calm sessions, 0 transitions, 0 coach messages and 0 push subscriptions in 7 days. E19 waits for a deploy. Logged in `docs/IMPROVEMENT_LOG.md`.
+**Tests.** Vitest 791/791. Typecheck, check:gen and design lint clean. Full `npm run gates` not rerun: the code is unchanged since the Astra 47/47 run; this run changed only docs.
+**Deploy.** None: no Cloudflare deploy credentials (the connector reads D1 only).
+**Cost.** App API spend: $0. Build session: one Opus session, about 15 minutes.
+**Needs Evan.** P (deploy build/loop; pick a direction or pause the nightly build). T (preview credentials). Q to S (design questions). H (no push subscription). Still open: M, N, O, L, G, optional C, D, E, 3.
+
+## 2026-12-15 (build/loop, nightly scheduled session, about 06:13 to 06:25 UTC)
+**Did.** No answer to Needs Evan P (no new PR #4 comments, no new commits from Evan) and no open milestone, so per P the run did only feedback, the self-improvement job and fixes. Feedback (`app_feedback` on the preview D1 through the Cloudflare connector): 0 open notes. Cron health: the 2026-12-14 daily jobs ran; no `run_log` errors in 3 days. No bug found, so no fix.
+**Self-improvement job.** No change: 0 friction rows in 14 days, 0 calm sessions, 0 transitions, 0 coach messages and 0 push subscriptions in 7 days. E19 waits for a deploy. Logged in `docs/IMPROVEMENT_LOG.md`.
+**Tests.** Vitest 791/791. Typecheck, check:gen and design lint clean. Full `npm run gates` not rerun: the code is unchanged since the Astra 47/47 run; this run changed only docs.
+**Deploy.** None: no Cloudflare deploy credentials (the connector reads D1 only).
+**Cost.** App API spend: $0. Build session: one Opus session, about 12 minutes.
+**Needs Evan.** P (deploy build/loop; pick a direction or pause the nightly build). T (preview credentials). Q to S (design questions). H (no push subscription). Still open: M, N, O, L, G, optional C, D, E, 3.
+
+## 2026-12-15 (build/loop, daytime cloud session, about 13:10 to 13:45 UTC)
+**Did.** Worked the nightly HANDOFF_DEPLOY plan. (1) Sign-in: the live password check passes (200), so no reset was needed; the failed tries were typing. The sign-in page now turns off autocapitalize and autocorrect, adds "Show password" and a clearer wrong-password line. (2) Deploy: `scripts/deploy-preview.ts` now reads ACCESS_TEAM_DOMAIN and ACCESS_AUD from the live Worker's plain-text vars when they are missing, so the Cloudflare token and account ID are enough. Deployed build/loop as 4ca422ca (D1 backup first; no migrations). (3) Gates: the 12-12 Playwright pin (1.61) has no browser in cloud containers, so every browser gate failed; `scripts/pw-browser.mjs` (loaded by gates.sh only when the pinned browser is missing) launches `/opt/pw-browsers/chromium`. (4) The "Uncover nightly build" scheduled task step 4 now runs the gates and deploys the preview when there are new commits, and notifies with the version id. (5) VAPID keys were already set; the phone steps stay with Evan (H).
+**Tests.** `npm run gates` 47/47 (vitest incl. 4 new deploy tests). Live: login 200; /health, /, /api/brain, /api/brain/today, /api/review, /api/ideas, /api/map, /api/cost 200; no cookie 401; sign-in page shows "Show password".
+**Deploy.** Preview 4ca422ca. Production not touched.
+**Cost.** App API spend: about $0. Build session: one Opus session, about 35 minutes.
+**Needs Evan.** H (phone: Add to Home Screen, Settings > Turn on notifications > Send a test). P (pick a direction or pause). Q to S, M, N, O, L, G, optional C, D, E, 3.
+
+## 2026-12-15 (build/loop, daytime cloud session, interview)
+**Did.** Interviewed Evan on every open Needs Evan item and wrote the answers at the top of "Needs Evan" in STATUS.md (P, M, N, O, Q, R, S, L, D, G, H, 2, 4, and which connections he will set up). Checked the ASRS wording against public sources (G). The PC scan (4) is blocked: no Remote Control folder on LCS035 is usable from cloud sessions.
+**Tests.** None needed (docs only).
+**Deploy.** None. Live stays 4ca422ca.
+**Needs Evan.** Phone steps (H), GitHub token (3), Notion (E), a Remote Control folder for the PC scan (4).
+
+## 2026-12-15 (build/loop, daytime cloud session, M/N/O and chat-first week)
+**Did.** (1) Reset APP_PASSWORD to the value Evan gave (stdin to wrangler, never written to a file), cleared failed sign-in rows, tested sign-in live (200); data intact (37 threads). (2) Built Needs Evan M, N, O (subagent commit 45a0e5b): one in, one out counts the active 7; an accepted Map 7 sets the order for Home and the coach; one experiment at a time (migration 0043 adds replaced_at, replaced_by). Open point from that work: Focus and the morning check-in still read Focus picks, so they can differ from Home when a 7 is accepted. (3) Chat connection `src/mcp.ts` (MCP over HTTP, 12 tools, token path, run_log count), tested locally end to end incl. the crisis path. MCP_TOKEN set as a Worker secret. (4) Nightly scheduled task: chat-first week rules (no new screens until 2026-12-22, count use, write the report). (5) Live iPhone screenshots of 9 screens sent to Evan; gate screenshots of the M/N/O screens sent.
+**Tests.** Vitest 813/813 plus 5 MCP tests; `npm run gates` 47/47.
+**Deploy.** Migration 0043 applied to the preview D1 (backup first). The Worker release fails at Cloudflare with code 10013 on the deployments API, even for the version that is already live; the upload itself works. A retry loop runs. Live code is still 4ca422ca plus two secret-only versions.
+**Cost.** App API spend: about $0. Build session: one Opus session plus one subagent.
+**Needs Evan.** Add the chat connection in Claude (Settings > Connectors). H (phone ping), 3 (GitHub token), E (Notion), 4 (Remote Control folder).
+**Deploy update.** Cloudflare 10013 cleared after about 25 minutes; live version 70a38513. Live check: /health 200, MCP tools/list 12, uncover_today ok, wrong token 404.
+
+## 2026-12-16 (build/loop, nightly scheduled session, about 01:13 to 01:25 UTC)
+**Did.** Chat-first week rules: no new screens. (1) Counted use on the preview D1 through the Cloudflare connector (counts only, no personal text). 2026-12-15: chat tool calls 1 (the setup test, uncover_today); plans saved 0; captures 0; evening reviews 0; top items done 0; threads closed 0. run_log errors in 3 days: 0. Open feedback notes: 0. (2) Fix for Needs Evan N: the morning plan (`src/morning.ts`, also behind the chat "plan day" tool) now leads with the accepted Map 7, skipping closed and merged threads. With no accepted 7 it keeps Focus picks, then rank.
+**Tests.** Vitest 815/815 (2 new morning tests). Typecheck clean. Full `npm run gates` not run: no deploy was possible.
+**Deploy.** None. CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set in this run's environment. Live stays 70a38513; the morning fix waits for a deploy.
+**Cost.** App API spend: $0. Build session: one Opus session, about 12 minutes.
+**Needs Evan.** Cloudflare values for the nightly run (or deploy by hand). Add the chat connection in Claude if not done. Optional: Focus page follows the 7. Still open: H, 3, E, 4.
+
+## 2026-12-17 (build/loop, nightly scheduled session, about 01:13 to 01:25 UTC)
+**Did.** Chat-first week rules: no new screens. (1) Counted use on the preview D1 through the Cloudflare connector (counts only, no personal text). 2026-12-16: chat tool calls 0; plans saved 0; captures 0; evening reviews 0; top items done 0; threads closed 0. App use outside chat: 1 focus session ended in the app (01:52 UTC). run_log errors since 2026-12-14: 0. Feedback notes: 0. Daily cron ok (stall_detect ok; repo, activity and Notion jobs skipped for missing config, as before). (2) Chat connection: 3 new tools, `uncover_focus`, `uncover_focus_start`, `uncover_focus_end`, so a focus session can start and end from chat. They call the app's own focus routes (same checks and limits). 15 tools now.
+**Tests.** Vitest 816/816 (1 new MCP test). Typecheck clean. Full `npm run gates` not run: no deploy was possible.
+**Deploy.** None. CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set in this run's environment. Live stays 70a38513.
+**Cost.** App API spend: $0. Build session: one Opus session, about 12 minutes.
+**Needs Evan.** Cloudflare values for the nightly run (or deploy by hand). Add the chat connection in Claude if not done; 0 chat use in 2 days. Still open: H, 3, E, 4.
+
+## 2026-12-18 (build/loop, nightly scheduled session, about 01:13 to 01:20 UTC)
+**Did.** Chat-first week rules: no new screens. Counted use on the preview D1 through the Cloudflare connector (counts only, no personal text). 2026-12-17: chat tool calls 0; plans saved 0; captures 0; evening reviews 0; top items done 0; threads closed 0; focus sessions 0. run_log errors since 2026-12-15: 0. Feedback notes: 0. Daily cron ok (stall_detect ok; repo, activity and Notion jobs skipped for missing config, as before). No code change: no use and no bug, so a new chat tool would be a guess.
+**Tests.** Vitest 816/816. Typecheck clean. Full `npm run gates` not run: no deploy was possible.
+**Deploy.** None. CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set in this run's environment. Live stays 70a38513; the chat focus tools and the morning Map 7 fix still wait for a deploy.
+**Cost.** App API spend: $0. Build session: one Opus session, about 7 minutes.
+**Needs Evan.** Cloudflare values for the nightly run (or deploy by hand). Add the chat connection in Claude if not done; 0 chat use in 3 days, 4 days left in the week. Still open: H, 3, E, 4.
+
+## 2026-12-19 (build/loop, nightly scheduled session, about 01:13 to 01:22 UTC)
+**Did.** Chat-first week rules: no new screens. Counted use on the preview D1 through the Cloudflare connector (counts only, no personal text). 2026-12-18: chat tool calls 0; plans saved 0; captures 0; evening reviews 0; top items done 0; threads closed 0; focus sessions 0; check-ins 0; coach messages 0; wins 0. Last sign-in try: 2026-12-16. run_log errors since 2026-12-17: 0. Feedback notes: 0. Daily cron ok (stall_detect ok; repo, activity and Notion jobs skipped for missing config, as before). No code change: no use and no bug.
+**Tests.** Vitest 816/816. Typecheck clean. Full `npm run gates` not run: no deploy was possible.
+**Deploy.** None. CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set in this run's environment. Live stays 70a38513.
+**Cost.** App API spend: $0. Build session: one Opus session, about 9 minutes.
+**Needs Evan.** Cloudflare values for the nightly run (or deploy by hand). Add the chat connection in Claude; 0 chat use in 4 days, 3 days left. Extend the week if the connection starts late? Still open: H, 3, E, 4.

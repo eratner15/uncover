@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Focus v1 walk-through (M1 item 4a). Run after scripts/screens.mjs on a fresh local DB (it leaves
 // First Uncover paused at Home with a ranking). Saves screenshots and checks the API after each step.
 //   BASE=http://localhost:8788 OUT=docs/screens SCALE=2 node scripts/focus-check.mjs
@@ -21,7 +22,7 @@ const shot = async (name) => {
   await page.waitForTimeout(400);
   for (const t of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), t);
-    await page.screenshot({ path: `${OUT}/focus-${name}-${t}.png` });
+    await auditedShot(page, { path: `${OUT}/focus-${name}-${t}.png` });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -99,4 +100,4 @@ await shot("home-after");
 await browser.close();
 check("no console errors", errors.length === 0, errors.join(" | "));
 console.log(fails ? `${fails} failed` : "all passed");
-process.exit(fails ? 1 : 0);
+if (fails) process.exitCode = 1;

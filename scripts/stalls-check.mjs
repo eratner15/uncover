@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Stall Heatmap walk-through (M3 item 1). Run after First Uncover (scripts/screens.mjs), so some threads are stalled.
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/stalls-check.mjs
 import { createRequire } from "node:module";
@@ -17,7 +18,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/stalls-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/stalls-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -53,4 +54,4 @@ if (api.total) {
 check("no console errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `FAILED ${failed}` : "all passed");
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;

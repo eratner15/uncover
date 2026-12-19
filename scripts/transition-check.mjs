@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Transition coach walk-through (M2 item 2). Run on a local DB after First Uncover (the gates do).
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/transition-check.mjs
 // Local dev has no calendar feeds, so it adds a switch by hand 90 minutes from now.
@@ -16,7 +17,7 @@ const check = (name, ok, detail = "") => { console.log(`${ok ? "PASS" : "FAIL"} 
 const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.screenshot({ path: `${OUT}/transition-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/transition-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };

@@ -1,13 +1,15 @@
 // Uncover API Worker. Phase 1: health, read-only data endpoints, daily repo sync + match cron.
 import { checkPassword, clearCookie, isSignedIn, loginPage, makeSession, safeNext, sessionCookie } from "./auth";
-import { budgetCap, BUDGET_STOP_FRACTION } from "./llm";
+import { budgetCap } from "./llm";
 import { monthToDateCost, runCronJob, writeRunLog } from "./runlog";
+import { costSummary } from "./cost";
 import { CRON_JOBS, REQUEST_ERROR_JOB, summarizeJobs, type ErrorCountRow, type LastOkRow } from "./shared/health";
 import { syncRepos } from "./repos";
 import { matchUnmatchedRepos } from "./repoMatch";
 import { handleCalm } from "./calm";
 import { handleEvening } from "./evening/routes";
 import { handleSayMoreVoice } from "./voice";
+import { handleSpeak } from "./speak";
 import { feedName, handleMorning } from "./morning";
 import { CONNECTORS, healthLine, type HealthRow } from "./shared/connectors";
 import { handleCoach } from "./coach";
@@ -28,6 +30,8 @@ import { handleRsd } from "./rsd";
 import { handleActivation } from "./activation";
 import { handleTravel } from "./travel";
 import { handleNorthStar } from "./northstar";
+import { handleBrain } from "./brain";
+import { handleIdeas } from "./ideas";
 import { handleSkill } from "./skills";
 import { handleSummary } from "./summary";
 import { handleCurve } from "./curve";
@@ -40,6 +44,7 @@ import { syncRepoActivity } from "./repoActivity";
 import { syncNotion } from "./notion";
 import { CRISIS_MESSAGE, logCrisis, suggestsCrisis } from "./crisis";
 import { handleHome } from "./home";
+import { handleMcp } from "./mcp";
 import { handleMap } from "./map";
 import { handleData } from "./data";
 import { EVENING_CRON, handlePushRoutes, runEveningPush } from "./push/evening";
@@ -96,6 +101,9 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   // Sign-in: the app password page and its API are public. So are the few files the page and the
   // home-screen icon need. Everything else needs a session (or a Cloudflare Access token).
+  // Chat connection: its own secret path token, then the app API inside with an internal session.
+  const mcp = await handleMcp(request, env, url, (r) => route(r, env));
+  if (mcp) return mcp;
   if (url.pathname === "/login") return loginPage();
   if (url.pathname === "/api/login" && request.method === "POST") return login(request, env);
   if (url.pathname === "/api/logout" && request.method === "POST") return json({ ok: true }, 200, { "set-cookie": clearCookie });
@@ -155,6 +163,10 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (travel) return travel;
   const north = await handleNorthStar(request, env, url);
   if (north) return north;
+  const brain = await handleBrain(request, env, url);
+  if (brain) return brain;
+  const ideas = await handleIdeas(request, env, url);
+  if (ideas) return ideas;
   const skill = await handleSkill(request, env, url);
   if (skill) return skill;
   const summary = await handleSummary(request, env, url);
@@ -179,6 +191,9 @@ async function route(request: Request, env: Env): Promise<Response> {
   const coachThread = await handleCoachThread(request, env, url);
   if (coachThread) return coachThread;
 
+  // Before handleCoach, which answers 404 for any other /api/coach path.
+  const speak = await handleSpeak(request, env, url);
+  if (speak) return speak;
   const coach = await handleCoach(request, env, url);
   if (coach) return coach;
 
@@ -227,8 +242,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
     case "/api/cost": {
       const spent = await monthToDateCost(env.DB);
-      const cap = budgetCap(env);
-      return json({ month_to_date_usd: spent, cap_usd: cap, stop_at_usd: cap === null ? null : cap * BUDGET_STOP_FRACTION });
+      return json(costSummary(spent, budgetCap(env)));
     }
     case "/api/repos": {
       // ?unmatched=1 lists repos with no thread, with the matcher's new-thread hint (Chapter 3 "found projects").

@@ -129,6 +129,34 @@ fetch("/api/health/jobs", { credentials: "same-origin" })
   })
   .catch(() => { $("ah-list").replaceChildren(h("p", { class: "muted" }, "Could not load. Check your connection.")); });
 
+// Model cost (M10 item 5): this month's spend, the cap, what is left. Paid calls stop at 80% of the cap.
+type Cost = { month_to_date_usd: number; cap_usd: number | null; stop_at_usd: number | null; remaining_usd: number | null; stopped: boolean; month?: string };
+const usd = (n: number) => `$${n.toFixed(2)}`;
+const monthName = (m?: string) => {
+  const d = m ? new Date(`${m}-01T00:00:00Z`) : new Date();
+  return d.toLocaleString("en-US", { month: "long", timeZone: "UTC" });
+};
+fetch("/api/cost", { credentials: "same-origin" })
+  .then((r) => (r.ok ? (r.json() as Promise<Cost>) : Promise.reject(new Error(String(r.status)))))
+  .then((c) => {
+    const spent = c.month_to_date_usd;
+    const out: Array<HTMLElement> = [h("p", { class: "mc-spent", id: "mc-spent" }, `${usd(spent)} spent in ${monthName(c.month)}`)];
+    if (c.cap_usd === null) {
+      out.push(h("p", { class: "muted" }, "No monthly cap is set."));
+    } else {
+      const pct = Math.min(100, Math.round((spent / c.cap_usd) * 100));
+      out.push(
+        h("div", { class: "mc-bar", "aria-hidden": "true" }, h("span", { style: `width:${pct}%` })),
+        h("p", { class: "muted", id: "mc-pct" }, `${pct}% of the cap`),
+        h("p", { class: "ah-line", id: "mc-cap" }, `Cap: ${usd(c.cap_usd)} a month. Left: ${usd(c.remaining_usd ?? 0)}.`),
+        h("p", { class: "muted" }, `Model calls stop at ${usd(c.stop_at_usd ?? c.cap_usd * 0.8)}, which is 80% of the cap.`),
+      );
+      if (c.stopped) out.push(h("p", { class: "ah-line warn", id: "mc-warn" }, "Spend passed 80% of the cap. The coach uses plain replies until next month."));
+    }
+    $("mc-body").replaceChildren(...out);
+  })
+  .catch(() => { $("mc-body").replaceChildren(h("p", { class: "muted" }, "Could not load. Check your connection.")); });
+
 // Your data: download a copy, or delete it all. The delete asks him to type the phrase first.
 const DELETE_PHRASE = "delete all my data";
 const ydConfirm = $("yd-confirm");
