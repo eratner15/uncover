@@ -2,7 +2,7 @@
 
 **Chat-first week, 2026-12-15 to 2026-12-22 (Evan: "Try chat first week").** Evan drives Uncover from a Claude chat through the chat connection: `src/mcp.ts`, a remote MCP server at `/mcp/<MCP_TOKEN>` (Worker secret; never print it). 15 tools: today, map, plan day, mark top, capture, ideas, evening review, wins, change the 7, park/kill/absorb, weekly review, day vs plan, focus, focus start, focus end (the 3 focus tools added nightly 2026-12-17, not deployed yet). Each calls the app API inside the Worker, so the crisis check, limits and encryption run unchanged. Each call logs `mcp_<tool>` in run_log (name only). The nightly build adds no new screens this week; it counts use and writes `docs/chat-first-week.md` on 2026-12-22. App password reset by Evan on 2026-12-15 (value not recorded anywhere). **Last recorded live version: 70a38513** (2026-12-15, M/N/O, migration 0043, chat connection; released after Cloudflare 10013 errors cleared). Chat connection tested live: 12 tools, wrong token 404.
 
-**Chat-first week counts (nightly report; counts only, no personal text).**
+**Chat-first week counts (nightly report; counts only, no personal text).** The nightly run on 2026-12-22 writes `docs/chat-first-week.md` and puts the decision under "Needs Evan".
 
 | Day (UTC) | Chat tool calls | Plans saved | Captures | Evening reviews | Top items done | Threads closed |
 |---|---|---|---|---|---|---|
@@ -11,8 +11,9 @@
 | 2026-12-17 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2026-12-18 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2026-12-19 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2026-12-20 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-App use 2026-12-16 outside chat: 1 focus session ended in the app (01:52 UTC). App use 2026-12-17: none (0 focus sessions, 0 check-ins). App use 2026-12-18: none (0 focus sessions, 0 check-ins, 0 coach messages, 0 wins; last sign-in try 2026-12-16). App use 2026-12-19: none (same counts; last sign-in try still 2026-12-16). No chat tool call in 5 days (the only call is the setup test of 2026-12-15). If the chat connection is not added in Claude yet, the week has no data to judge. Nightly 2026-12-18, 2026-12-19 and 2026-12-20 made no code change: with no use, a new tool would be a guess.
+App use 2026-12-16 outside chat: 1 focus session ended in the app (01:52 UTC). App use 2026-12-17: none (0 focus sessions, 0 check-ins). App use 2026-12-18: none (0 focus sessions, 0 check-ins, 0 coach messages, 0 wins; last sign-in try 2026-12-16). App use 2026-12-19: none (same counts; last sign-in try still 2026-12-16). App use 2026-12-20: none (0 focus sessions, 0 check-ins, 0 coach messages, 0 wins, 0 voice notes; last sign-in try still 2026-12-16). No chat tool call in 6 days (the only call is the setup test of 2026-12-15). If the chat connection is not added in Claude yet, the week has no data to judge. Nightly 2026-12-18 to 2026-12-21 made no code change: with no use, a new tool would be a guess.
 
 **Not deployed yet (nightly 2026-12-16 and 2026-12-17):** chat focus tools (uncover_focus, uncover_focus_start, uncover_focus_end: start and end a focus session from chat, because the one app action on 2026-12-16 was a focus session). The morning plan (and the chat "plan day" tool) now leads with the accepted Map 7, like Home and the coach (Needs Evan N). The nightly run had no Cloudflare deploy values, so the live version stays 70a38513.
 
