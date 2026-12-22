@@ -494,3 +494,10 @@ Retested First Uncover and Home on the corrected build. Both Map captures show t
 **Deploy.** None. CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set in this run's environment. Live stays 70a38513; the chat focus tools and the morning Map 7 fix still wait for a deploy.
 **Cost.** App API spend: $0. Build session: one Opus session, about 8 minutes.
 **Needs Evan.** Cloudflare values for the nightly run (or deploy by hand). Add the chat connection in Claude; 0 chat use in 6 days. The report and the decision come in the 2026-12-22 run. Still open: H, 3, E, 4.
+
+## 2026-12-22 (build/loop, nightly scheduled session, about 01:13 to 01:25 UTC)
+**Did.** Last day of the chat-first week. Counted use on the preview D1 through the Cloudflare connector (counts only, no personal text). 2026-12-21 and 2026-12-22 (to 01:15 UTC): chat tool calls 0; plans saved 0; captures 0; evening reviews 0; top items done 0; threads closed 0; focus sessions 0; coach messages 0; wins 0; sign-in tries 0. Week total: 1 chat tool call (setup test, 2026-12-15), all other counts 0. Last sign-in try: 2026-12-16. Push subscriptions: 0. run_log errors in the week: 0. Feedback notes open: 0. Daily cron ok (stall_detect ok; repo, activity and Notion jobs skipped for missing config). Wrote `docs/chat-first-week.md`: result "not tested"; recommendation: keep chat-first with a thin app and run week 2 for 7 days from the day the connection is added. Decision put under Needs Evan U. No code change.
+**Tests.** Vitest 816/816. Full `npm run gates` not run: no deploy was possible.
+**Deploy.** None. CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set in this run's environment. Live stays 70a38513.
+**Cost.** App API spend: $0. Build session: one Opus session, about 10 minutes.
+**Needs Evan.** U (chat-first decision: a, b, c or d). Cloudflare values for the nightly run (or deploy by hand). Still open: H, 3, E, 4.
