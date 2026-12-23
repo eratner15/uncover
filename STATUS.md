@@ -16,6 +16,7 @@
 | 2026-12-20 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2026-12-21 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2026-12-22 (to 01:15 UTC) | 0 | 0 | 0 | 0 | 0 | 0 |
+| After the week: 2026-12-22 01:15 to 2026-12-23 01:15 UTC | 0 | 0 | 0 | 0 | 0 | 0 |
 
 App use 2026-12-16 outside chat: 1 focus session ended in the app (01:52 UTC). App use 2026-12-17: none (0 focus sessions, 0 check-ins). App use 2026-12-18: none (0 focus sessions, 0 check-ins, 0 coach messages, 0 wins; last sign-in try 2026-12-16). App use 2026-12-19: none (same counts; last sign-in try still 2026-12-16). App use 2026-12-20: none (0 focus sessions, 0 check-ins, 0 coach messages, 0 wins, 0 voice notes; last sign-in try still 2026-12-16). No chat tool call in 6 days (the only call is the setup test of 2026-12-15). If the chat connection is not added in Claude yet, the week has no data to judge. Nightly 2026-12-18 to 2026-12-21 made no code change: with no use, a new tool would be a guess.
 
@@ -241,6 +242,8 @@ Evan asked: "what do I need to do next to get this ready for primetime". An agen
 - [x] Service worker version stamped at build time (content hash of the shell files, so it changes only when they change). All four done 2026-12-11, deployed as 1322e0cf.
 
 ## Needs Evan
+
+**Nightly 2026-12-23.** No answer to U yet, so the default applies: chat-first rules stay and the run counts use. Day after the week: 0 chat calls, 0 app use (last sign-in try 2026-12-16). Still no CLOUDFLARE_API_TOKEN and no CLOUDFLARE_ACCOUNT_ID: no deploy for 8 nights. The run asks about (d) "pause the nightly build" again on 2026-12-29.
 
 **U. Chat-first week decision (nightly 2026-12-22). Read [docs/chat-first-week.md](docs/chat-first-week.md).** The week had 1 chat tool call (the setup test) and no app use after 2026-12-16, so it did not test chat-first. Reply with one: (a) "chat-first week 2": keep chat-first with a thin app, 7 days from the day you add the connection in Claude (recommended); (b) "back to the app": nightly runs go back to the BUILD_LOOP.md loop; (c) "mix": chat for morning plan, capture and evening review, app for Map, focus and the weekly page; (d) "pause the nightly build". Default with no answer: the chat-first rules stay, the nightly run counts use, and it asks about (d) again on 2026-12-29 if there is still no chat call. Also: the nightly task still has no CLOUDFLARE_API_TOKEN and no CLOUDFLARE_ACCOUNT_ID (no deploy for 7 nights; live stays 70a38513; the 3 chat focus tools and the morning Map 7 fix wait on build/loop).
 
