@@ -516,3 +516,10 @@ Retested First Uncover and Home on the corrected build. Both Map captures show t
 **Deploy.** None. CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set in this run's environment. Live stays 70a38513.
 **Cost.** App API spend: $0. Build session: one Opus session, about 7 minutes.
 **Needs Evan.** U (chat-first decision: a, b, c or d). Cloudflare values for the nightly run (or deploy by hand). Still open: H, 3, E, 4.
+
+## 2026-12-25 (build/loop, nightly scheduled session, about 01:13 to 01:20 UTC)
+**Did.** No answer to Needs Evan U, so the default applies: chat-first rules stay (no new screens), and the run counts use. Counted use on the preview D1 through the Cloudflare connector (counts only, no personal text). 2026-12-24 01:15 to 2026-12-25 01:15 UTC: chat tool calls 0; plans saved and check-ins 0; captures 0; evening reviews 0; thread events 0; focus sessions 0; coach messages 0; wins 0; voice notes 0; sign-in tries 0. Chat tool calls in total: 1 (setup test, 2026-12-15). Last sign-in try: 2026-12-16. run_log errors: 0. Feedback notes open: 0. Daily cron ran (last run_log entry 2026-12-24 07:17 UTC). No code change: no use and no bug.
+**Tests.** Vitest 816/816. Typecheck clean. Full `npm run gates` not run: no deploy was possible.
+**Deploy.** None. CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set in this run's environment. Live stays 70a38513.
+**Cost.** App API spend: $0. Build session: one Opus session, about 7 minutes.
+**Needs Evan.** U (chat-first decision: a, b, c or d). Cloudflare values for the nightly run (or deploy by hand). Still open: H, 3, E, 4.
