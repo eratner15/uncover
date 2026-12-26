@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // "What success looks like" walk-through (M9 item 1). Needs a finished First Uncover (run after scripts/screens.mjs).
 // Local dev has no model key, so the draft is the plain draft from his words. 390 x 844, dark and light.
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/northstar-check.mjs
@@ -20,7 +21,7 @@ const shot = async (name) => {
   await page.waitForTimeout(300);
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.screenshot({ path: `${OUT}/northstar-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/northstar-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -90,4 +91,4 @@ check("crisis: nothing sent", posts.length === before);
 check("no page errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `northstar-check: ${failed} failed` : "northstar-check: all passed");
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;

@@ -24,7 +24,7 @@ describe("worker routes", () => {
 
   it("reports month-to-date cost and the 80% stop", async () => {
     const r = await handle(new Request("https://x/api/cost"), local());
-    expect(await r.json()).toEqual({ month_to_date_usd: 0, cap_usd: 25, stop_at_usd: 20 });
+    expect(await r.json()).toMatchObject({ month_to_date_usd: 0, cap_usd: 25, stop_at_usd: 20, remaining_usd: 25, stopped: false });
   });
 
   it("is read-only in Phase 1", async () => {

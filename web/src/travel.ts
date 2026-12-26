@@ -92,7 +92,7 @@ function stepOn(host: TravelHost, t: TravelState): void {
       const current = s.next?.key === st.key;
       const b = h("button", {
         class: "btn", "aria-pressed": String(st.done), "data-stage": st.key,
-        style: `justify-content:flex-start;text-align:left;padding:12px 14px;min-height:56px;${current ? "border-color:var(--amber)" : ""}${st.done ? "opacity:.6" : ""}`,
+        style: `justify-content:flex-start;text-align:left;padding:12px 14px;min-height:56px;${current ? "border-color:var(--amber);" : ""}${st.done ? "color:var(--muted)" : ""}`,
         onclick: async () => {
           try { render(await postTravel({ action: "stage", key: st.key, done: !st.done })); err.textContent = ""; } catch (e) { err.textContent = (e as Error).message; }
         },

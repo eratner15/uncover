@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Repair helper walk-through (M4 item 4). Timed: under 60 s. Draft only: the app never sends anything.
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/repair-check.mjs
 import { createRequire } from "node:module";
@@ -7,7 +8,7 @@ const BASE = process.env.BASE ?? "http://localhost:8788";
 const OUT = process.env.OUT ?? "docs/screens";
 mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch();
-const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: Number(process.env.SCALE ?? 1), timezoneId: "America/New_York", permissions: ["clipboard-read", "clipboard-write"] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: Number(process.env.SCALE ?? 1), timezoneId: "America/New_York", serviceWorkers: "block", permissions: ["clipboard-read", "clipboard-write"] });
 const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
@@ -19,7 +20,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/repair-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/repair-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -57,10 +58,24 @@ await settle();
 check("only the app's own API was called", posts.every((u) => u.startsWith(BASE + "/api/repair")), posts.join(" "));
 await shot("done");
 
-await page.goto(BASE + "/");
+// Reopen Repair before a slow Home response. The late response must not replace Repair.
+const homeRequest = page.waitForRequest("**/api/onboarding");
+const homeResponse = page.waitForResponse("**/api/onboarding");
+let release;
+const pending = new Promise((resolve) => { release = resolve; });
+await page.route("**/api/onboarding", async (route) => {
+  await pending;
+  await route.continue();
+}, { times: 1 });
+await page.evaluate(() => { location.hash = ""; });
+await homeRequest;
 await page.goto(BASE + "/#repair");
-await page.getByRole("heading", { name: "Repair it." }).waitFor();
+const reopened = page.getByRole("heading", { name: "Repair it." });
+await reopened.waitFor();
+release();
+await homeResponse;
 await settle();
+check("a late Home response does not replace Repair", await reopened.isVisible());
 await page.getByRole("textbox", { name: "What happened (optional)" }).fill("I want to hurt him");
 await page.getByRole("button", { name: "Draft it" }).click();
 await page.getByText(/988/).first().waitFor();

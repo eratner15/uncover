@@ -15,7 +15,6 @@ export type FocusState = { cap: number; focus: Th[]; others: Th[]; touched_today
 
 const MINUTES = [15, 25, 50];
 const OVER_MINUTES = 15; // over-time guard (MASTER_PROMPT 10.4)
-const COLORS: Record<string, string> = { alive: "var(--alive)", stuck: "var(--stuck)", parked: "var(--parked)", unsure: "var(--unsure)" };
 
 /** Local midnight, so "today" matches Evan's day, not UTC. */
 const since = (): string => new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
@@ -69,7 +68,7 @@ function topBar(host: FocusHost, label: string): HTMLElement {
   return h("div", { class: "top" },
     h("div", { class: "between kicker" },
       h("span", {}, label),
-      h("span", { class: "row", style: "gap:14px;flex:none" },
+      h("span", { class: "row header-actions" },
         host.feedback(),
         h("button", { class: "btn text small", onclick: () => { location.hash = ""; host.home(); } }, "Home"))));
 }
@@ -85,26 +84,26 @@ const touchedLine = (f: FocusState): string => {
 export function focusCard(f: FocusState, host: FocusHost): HTMLElement {
   const go = (hash: string) => () => { location.hash = hash; };
   if (f.active) {
-    return h("div", { class: "card", style: "gap:10px" },
+    return h("div", { class: "card gap-actions" },
       h("span", { class: "kicker amber" }, "In a focus session"),
-      h("p", { class: "serif", style: "font-size:22px;line-height:1.2" }, f.active.thread_name),
-      h("p", { class: "muted", style: "font-size:14px" }, f.active.step),
+      h("p", { class: "serif title-small" }, f.active.thread_name),
+      h("p", { class: "muted step-detail" }, f.active.step),
       h("button", { class: "btn primary", onclick: go("#focus/session") }, "Back to it"));
   }
   const many = f.touched_today.length > f.cap;
-  return h("div", { class: "card", style: "gap:12px" },
+  return h("div", { class: "card gap-normal" },
     h("div", { class: "between" },
       h("span", { class: "kicker amber" }, "Your focus"),
-      h("button", { class: "btn text small", style: "min-height:44px;margin:-6px -8px -6px 0;padding:0 8px", onclick: go("#focus/pick") }, f.focus.length ? "Change" : "Pick 3")),
+      h("button", { class: "btn text small edit-focus", onclick: go("#focus/pick") }, f.focus.length ? "Change" : "Pick 3")),
     f.focus.length
-      ? f.focus.map((t) => h("div", { class: "row", style: "gap:12px;align-items:flex-start" },
-          h("span", { class: "serif", style: "font-size:17px;color:var(--amber);width:16px;flex:none" }, t.slot),
-          h("div", { style: "flex:1;min-width:0;display:flex;flex-direction:column;gap:2px" },
-            h("span", { style: "font-size:16px;font-weight:500" }, t.name),
+      ? f.focus.map((t) => h("div", { class: "row thread-row" },
+          h("span", { class: "serif slot-number" }, t.slot),
+          h("div", { class: "thread-copy" },
+            h("span", { class: "thread-title" }, t.name),
             h("span", { class: "muted small" }, t.next_step ?? "No next step yet.")),
-          h("button", { class: "btn", style: "min-height:44px;padding:0 14px;font-size:14px;flex:none", "aria-label": `Start ${t.name}`, onclick: go(`#focus/start/${t.id}`) }, "Start")))
-      : h("p", { class: "muted", style: "font-size:14px;line-height:1.5" }, "Pick up to 3 threads. The rest wait on your Map, safe."),
-    h("p", { class: "small", style: `color:${many ? "var(--stuck)" : "var(--muted)"}` },
+          h("button", { class: "btn start-thread", "aria-label": `Start ${t.name}`, onclick: go(`#focus/start/${t.id}`) }, "Start")))
+      : h("p", { class: "muted helper" }, "Pick up to 3 threads. The rest wait on your Map, safe."),
+    h("p", { class: many ? "small caution-text" : "small muted" },
       touchedLine(f), many ? " That is a lot of switching." : ""),
     many ? h("button", { class: "btn", onclick: go("#reset/switching") }, "Take a 3-minute reset") : null);
 }
@@ -125,11 +124,10 @@ function pickScreen(f: FocusState, host: FocusHost): HTMLElement {
       const on = chosen.includes(t.id);
       const full = !on && chosen.length >= f.cap;
       return h("button", {
-        class: on ? "rank top7" : "rank",
+        class: on ? "rank top7 focus-option" : "rank focus-option",
         role: "checkbox",
         "aria-checked": on ? "true" : "false",
         "aria-disabled": full ? "true" : "false",
-        style: `width:100%;text-align:left;border:${on ? "1px solid var(--amber)" : "1px solid transparent"};font:inherit;color:inherit;background-clip:padding-box;opacity:${full ? 0.45 : 1}`,
         onclick: () => {
           if (on) chosen.splice(chosen.indexOf(t.id), 1);
           else if (!full) chosen.push(t.id);
@@ -137,8 +135,8 @@ function pickScreen(f: FocusState, host: FocusHost): HTMLElement {
         },
       },
         h("span", { class: "n" }, on ? chosen.indexOf(t.id) + 1 : ""),
-        h("i", { class: "dot", style: `width:9px;height:9px;background:${(t.rating && COLORS[t.rating]) ?? "var(--unswept)"}` }),
-        h("span", { style: "font-size:15px;flex:1;min-width:0" }, t.name));
+        h("i", { class: "dot focus-dot", "data-rating": t.rating }),
+        h("span", { class: "thread-label" }, t.name));
     }));
   };
   save.addEventListener("click", async () => {
@@ -146,9 +144,9 @@ function pickScreen(f: FocusState, host: FocusHost): HTMLElement {
   });
   draw();
   return h("div", { class: "app-col" }, topBar(host, "Focus"),
-    h("div", { class: "screen fade", style: "gap:12px" },
+    h("div", { class: "screen fade gap-normal" },
       h("h2", {}, "Pick your ", h("em", { class: "gold" }, "3")),
-      h("p", { class: "muted", style: "font-size:14px;line-height:1.5" }, "These get your time this week. The rest wait on your Map. Nothing is lost."),
+      h("p", { class: "muted helper" }, "These get your time this week. The rest wait on your Map. Nothing is lost."),
       hint, list, err, save));
 }
 
@@ -166,7 +164,7 @@ function startScreen(f: FocusState, host: FocusHost, threadId: number): HTMLElem
   if (!inFocus) warnings.push(`${t.name} is not one of your ${f.cap}.`);
   if (others >= f.cap) warnings.push(`You have touched ${others} other threads today.`);
   if (f.active && f.active.thread_id !== t.id) warnings.push(`This ends your session on ${f.active.thread_name}.`);
-  const step = h("textarea", { "aria-label": "The one step for this session", style: "min-height:80px" }) as HTMLTextAreaElement;
+  const step = h("textarea", { "aria-label": "The one step for this session", class: "step-entry" }) as HTMLTextAreaElement;
   step.value = t.next_step ?? "";
   const chips = h("div", { class: "chips", role: "radiogroup", "aria-label": "Minutes" },
     MINUTES.map((m) => {
@@ -180,26 +178,26 @@ function startScreen(f: FocusState, host: FocusHost, threadId: number): HTMLElem
     if (await run(() => call("/api/focus/start", { thread_id: t.id, minutes, step: step.value }))) location.hash = "#focus/session";
   };
   return h("div", { class: "app-col" }, topBar(host, "Focus"),
-    h("div", { class: "screen fade", style: "gap:14px" },
+    h("div", { class: "screen fade gap-compact" },
       h("span", { class: "kicker" }, t.domain),
-      h("h2", { style: "font-size:30px" }, t.name),
+      h("h2", { class: "title-thread" }, t.name),
       warnings.length
-        ? h("div", { class: "note", role: "note", style: "border-color:color-mix(in oklab,var(--stuck) 45%,transparent)" },
-            h("span", { class: "kicker", style: "color:var(--stuck)" }, "Before you start"),
-            warnings.map((w) => h("p", { style: "margin-top:6px" }, w)),
-            h("p", { class: "muted small", style: "margin-top:8px" }, "You can start anyway. It is your call."))
+        ? h("div", { class: "note caution", role: "note" },
+            h("span", { class: "kicker caution-text" }, "Before you start"),
+            warnings.map((w) => h("p", { class: "above-tight" }, w)),
+            h("p", { class: "muted small above-small" }, "You can start anyway. It is your call."))
         : null,
       // Section 9.2.6: before a work block on a stuck or stalled thread, offer a 90 s reset. Offer, never force.
       isHardThread(t)
         ? h("div", { class: "note", role: "note" },
             h("p", {}, "This one has been stuck. A 90 second reset first can make the start easier."),
-            h("button", { class: "btn", style: "margin-top:10px", onclick: () => void openMeditation("reset", { trigger: "hard_thread", allowSwitch: false }).catch(() => undefined) }, "90 s reset first"))
+            h("button", { class: "btn above-actions", onclick: () => void openMeditation("reset", { trigger: "hard_thread", allowSwitch: false }).catch(() => undefined) }, "90 s reset first"))
         : null,
-      h("p", { style: "font-size:15px" }, "The one step for this session:"),
+      h("p", { class: "prompt" }, "The one step for this session:"),
       step,
-      h("p", { style: "font-size:15px" }, "How long?"),
+      h("p", { class: "prompt" }, "How long?"),
       chips, err,
-      h("button", { class: "btn primary", style: "margin-top:auto", onclick: start }, warnings.length ? "Start anyway" : "Start"),
+      h("button", { class: "btn primary push-down", onclick: start }, warnings.length ? "Start anyway" : "Start"),
       warnings.length && !inFocus && f.focus[0]
         ? h("button", { class: "btn", onclick: () => { location.hash = `#focus/start/${f.focus[0]!.id}`; } }, `Work on ${f.focus[0].name} instead`)
         : null));
@@ -236,12 +234,12 @@ function sessionScreen(f: FocusState, host: FocusHost): HTMLElement {
   const started = new Date(s.started_at).getTime();
   const planned = s.planned_minutes * 60;
   let overAck = false;
-  const clock = h("p", { class: "serif num", style: "font-size:44px;line-height:1" });
+  const clock = h("p", { class: "serif num focus-clock" });
   const sub = h("p", { class: "muted small" });
   const dial = h("div", { class: "focus-dial" });
   const guard = h("div", { class: "note", role: "status", hidden: true },
     h("p", {}, `You are ${OVER_MINUTES} minutes over. Keep going or switch?`),
-    h("div", { class: "grid2", style: "margin-top:10px" },
+    h("div", { class: "grid2 above-actions" },
       h("button", { class: "btn", onclick: () => { overAck = true; guard.hidden = true; } }, "Keep going"),
       h("button", { class: "btn primary", onclick: () => endPanel() }, "Wrap up")));
   const parked = h("p", { class: "muted small" }, s.parked_thoughts ? `${s.parked_thoughts} thought${s.parked_thoughts > 1 ? "s" : ""} parked. They wait 3 days in your idea inbox.` : "");
@@ -251,10 +249,10 @@ function sessionScreen(f: FocusState, host: FocusHost): HTMLElement {
     const mm = Math.floor(Math.abs(left) / 60), ss = Math.floor(Math.abs(left) % 60);
     clock.textContent = `${left < 0 ? "+" : ""}${mm}:${String(ss).padStart(2, "0")}`;
     sub.textContent = left < 0 ? "over the time you planned" : "left";
-    dial.replaceChildren(ring(el / planned, left < 0), h("div", { class: "breath-orb", style: "width:120px;height:120px" }));
+    dial.replaceChildren(ring(el / planned, left < 0), h("div", { class: "breath-orb orb-large" }));
     if (!overAck && el > planned + OVER_MINUTES * 60) guard.hidden = false;
   };
-  const actions = h("div", { style: "display:flex;flex-direction:column;gap:10px;margin-top:auto" });
+  const actions = h("div", { class: "bottom-actions" });
   const parkPanel = () => {
     actions.replaceChildren(sayMore({
       prompt: "New idea? Park it here. You stay on this.",
@@ -264,7 +262,7 @@ function sessionScreen(f: FocusState, host: FocusHost): HTMLElement {
         // Crisis words: park nothing, stop the session's coaching, show care and 988.
         if (suggestsCrisis(text)) {
           stopTick();
-          actions.replaceChildren(careCard(), h("button", { class: "btn text", style: "align-self:center", onclick: showActions }, "Back"));
+          actions.replaceChildren(careCard(), h("button", { class: "btn text self-center", onclick: showActions }, "Back"));
           return true;
         }
         const nf = await run(() => call("/api/focus/park", { text, session_id: s.id }));
@@ -296,9 +294,9 @@ function sessionScreen(f: FocusState, host: FocusHost): HTMLElement {
       if (await run(() => call("/api/focus/end", { session_id: s.id, outcome, next_step: next.value }))) { location.hash = ""; host.home(); }
     });
     actions.replaceChildren(
-      h("p", { style: "font-size:15px" }, "How did it go?"), opts,
-      h("p", { style: "font-size:15px" }, "Next step is:"), next, err, save,
-      h("button", { class: "btn text", style: "align-self:center", onclick: () => { showActions(); tick = window.setInterval(draw, 1000); } }, "Back to the timer"));
+      h("p", { class: "prompt" }, "How did it go?"), opts,
+      h("p", { class: "prompt" }, "Next step is:"), next, err, save,
+      h("button", { class: "btn text self-center", onclick: () => { showActions(); tick = window.setInterval(draw, 1000); } }, "Back to the timer"));
   };
   const showActions = () => actions.replaceChildren(
     h("button", { class: "btn mic", onclick: parkPanel }, "Park a thought"),
@@ -309,18 +307,19 @@ function sessionScreen(f: FocusState, host: FocusHost): HTMLElement {
   stopTick();
   tick = window.setInterval(draw, 1000);
   return h("div", { class: "app-col" }, topBar(host, s.in_focus ? "Focus session" : "Focus session · outside your 3"),
-    h("div", { class: "screen fade", style: "gap:14px;align-items:center;text-align:center" },
-      h("h2", { style: "font-size:26px" }, s.thread_name),
-      h("p", { class: "serif", style: "font-size:19px;line-height:1.35;color:var(--ink-2);font-style:italic" }, s.step),
+    h("div", { class: "screen fade timer-screen" },
+      h("h2", { class: "title-medium" }, s.thread_name),
+      h("p", { class: "serif focus-quote" }, s.step),
       dial, clock, sub, guard, parked,
-      h("div", { style: "align-self:stretch;display:flex;flex-direction:column;flex:1" }, actions)));
+      h("div", { class: "fill-column" }, actions)));
 }
 
 // ---------- Router ----------
 
 /** Draws the focus screen for the current hash. Returns false when the hash is not a focus route. */
 export async function renderFocus(host: FocusHost): Promise<boolean> {
-  const m = /^#focus\/(pick|session|start\/(\d+))$/.exec(location.hash);
+  const route = location.hash;
+  const m = /^#focus\/(pick|session|start\/(\d+))$/.exec(route === "#focus" ? "#focus/pick" : route);
   if (!m) {
     stopTick();
     return false;
@@ -333,6 +332,7 @@ export async function renderFocus(host: FocusHost): Promise<boolean> {
     host.show(h("div", { class: "screen center" }, h("p", { class: "error", role: "alert" }, (e as Error).message)));
     return true;
   }
+  if (location.hash !== route) return true;
   if (m[1] === "pick") host.show(pickScreen(f, host));
   else if (m[1] === "session") host.show(sessionScreen(f, host));
   else host.show(startScreen(f, host, Number(m[2])));

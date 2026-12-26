@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Behavioral activation walk-through (M4 item 8). Timed: under 60 s. Local dev has no ENCRYPTION_KEY, so no mood can
 // be read and there is no real offer; the Home card is checked with a mocked offer, then the flow runs on the real API.
 // Needs a finished First Uncover (run after scripts/screens.mjs, as in npm run gates).
@@ -21,7 +22,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/lift-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/lift-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };

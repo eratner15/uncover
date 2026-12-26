@@ -2,12 +2,17 @@
 // Constellation (color = status, size = rank, cluster = domain, closed threads faded), the ranked active 7,
 // and the synthesis: top 3 patterns, 3 costliest stalls, one first experiment. Every inferred line says
 // "I think". The deeper read is one Opus call that Evan starts with one tap.
+// Living map (M10 item 3): accept, swap or remove the active 7; park, kill or absorb every other thread (one tap,
+// then one confirm); his north stars and "Your days and your brain"; stars glow after recent activity and a
+// closed thread fades out (no motion with prefers-reduced-motion).
 import { h } from "./dom";
+import { careCard } from "./care";
 import { feedbackButton } from "./feedback";
 import { CRISIS_MESSAGE } from "../../src/shared/crisis";
 
 type StarState = "active" | "stalled" | "parked" | "closed" | "unsure" | "unswept";
-interface Star { id: number; name: string; domain: string; state: StarState; rank: number | null; x: number; y: number; size: number; label: boolean }
+interface Star { id: number; name: string; domain: string; state: StarState; rank: number | null; x: number; y: number; size: number; label: boolean; lit?: boolean; fading?: boolean }
+interface Other { id: number; name: string; domain: string; state: StarState; due: string | null; can_join: boolean }
 interface Seven { id: number; name: string; domain: string; state: StarState; rank: number | null; next_step: string | null; why: string | null; blocker: string | null }
 interface Synth {
   source: "opus" | "simple";
@@ -21,6 +26,10 @@ export interface MapData {
   counts: Record<StarState, number>;
   total: number;
   active_seven: Seven[];
+  seven_status: "recommended" | "changed" | "accepted";
+  others: Other[];
+  north_stars: string[];
+  brain_lines: string[];
   synthesis: Synth | null;
   can_deepen: boolean;
   running: boolean;
@@ -39,9 +48,9 @@ const LABEL: Record<StarState, string> = { active: "Alive", stalled: "Stuck", pa
 const CSS = `
 .uc-map{gap:18px;padding-top:max(22px,env(safe-area-inset-top))}
 .uc-map .sky{margin-top:4px}
-.uc-map .star{border:0;padding:0;cursor:pointer}
-.uc-map .star::after{content:"";position:absolute;inset:-10px;border-radius:50%}
-.uc-map .star[aria-pressed="true"]{outline:2px solid var(--amber);outline-offset:3px}
+.uc-map .star{width:44px;height:44px;border:0;padding:0;cursor:pointer;background:transparent;box-shadow:none}
+.uc-map .star::after{content:"";position:absolute;inset:calc(22px - var(--radius));border-radius:50%;background:var(--star-color);box-shadow:0 0 12px var(--sc,transparent)}
+.uc-map .star[aria-pressed="true"]::after{outline:2px solid var(--amber);outline-offset:3px}
 .uc-map .star.closed{animation:none}
 .uc-map .tally{font-size:13px;color:var(--muted);line-height:1.5}
 .uc-map .sec{display:flex;flex-direction:column;gap:10px}
@@ -57,6 +66,24 @@ const CSS = `
 .uc-map .think .ev{font-size:13px;color:var(--muted)}
 .uc-map .exp{border-color:color-mix(in oklab,var(--amber) 45%,transparent)}
 .uc-map .detail{display:flex;flex-direction:column;gap:4px}
+.uc-map .seven .acts,.uc-map .other .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.uc-map .acts .btn{min-height:44px;font-size:14px;padding:0 14px;border-radius:14px}
+.uc-map .other{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:16px;border:1px solid var(--line-2)}
+.uc-map .other .name{font-size:15px;color:var(--ink);display:flex;align-items:center;gap:8px}
+.uc-map .other .sub{font-size:13px;color:var(--muted)}
+.uc-map .stars-list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.uc-map .stars-list li{font-size:15px;line-height:1.45;color:var(--ink);padding-left:18px;position:relative}
+.uc-map .stars-list li::before{content:"";position:absolute;left:2px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.uc-map .brain li{font-size:14px;color:var(--ink-2)}
+.uc-map .brain li::before{background:var(--muted);box-shadow:none}
+.uc-map .star.lit::after{box-shadow:0 0 18px 3px var(--sc,transparent)}
+.uc-map .star.lit{animation:uc-lit 1.6s ease-out 1 both,twinkle 4s ease-in-out 1.6s infinite}
+.uc-map .star.closed.fading{animation:uc-fade 1.4s ease-in 1 both}
+@keyframes uc-lit{0%{transform:scale(1);filter:brightness(1)}35%{transform:scale(1.45);filter:brightness(1.6)}100%{transform:scale(1);filter:brightness(1.15)}}
+@keyframes uc-fade{0%{opacity:1;transform:scale(1.6)}100%{opacity:.25;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.uc-map .star.lit,.uc-map .star.closed.fading{animation:none}}
+.map-pick{display:flex;flex-direction:column;gap:8px;max-height:42dvh;overflow:auto;padding:2px}
+.map-pick .chip{min-height:44px;width:100%;border-radius:14px}
 `;
 
 let injected = false;
@@ -83,12 +110,24 @@ async function deepen(): Promise<{ ok?: boolean; reason?: string; map?: MapData;
 
 let host: MapHost;
 
-export async function openMap(h0: MapHost): Promise<void> {
+export function renderMap(show: MapHost["show"]): boolean {
+  const route = location.hash;
+  if (route !== "#map" && route !== "#map/uncover") return false;
+  void openMap({
+    show: (el) => { if (location.hash === route) show(el); },
+    back: () => { location.hash = route === "#map/uncover" ? "#uncover" : ""; },
+  });
+  return true;
+}
+
+async function openMap(h0: MapHost): Promise<void> {
   host = h0;
   injectStyles();
   try {
-    render(await getMap());
+    const data = await getMap();
+    if (host === h0) render(data);
   } catch (e) {
+    if (host !== h0) return;
     host.show(h("div", { class: "screen uc-map" }, top(),
       h("p", { class: "error", role: "alert" }, (e as Error).message),
       h("button", { class: "btn", onclick: () => void openMap(host) }, "Try again")));
@@ -108,7 +147,7 @@ function sky(d: MapData, detail: HTMLElement): HTMLElement {
     btn.setAttribute("aria-pressed", "true");
     const seven = d.active_seven.find((x) => x.id === s.id);
     detail.replaceChildren(h("div", { class: "note detail fade", role: "status" },
-      h("span", { class: "kicker", style: `color:${COLOR[s.state]}` }, `${s.domain} · ${LABEL[s.state]}${s.rank ? ` · Rank ${s.rank}` : ""}`),
+      h("span", { class: "kicker" }, `${s.domain} · ${LABEL[s.state]}${s.rank ? ` · Rank ${s.rank}` : ""}`),
       h("span", { class: "serif", style: "font-size:20px;color:var(--ink)" }, s.name),
       seven?.next_step ? h("span", {}, `Next step: ${seven.next_step}`) : null,
       seven?.blocker ? h("span", { class: "small muted" }, `In the way: ${seven.blocker}`) : null));
@@ -116,12 +155,23 @@ function sky(d: MapData, detail: HTMLElement): HTMLElement {
   d.stars.forEach((s, i) => {
     const glow = s.state === "closed" || s.state === "unswept" ? "transparent" : COLOR[s.state];
     const btn = h("button", {
-      class: `star ${s.state}`,
-      "aria-label": `${s.name}, ${LABEL[s.state]}`,
+      class: `star ${s.state}${s.lit ? " lit" : ""}${s.fading ? " fading" : ""}`,
+      "data-id": String(s.id),
+      "aria-label": `${s.name}, ${LABEL[s.state]}${s.lit ? ", active today" : ""}`,
       "aria-pressed": "false",
-      style: `left:${s.x - s.size / 2}px;top:${s.y - s.size / 2}px;width:${s.size}px;height:${s.size}px;background:${COLOR[s.state]};--sc:${glow};opacity:${s.state === "closed" ? 0.25 : 1};animation-delay:${(i % 7) * 0.5}s`,
+      style: `left:${s.x - 22}px;top:${s.y - 22}px;--radius:${s.size / 2}px;--star-color:${COLOR[s.state]};--sc:${glow};opacity:${s.state === "closed" ? 0.25 : 1};animation-delay:${(i % 7) * 0.5}s`,
     });
-    btn.addEventListener("click", () => pick(s, btn));
+    btn.addEventListener("click", (e) => {
+      // A dense cluster can have overlapping tap areas. Choose the closest center for a
+      // pointer, but preserve the focused button for keyboard and assistive activation.
+      if (!e.detail) return pick(s, btn);
+      const box = el.getBoundingClientRect();
+      const distance = (t: Star) => Math.hypot(t.x + box.left + el.clientLeft - e.clientX, t.y + box.top + el.clientTop - e.clientY);
+      const nearest = d.stars.reduce((a, b) => distance(a) <= distance(b) ? a : b);
+      const target = el.querySelector<HTMLElement>(`[data-id="${nearest.id}"]`)!;
+      target.focus({ preventScroll: true });
+      pick(nearest, target);
+    });
     el.append(btn);
   });
   // Labels for the active 7: right of the star, else left, else none, so names never overlap.
@@ -157,15 +207,190 @@ function tally(c: Record<StarState, number>): string {
   return parts.join(" · ");
 }
 
-function sevenList(d: MapData): HTMLElement | null {
-  if (!d.active_seven.length) return null;
-  return h("div", { class: "sec" },
-    h("span", { class: "kicker amber" }, d.active_seven.length >= 7 ? "Your active 7" : `Your active ${d.active_seven.length}`),
-    d.active_seven.map((t, i) => h("div", { class: "seven" },
+async function post(path: string, body: Record<string, unknown>): Promise<{ ok?: boolean; map?: MapData; crisis?: { title: string; body: string; call: string; text: string } }> {
+  const res = await fetch(path, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  if (res.status === 401) throw new Error("Your session ended. Reload the page to sign in again.");
+  const out = (await res.json().catch(() => ({}))) as { reason?: string };
+  if (!res.ok) throw new Error(out.reason ?? `That did not work (${res.status}). Try again.`);
+  return out as never;
+}
+
+const dueText = (iso: string | null): string | null => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : `Comes back ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+};
+
+interface Pick { label: string; options: Array<{ id: number; name: string; sub: string }> }
+
+/**
+ * One confirm sheet for every change. With a pick, he chooses a thread first; the confirm button stays off
+ * until he does. Nothing changes until he taps the confirm button.
+ */
+function confirmSheet(opts: { title: string; body: string; confirm: string; danger?: boolean; pick?: Pick; run: (picked: number | null) => Promise<void> }): void {
+  if (document.querySelector(".sheet")) return;
+  const back = document.activeElement as HTMLElement | null;
+  let picked: number | null = null;
+  const dismiss = () => {
+    window.removeEventListener("hashchange", dismiss);
+    backdrop.remove();
+  };
+  const close = () => { dismiss(); back?.focus?.(); };
+  const msg = h("p", { class: "error", role: "alert" });
+  const go = h("button", { class: opts.danger ? "btn" : "btn primary", disabled: !!opts.pick }, opts.confirm);
+  const picker = opts.pick ? h("div", { class: "map-pick", role: "radiogroup", "aria-label": opts.pick.label },
+    opts.pick.options.map((o) => {
+      const b = h("button", { class: "chip", role: "radio", "aria-checked": "false", "data-pick": String(o.id) },
+        h("span", {}, o.name), h("span", { class: "small muted" }, ` · ${o.sub}`));
+      b.addEventListener("click", () => {
+        picker!.querySelectorAll("[role=radio]").forEach((x) => x.setAttribute("aria-checked", "false"));
+        b.setAttribute("aria-checked", "true");
+        picked = o.id;
+        go.removeAttribute("disabled");
+      });
+      return b;
+    })) : null;
+  go.addEventListener("click", async () => {
+    if (opts.pick && picked === null) return;
+    go.setAttribute("disabled", "");
+    msg.textContent = "";
+    try {
+      await opts.run(picked);
+      dismiss();
+    } catch (e) {
+      msg.textContent = (e as Error).message;
+      go.removeAttribute("disabled");
+    }
+  });
+  const sheet = h("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-labelledby": "map-sheet-title" },
+    h("h2", { id: "map-sheet-title", style: "font-size:22px" }, opts.title),
+    h("p", { class: "muted small" }, opts.body),
+    picker, msg, go,
+    h("button", { class: "btn text", style: "align-self:center", onclick: close }, "Cancel"));
+  const backdrop = h("div", { class: "sheet-backdrop", onclick: (e: Event) => { if (e.target === backdrop) close(); } }, sheet);
+  backdrop.addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === "Escape") close(); });
+  window.addEventListener("hashchange", dismiss);
+  document.body.append(backdrop);
+  ((picker?.querySelector("[role=radio]") as HTMLElement | null) ?? go).focus();
+}
+
+/** Send a change, then draw the new map in place (same scroll), with a short line that says what changed. */
+async function change(path: string, body: Record<string, unknown>, done: string): Promise<void> {
+  const r = await post(path, body);
+  if (r.crisis) { host.show(h("div", { class: "screen uc-map" }, top(), careCard(r.crisis))); return; }
+  if (!r.map) throw new Error("That did not work. Try again.");
+  const y = window.scrollY;
+  render(r.map);
+  window.scrollTo(0, y);
+  document.querySelector(".toast")?.remove();
+  const t = h("p", { class: "toast", role: "status" }, done);
+  document.body.append(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+const stateLine = (o: { state: StarState; domain: string; due?: string | null }) => [o.domain, LABEL[o.state], dueText(o.due ?? null)].filter(Boolean).join(" · ");
+
+function sevenList(d: MapData): HTMLElement {
+  const n = d.active_seven.length;
+  const candidates = d.others.filter((o) => o.can_join).map((o) => ({ id: o.id, name: o.name, sub: stateLine(o) }));
+  const intro = d.seven_status === "accepted"
+    ? "You accepted this set. Home and the coach use this order. Swap or remove a thread at any time."
+    : n ? "I recommend these threads. Accept the set, swap one or remove one." : "No thread is in your active 7 now. Add one.";
+  const accept = d.seven_status !== "accepted" && n
+    ? h("button", { class: "btn primary", onclick: () => confirmSheet({
+      title: `Accept these ${n}?`,
+      body: "These become your active threads, in this order. Home and the coach use the same order. You can swap or remove one later.",
+      confirm: "Accept",
+      run: () => change("/api/map/seven", { action: "accept" }, `You accepted your active ${n}.`),
+    }) }, n >= 7 ? "Accept these 7" : `Accept these ${n}`)
+    : null;
+  const add = n < 7 && candidates.length
+    ? h("button", { class: "btn", onclick: () => confirmSheet({
+      title: "Add a thread to your active 7",
+      body: "A parked or unsure thread becomes active again.",
+      confirm: "Add",
+      pick: { label: "Threads you can add", options: candidates },
+      run: (id) => change("/api/map/seven", { action: "add", thread_id: id }, "Added to your active 7."),
+    }) }, "Add a thread")
+    : null;
+  return h("div", { class: "sec", "data-sec": "seven" },
+    h("span", { class: "kicker amber" }, n >= 7 ? "Your active 7" : `Your active ${n}`),
+    h("p", { class: "small muted" }, intro),
+    d.active_seven.map((t, i) => h("div", { class: "seven", "data-seven": String(t.id) },
       h("span", { class: "n" }, String(i + 1)),
-      h("div", { class: "body" },
+      h("div", { class: "body", style: "flex:1" },
         h("span", { class: "name" }, h("i", { class: "dot", style: `width:8px;height:8px;background:${COLOR[t.state]}` }), t.name),
-        t.next_step ? h("span", { class: "sub" }, `Next: ${t.next_step}`) : t.blocker ? h("span", { class: "sub" }, `In the way: ${t.blocker}`) : h("span", { class: "sub" }, t.domain)))));
+        t.next_step ? h("span", { class: "sub" }, `Next: ${t.next_step}`) : t.blocker ? h("span", { class: "sub" }, `In the way: ${t.blocker}`) : h("span", { class: "sub" }, t.domain),
+        h("div", { class: "acts" },
+          candidates.length ? h("button", { class: "btn", "aria-label": `Swap ${t.name}`, onclick: () => confirmSheet({
+            title: `Swap ${t.name} for which thread?`,
+            body: `${t.name} leaves your active 7. It stays open below.`,
+            confirm: "Swap",
+            pick: { label: "Threads you can swap in", options: candidates },
+            run: (id) => change("/api/map/seven", { action: "swap", out_id: t.id, in_id: id }, `Swapped out ${t.name}.`),
+          }) }, "Swap") : null,
+          h("button", { class: "btn", "aria-label": `Remove ${t.name}`, onclick: () => confirmSheet({
+            title: `Remove ${t.name} from your active 7?`,
+            body: "It stays open. Park it, kill it or absorb it below.",
+            confirm: "Remove",
+            run: () => change("/api/map/seven", { action: "remove", thread_id: t.id }, `Removed ${t.name} from your active 7.`),
+          }) }, "Remove"))))),
+    accept, add);
+}
+
+const OTHERS_FIRST = 8;
+
+function othersList(d: MapData): HTMLElement | null {
+  if (!d.others.length) return null;
+  const targets = [...d.active_seven.map((t) => ({ id: t.id, name: t.name, sub: stateLine(t) })), ...d.others.map((o) => ({ id: o.id, name: o.name, sub: stateLine(o) }))];
+  const row = (o: Other) => h("div", { class: "other", "data-other": String(o.id) },
+    h("span", { class: "name" }, h("i", { class: "dot", style: `width:8px;height:8px;background:${COLOR[o.state]}` }), o.name),
+    h("span", { class: "sub" }, stateLine(o)),
+    h("div", { class: "acts" },
+      o.state !== "parked" ? h("button", { class: "btn", "aria-label": `Park ${o.name}`, onclick: () => confirmSheet({
+        title: `Park ${o.name} for 30 days?`,
+        body: "It leaves your open threads. It comes back for a call in 30 days.",
+        confirm: "Park",
+        run: () => change("/api/map/thread", { action: "park", thread_id: o.id }, `Parked ${o.name}. It comes back in 30 days.`),
+      }) }, "Park") : null,
+      h("button", { class: "btn", "aria-label": `Kill ${o.name}`, onclick: () => confirmSheet({
+        title: `Kill ${o.name}?`,
+        body: "Closing a thread is a win. Its star fades on your map.",
+        confirm: "Kill",
+        danger: true,
+        run: () => change("/api/map/thread", { action: "kill", thread_id: o.id }, `Killed ${o.name}. Closing a thread is a win.`),
+      }) }, "Kill"),
+      h("button", { class: "btn", "aria-label": `Absorb ${o.name}`, onclick: () => confirmSheet({
+        title: `Absorb ${o.name} into which thread?`,
+        body: "Its next step and project folders move to that thread. You can undo it in Merge threads.",
+        confirm: "Absorb",
+        pick: { label: "Threads to absorb it into", options: targets.filter((x) => x.id !== o.id) },
+        run: (id) => change("/api/map/thread", { action: "absorb", thread_id: o.id, into_id: id }, `Absorbed ${o.name}.`),
+      }) }, "Absorb")));
+  const first = d.others.slice(0, OTHERS_FIRST).map(row);
+  const rest = h("div", { class: "sec" });
+  const more = d.others.length > OTHERS_FIRST
+    ? h("button", { class: "btn text", style: "align-self:flex-start" }, `Show all ${d.others.length}`)
+    : null;
+  more?.addEventListener("click", () => { rest.append(...d.others.slice(OTHERS_FIRST).map(row)); more.remove(); (rest.querySelector("button") as HTMLElement | null)?.focus(); });
+  return h("div", { class: "sec", "data-sec": "others" },
+    h("span", { class: "kicker" }, `Your other ${d.others.length} ${d.others.length === 1 ? "thread" : "threads"}`),
+    h("p", { class: "small muted" }, "Make a call on each one. Park it, kill it or absorb it into another thread."),
+    first, rest, more);
+}
+
+function northStarsCard(d: MapData): HTMLElement | null {
+  if (!d.north_stars.length) return null;
+  return h("div", { class: "sec", "data-sec": "north" },
+    h("span", { class: "kicker amber" }, "Your north stars"),
+    h("ul", { class: "stars-list" }, d.north_stars.map((s) => h("li", {}, s))));
+}
+
+function brainCard(d: MapData): HTMLElement | null {
+  if (!d.brain_lines.length) return null;
+  return h("div", { class: "sec", "data-sec": "brain" },
+    h("span", { class: "kicker" }, "Your days and your brain"),
+    h("ul", { class: "stars-list brain" }, d.brain_lines.map((s) => h("li", {}, s))));
 }
 
 function thinkCard(text: string, sub: string | null, extra = ""): HTMLElement {
@@ -239,7 +464,10 @@ function render(d: MapData, notice: string | null = null): void {
     h("p", { class: "tally" }, tally(d.counts)),
     detail,
     notice ? h("p", { class: "note", role: "status" }, notice) : null,
+    northStarsCard(d),
     sevenList(d),
+    othersList(d),
+    brainCard(d),
     synthesis(d, deepenSlot(d)),
     h("button", { class: "btn text", style: "align-self:center", onclick: () => host.back() }, "Back to today")));
 }

@@ -3,6 +3,8 @@
 //
 // Steps:
 //  1. Refuse any argument (no way to pick another environment).
+//  1b. If ACCESS_TEAM_DOMAIN or ACCESS_AUD is missing, read them from the live preview Worker's
+//      plain-text vars (Cloudflare API). They are not secrets. The nightly run needs only the token.
 //  2. Check credentials. If any are missing, print which ones and exit 2 ("skipped"), not 1.
 //     Then refuse unresolved merge conflicts, and refuse on the main branch.
 //  3. Find or create the D1 database "uncover-preview".
@@ -39,6 +41,54 @@ export function looksReal(name: (typeof SECRETS)[number], value: string): boolea
   }
   return false;
 }
+export const PREVIEW_WORKER = "uncover-api-preview";
+const ACCESS_VARS = ["ACCESS_TEAM_DOMAIN", "ACCESS_AUD"] as const;
+
+/** The Access values from a Worker settings "bindings" list. Only plain_text bindings count. */
+export function accessFromBindings(bindings: Array<{ type?: string; name?: string; text?: string }>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const b of bindings) {
+    if (b.type === "plain_text" && b.name && (ACCESS_VARS as readonly string[]).includes(b.name) && b.text?.trim()) out[b.name] = b.text.trim();
+  }
+  return out;
+}
+
+/**
+ * Fill missing Access vars from the live preview Worker. Returns a new env; never prints a value.
+ * Leaves env as is when the Cloudflare credentials are missing or the API call fails.
+ */
+export async function withLiveAccess(
+  env: Record<string, string | undefined>,
+  fetchFn: typeof fetch = fetch,
+): Promise<Record<string, string | undefined>> {
+  if (ACCESS_VARS.every((k) => env[k]?.trim())) return env;
+  const token = env.CLOUDFLARE_API_TOKEN?.trim();
+  const account = env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  if (!token || !account) return env;
+  try {
+    const r = await fetchFn(`https://api.cloudflare.com/client/v4/accounts/${account}/workers/scripts/${PREVIEW_WORKER}/settings`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    if (!r.ok) {
+      console.log(`access vars: could not read ${PREVIEW_WORKER} settings (HTTP ${r.status})`);
+      return env;
+    }
+    const j = (await r.json()) as { result?: { bindings?: Array<{ type?: string; name?: string; text?: string }> } };
+    const found = accessFromBindings(j.result?.bindings ?? []);
+    const next = { ...env };
+    for (const k of ACCESS_VARS) {
+      if (!next[k]?.trim() && found[k]) {
+        next[k] = found[k];
+        console.log(`access vars: ${k} read from the live ${PREVIEW_WORKER}`);
+      }
+    }
+    return next;
+  } catch {
+    console.log(`access vars: could not reach the Cloudflare API`);
+    return env;
+  }
+}
+
 export function missingVars(env: Record<string, string | undefined>): string[] {
   return REQUIRED.filter((k) => !env[k]?.trim());
 }
@@ -152,5 +202,5 @@ export function main(argv: string[], env: Record<string, string | undefined>): n
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  process.exit(main(process.argv.slice(2), process.env));
+  process.exit(main(process.argv.slice(2), await withLiveAccess(process.env)));
 }

@@ -1,3 +1,4 @@
+import { auditedShot, auditBoth } from "./state-audit.mjs";
 // Playwright pass over Home v1 at 390 x 844 in dark and light. Saves docs/screens/home-*.png.
 // Usage: BASE=http://localhost:8788 node scripts/home-screens.mjs
 // Needs a local database where First Uncover is finished and a few threads are active.
@@ -25,7 +26,7 @@ async function shot(name) {
   await page.waitForTimeout(400);
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.screenshot({ path: `${OUT}/home-${name}-${theme}.png` });
+    await auditedShot(page, { path: `${OUT}/home-${name}-${theme}.png` });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 }
@@ -39,16 +40,8 @@ check("no streak, point or badge words on Home", !/streak|points?\b|badge|in a r
 check("outcome line shows", await page.getByText(/^This week: /).isVisible());
 await shot("v1");
 
-// Top three: tap to complete, saved to D1.
-// With focus threads set (Focus v1 seeds 3 after First Uncover), "Your focus" replaces the derived top three.
-if ((await page.locator(".top3").count()) > 0) {
-  const first = page.locator(".top3").first();
-  const saved = page.waitForResponse((r) => r.url().endsWith("/api/home/top"));
-  await first.click();
-  check("top three tap saves", (await (await saved).status()) === 200);
-  check("top three shows done", (await first.getAttribute("aria-pressed")) === "true");
-  await shot("top-done");
-} else {
+// Exercise the saved list after launch in morning-check, when it always exists.
+if (!(await page.locator(".top3").count())) {
   check("focus list replaces the top three", await page.getByText("Your focus", { exact: false }).first().isVisible());
 }
 
@@ -76,7 +69,7 @@ await btn("Breathe 90 s first").click();
 await page.locator(".uc-calm").waitFor();
 check("breath opens the calm layer", await page.locator(".uc-calm").isVisible());
 await page.waitForTimeout(1500);
-await page.screenshot({ path: `${OUT}/home-frozen-breath-dark.png` });
+await auditedShot(page, { path: `${OUT}/home-frozen-breath-dark.png` });
 await page.locator(".uc-calm__close").click(); // stops the breath
 await page.locator(".uc-calm__close").click(); // closes the calm layer
 await page.locator(".uc-calm").waitFor({ state: "detached" });
@@ -115,6 +108,7 @@ await page.getByText("Today's one thing").waitFor();
 await settle();
 await btn("Feedback").click();
 check("feedback sheet opens on Home", await page.locator(".sheet").isVisible());
+await auditBoth(page, "home-feedback");
 await page.keyboard.press("Escape");
 
 // Light theme from the URL.

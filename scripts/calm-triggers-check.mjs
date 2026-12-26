@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Calm layer smart triggers (M7 item 3, MASTER_PROMPT.md section 9.2). Needs a finished First Uncover
 // (run after scripts/screens.mjs, as in npm run gates). 390 x 844, dark and light.
 //   9.2.4 low mood: #lift offers the 3 min settle (trigger low_mood), and the offer stays open after it.
@@ -25,7 +26,7 @@ const shot = async (name) => {
   await page.waitForTimeout(250);
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.screenshot({ path: `${OUT}/calm-trigger-${name}-${theme}.png` });
+    await auditedShot(page, { path: `${OUT}/calm-trigger-${name}-${theme}.png` });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -44,7 +45,7 @@ await page.getByText("Three minutes to let your body slow down. Nothing to fix. 
 check("lift: settle opens with no chips", await page.locator(".uc-calm__chips").count() === 0);
 await shot("lift-settle");
 await calmBtn("Okay").click();
-await page.clock.runFor(181_000);
+await page.clock.fastForward(181_000);
 await page.getByText("Finished.").waitFor();
 await calmBtn("Good").click();
 await waitLogs(1);
@@ -81,7 +82,7 @@ check("lift: the offer is still open after the settle", await page.getByRole("he
   check("evening: wind-down is the 5 min meditation", (await ev.getByRole("radio", { name: "5 min wind-down" }).getAttribute("aria-checked")) === "true");
   for (const theme of ["dark", "light"]) {
     await ev.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await ev.screenshot({ path: `${OUT}/calm-trigger-evening-winddown-${theme}.png` });
+    await auditedShot(ev, { path: `${OUT}/calm-trigger-evening-winddown-${theme}.png` });
   }
   await evBtn("Start").click();
   await ev.waitForTimeout(1600);
@@ -109,7 +110,7 @@ if (hard && easy) {
   await btn("90 s reset first").click();
   await page.getByText("A short reset before you go back in. Follow the circle and the words.").waitFor();
   await calmBtn("Start").click();
-  await page.clock.runFor(91_000);
+  await page.clock.fastForward(91_000);
   await page.getByText("Finished.").waitFor();
   await calmBtn("Skip").click();
   await waitLogs(3);
@@ -120,4 +121,4 @@ if (hard && easy) {
 check("no page errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `calm-triggers: ${failed} failed` : "calm-triggers: all passed");
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;
