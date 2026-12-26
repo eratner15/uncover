@@ -19,6 +19,7 @@
 | After the week: 2026-12-22 01:15 to 2026-12-23 01:15 UTC | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2026-12-23 01:15 to 2026-12-24 01:15 UTC | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2026-12-24 01:15 to 2026-12-25 01:15 UTC | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2026-12-25 01:15 to 2026-12-26 01:15 UTC | 0 | 0 | 0 | 0 | 0 | 0 |
 
 App use 2026-12-16 outside chat: 1 focus session ended in the app (01:52 UTC). App use 2026-12-17: none (0 focus sessions, 0 check-ins). App use 2026-12-18: none (0 focus sessions, 0 check-ins, 0 coach messages, 0 wins; last sign-in try 2026-12-16). App use 2026-12-19: none (same counts; last sign-in try still 2026-12-16). App use 2026-12-20: none (0 focus sessions, 0 check-ins, 0 coach messages, 0 wins, 0 voice notes; last sign-in try still 2026-12-16). No chat tool call in 6 days (the only call is the setup test of 2026-12-15). If the chat connection is not added in Claude yet, the week has no data to judge. Nightly 2026-12-18 to 2026-12-21 made no code change: with no use, a new tool would be a guess.
 
@@ -244,6 +245,8 @@ Evan asked: "what do I need to do next to get this ready for primetime". An agen
 - [x] Service worker version stamped at build time (content hash of the shell files, so it changes only when they change). All four done 2026-12-11, deployed as 1322e0cf.
 
 ## Needs Evan
+
+**Nightly 2026-12-26.** No answer to U yet, so the default applies: chat-first rules stay and the run counts use. 2026-12-25 01:15 to 2026-12-26 01:15 UTC: 0 chat calls, 0 app use (last sign-in try still 2026-12-16). Still no CLOUDFLARE_API_TOKEN and no CLOUDFLARE_ACCOUNT_ID: no deploy for 11 nights. The run asks about (d) "pause the nightly build" again on 2026-12-29.
 
 **Nightly 2026-12-25.** No answer to U yet, so the default applies: chat-first rules stay and the run counts use. 2026-12-24 01:15 to 2026-12-25 01:15 UTC: 0 chat calls, 0 app use (last sign-in try still 2026-12-16). Still no CLOUDFLARE_API_TOKEN and no CLOUDFLARE_ACCOUNT_ID: no deploy for 10 nights. The run asks about (d) "pause the nightly build" again on 2026-12-29.
 
