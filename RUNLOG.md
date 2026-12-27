@@ -530,3 +530,10 @@ Retested First Uncover and Home on the corrected build. Both Map captures show t
 **Deploy.** None. CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set in this run's environment. Live stays 70a38513.
 **Cost.** App API spend: $0. Build session: one Opus session, about 7 minutes.
 **Needs Evan.** U (chat-first decision: a, b, c or d). Cloudflare values for the nightly run (or deploy by hand). Still open: H, 3, E, 4.
+
+## 2026-12-27 (build/loop, nightly scheduled session, about 01:13 to 01:20 UTC)
+**Did.** No answer to Needs Evan U, so the default applies: chat-first rules stay (no new screens). The run did not count use: the Cloudflare connector needs a reconnect in Claude, and the environment has no CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID, so the run had no way to read D1 or run_log. The 2026-12-26 row in STATUS.md says "not counted". https://uncover.ratlinks.com/health answers 200. No code change: no data and no known bug.
+**Tests.** Vitest 816/816. Typecheck clean. Full `npm run gates` not run: no deploy was possible.
+**Deploy.** None. CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set in this run's environment. Live stays 70a38513.
+**Cost.** App API spend: $0. Build session: one Opus session, about 7 minutes.
+**Needs Evan.** Reconnect the Cloudflare connector in Claude (the nightly count needs it). U (chat-first decision: a, b, c or d; the run asks about (d) again on 2026-12-29). Cloudflare values for the nightly run (or deploy by hand). Still open: H, 3, E, 4.
