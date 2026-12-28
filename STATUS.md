@@ -20,7 +20,8 @@
 | 2026-12-23 01:15 to 2026-12-24 01:15 UTC | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2026-12-24 01:15 to 2026-12-25 01:15 UTC | 0 | 0 | 0 | 0 | 0 | 0 |
 | 2026-12-25 01:15 to 2026-12-26 01:15 UTC | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2026-12-26 01:15 to 2026-12-27 01:15 UTC | not counted | not counted | not counted | not counted | not counted | not counted |
+| 2026-12-26 01:15 to 2026-12-27 01:15 UTC (counted late, 2026-12-28) | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2026-12-27 01:15 to 2026-12-28 01:15 UTC | 0 | 0 | 0 | 0 | 0 | 0 |
 
 App use 2026-12-16 outside chat: 1 focus session ended in the app (01:52 UTC). App use 2026-12-17: none (0 focus sessions, 0 check-ins). App use 2026-12-18: none (0 focus sessions, 0 check-ins, 0 coach messages, 0 wins; last sign-in try 2026-12-16). App use 2026-12-19: none (same counts; last sign-in try still 2026-12-16). App use 2026-12-20: none (0 focus sessions, 0 check-ins, 0 coach messages, 0 wins, 0 voice notes; last sign-in try still 2026-12-16). No chat tool call in 6 days (the only call is the setup test of 2026-12-15). If the chat connection is not added in Claude yet, the week has no data to judge. Nightly 2026-12-18 to 2026-12-21 made no code change: with no use, a new tool would be a guess.
 
