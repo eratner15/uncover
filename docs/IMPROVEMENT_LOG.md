@@ -145,3 +145,74 @@ Open feedback: 0. Active push subscriptions: 0. Evening ping setting: on. The pr
 - Same as before: no phone is subscribed to push, so the evening ping cannot reach Evan (Needs Evan H).
 
 **Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only (guard: `npm run guard`).
+
+## Self-improvement run 2026-12-11 (nightly)
+
+**Signals.** Preview D1 `uncover-preview`, read through the Cloudflare connector, 2026-12-05 to 2026-12-11.
+Daily-flow runs: 0 (0 friction rows in 14 days, 0 calm sessions, 0 switches, 0 coach messages in 7 days; 1 idea in the
+inbox, 0 wins). Open feedback: 0. Active push subscriptions: 0. Evening ping setting: on. The preview D1 is at
+migration 0042 (everything through M10 is deployed).
+
+**Changes.** None (`npm run improve -- --signals`: fewer than 5 daily-flow runs in 7 days).
+
+**Notes.**
+- Fifth run with no real use. The evening ping still cannot reach Evan: no phone is subscribed (Needs Evan H).
+- `npm run test:clock` (+20, +45, +120 days): 773/773 each time. No time bombs.
+
+**Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only (guard: `npm run guard`).
+
+## Self-improvement run 2026-12-12 (nightly)
+
+**Signals.** Preview D1 `uncover-preview`, read through the Cloudflare connector, 2026-12-06 to 2026-12-12.
+Daily-flow runs: 0 (0 friction rows in 14 days, 0 calm sessions, 0 transitions, 0 coach messages, 0 evening reviews;
+1 idea in the inbox, 0 wins). Open feedback: 0. Active push subscriptions: 0. Evening ping setting: on. The preview D1
+is at migration 0042. Daily cron jobs on 2026-12-11 ran (stall detection ok; repo, GitHub and Notion jobs skip for
+lack of tokens, as expected).
+
+**Changes.** None (`npm run improve -- --signals`: no daily-flow runs in 7 days).
+
+**Notes.**
+- Sixth run with no real use. The evening ping still cannot reach Evan: no phone is subscribed (Needs Evan H).
+- `npm run test:clock` (+20, +45, +120 days): 791/791 each time. No time bombs.
+
+**Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only (guard: `npm run guard`).
+
+## Design review 2026-12-12
+
+The read-only planner used the December 12 snapshot above. The live feedback and signal commands lacked preview access here. The planner still recommends no automatic change. The separate design handoff asks for one test of the first action. [E19](experiments.md#e19-start-with-two-minutes) is pending deployment. Its only metric is distinct local days with a confirmed Home start. No new analytics or personal text is needed. Keep the other proposals on hold.
+
+## Nightly 2026-12-13
+
+**Signals (preview D1, read through the Cloudflare connector).** Open feedback: 0. Friction rows in 14 days: 0. Calm sessions, transitions and coach messages in 7 days: 0. Active push subscriptions: 0. Cron: the 2026-12-12 daily jobs ran (stall detection ok; repo, GitHub and Notion skip without tokens). No errors in `run_log` in 3 days.
+
+**Changes.** None. There is no use to act on. E19 is not deployed, so it has no data yet.
+
+**Notes.**
+- Seventh run with no real use. The evening ping still cannot reach Evan (Needs Evan H).
+- `npm run test:clock` (+20, +45, +120 days): 791/791. No time bombs.
+
+**Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only.
+
+## Nightly 2026-12-14
+
+**Signals (preview D1, read through the Cloudflare connector).** Open feedback: 0 (0 notes in all). Friction rows in 14 days: 0. Calm sessions, transitions and coach messages in 7 days: 0. Active push subscriptions: 0. Cron: the 2026-12-13 daily jobs ran (stall detection ok; repo, GitHub and Notion skip without tokens). No errors in `run_log` in 2 days.
+
+**Changes.** None. There is no use to act on. E19 is not deployed, so it has no data yet.
+
+**Notes.**
+- Eighth run with no real use. The evening ping still cannot reach Evan (Needs Evan H).
+- Vitest 791/791, typecheck, check:gen and design lint clean.
+
+**Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only.
+
+## Nightly 2026-12-15
+
+**Signals (preview D1, read through the Cloudflare connector).** Open feedback: 0. Friction rows in 14 days: 0. Calm sessions, transitions and coach messages in 7 days: 0. Active push subscriptions: 0. Cron: the 2026-12-14 daily jobs ran (stall detection ok; repo, GitHub and Notion skip without tokens). No errors in `run_log` in 3 days.
+
+**Changes.** None. There is no use to act on. E19 is not deployed, so it has no data yet.
+
+**Notes.**
+- Ninth run with no real use. The evening ping still cannot reach Evan (Needs Evan H).
+- Vitest 791/791, typecheck, check:gen and design lint clean.
+
+**Never changed.** Safety rules, crisis protocol, encryption, no streaks, drafts only.

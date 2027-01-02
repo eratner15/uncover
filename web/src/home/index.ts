@@ -6,13 +6,11 @@ import { h, micIcon } from "../dom";
 import { feedbackButton, fixesCard } from "../feedback";
 import { focusCard, loadFocus, type FocusHost } from "../focus";
 import { sayMore } from "../voice";
-import { openMap } from "../map";
 import { closeCalm, openProtocol } from "../calm";
 import { suggestsCrisis } from "../../../src/shared/crisis";
 import { careCard } from "../care";
 import { FROZEN_BREATH_SECONDS, focusState, partOfDay } from "../../../src/shared/home";
 import * as api from "./api";
-import { injectHomeStyles } from "./styles";
 
 type Star = { id: number; name: string; rating: string | null; closed: boolean };
 
@@ -53,7 +51,6 @@ function thinking(text: string): HTMLElement {
 /** Entry from main.ts. */
 export function openHome(c: HomeCtx): void {
   ctx = c;
-  injectHomeStyles();
   void renderHome();
 }
 
@@ -71,7 +68,7 @@ async function renderHome(): Promise<void> {
   ctx.show(homeScreen(data));
 }
 
-function homeScreen(d: api.HomeData): HTMLElement {
+function homeScreen(d: api.HomeData, adjusting = false): HTMLElement {
   const now = new Date();
   const one = d.one_thing;
   const fixesSlot = h("div");
@@ -81,33 +78,41 @@ function homeScreen(d: api.HomeData): HTMLElement {
   const focusHost: FocusHost = { show: ctx.show, home: () => void renderHome(), feedback: () => feedbackButton(where("focus")) };
   const focusSlot = h("div");
 
-  const greeting = h("div", { style: "display:flex;flex-direction:column;gap:8px" },
+  const greeting = h("div", { class: "stack-small" },
     h("div", { class: "between" },
       h("p", { class: "kicker" }, now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })),
       feedbackButton(where("home", { one_thing: one?.thread_id ?? null }))),
     h("h1", {}, `Good ${partOfDay(now.getHours())}, `, h("em", { class: "gold" }, "Evan.")),
     one
-      ? h("p", { class: "one" }, "Today's one thing: ", h("b", {}, `${one.name}.`), one.why ? h("span", { class: "small muted", style: "display:block;margin-top:4px" }, one.why) : null)
+      ? h("p", { class: "one" }, "Today's one thing: ", h("b", {}, `${one.name}.`), one.why ? h("span", { class: "small muted reason" }, one.why) : null)
       : h("p", { class: "one" }, ctx.firstUncoverOpen ? "Finish First Uncover and I will pick today's one thing." : "No active thread yet. Tap I'm frozen to find a first step."));
 
   // M6 item 7: energy and time available, one tap each. The pick for right now weighs them.
   const ns = d.now_state ?? null;
   const chip = (label: string, on: boolean, body: { energy?: string; minutes?: number }, group: string) => h("button", {
-    class: "btn small", role: "radio", "aria-checked": String(on), [`data-${group}`]: String(body.energy ?? body.minutes),
-    style: `min-height:44px;padding:0 10px;${on ? "border-color:var(--amber);color:var(--amber)" : ""}`,
-    onclick: async () => { try { const nd = await api.saveNow(body); data = nd; ctx.show(homeScreen(nd)); } catch { toast("Not saved. Try again."); } },
+    class: "btn small choice now-choice", role: "radio", "aria-checked": String(on), [`data-${group}`]: String(body.energy ?? body.minutes),
+    onclick: async () => {
+      try {
+        const nd = await api.saveNow(body);
+        data = nd;
+        ctx.show(homeScreen(nd, true));
+        document.querySelector<HTMLElement>(`[data-${group}="${body.energy ?? body.minutes}"]`)?.focus();
+      } catch {
+        toast("Not saved. Try again.");
+      }
+    },
   }, label);
-  const nowRow = one ? h("div", { style: "display:flex;flex-direction:column;gap:6px" },
-    h("div", { role: "radiogroup", "aria-label": "Energy", style: "display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px;align-items:center" },
-      h("span", { class: "kicker", style: "min-width:52px" }, "Energy"),
+  const nowRow = one ? h("div", { class: "stack-tight" },
+    h("div", { role: "radiogroup", "aria-label": "Energy", class: "energy-grid" },
+      h("span", { class: "kicker now-label" }, "Energy"),
       ...(["low", "medium", "high"] as const).map((e) => chip(e === "medium" ? "Med" : e[0]!.toUpperCase() + e.slice(1), ns?.energy === e, { energy: e }, "energy"))),
-    h("div", { role: "radiogroup", "aria-label": "Time available", style: "display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:6px;align-items:center" },
-      h("span", { class: "kicker", style: "min-width:52px" }, "Time"),
+    h("div", { role: "radiogroup", "aria-label": "Time available", class: "time-grid" },
+      h("span", { class: "kicker now-label" }, "Time"),
       ...([15, 30, 60, 120] as const).map((m) => chip(m === 120 ? "2h+" : m === 60 ? "1h" : `${m}m`, ns?.minutes === m, { minutes: m }, "minutes")))) : null;
 
   // "Too big" (M6 item 3): one tap turns the next step into its first 2 minutes. Start then uses the small step.
   let shownStep: string | null = null;
-  const tooBig = one ? h("button", { class: "btn text small", "data-too-big": "", style: "min-height:44px", onclick: async () => {
+  const tooBig = one ? h("button", { class: "btn text small compact", "data-too-big": "", onclick: async () => {
     tooBig!.setAttribute("disabled", "");
     try {
       const r = await api.frozenStep({ thread_id: one.thread_id, too_big: one.next_step ?? `Find the next step for ${one.name}.` });
@@ -124,10 +129,10 @@ function homeScreen(d: api.HomeData): HTMLElement {
     ? h("div", { class: "card stepcard" },
         h("div", { class: "breath-ring mini", "aria-hidden": "true" }, h("div", { class: "breath-orb" })),
         h("div", { class: "txt" },
-          h("span", { class: "kicker" }, "Next step"),
+          h("span", { class: "kicker" }, "Next 2 minutes"),
           h("span", {}, one.next_step ?? "No next step yet. Tap Start and spend 2 minutes to find it.")),
-        h("div", { style: "display:flex;flex-direction:column;gap:6px;flex:none" },
-          h("button", { class: "btn start", onclick: () => focus({ step: shownStep ?? one.next_step ?? `Find the next step for ${one.name}.`, threadId: one.thread_id, from: "next_step" }) }, "Start"),
+        h("div", { class: "step-actions" },
+          h("button", { class: "btn primary start", onclick: () => focus({ step: shownStep ?? one.next_step ?? `Find the next step for ${one.name}.`, threadId: one.thread_id, from: "next_step" }) }, "Start"),
           tooBig))
     : null;
 
@@ -137,20 +142,20 @@ function homeScreen(d: api.HomeData): HTMLElement {
         d.top_three.items.map((t, i) => topButton(t, i)))
     : null;
 
-  const captureSlot = h("div", { style: "display:flex;flex-direction:column;gap:10px" });
+  const captureSlot = h("div", { class: "stack-actions" });
   const tell = h("button", { class: "btn primary tell", onclick: () => openCapture(captureSlot, tell, one?.name ?? null) }, micIcon(22), "Tell me anything");
   captureSlot.append(tell);
 
   // Reset: pause, refresh and break a spiral (Evan, 2026-12-05). One tap, about 3 minutes.
   // Snap kit (M4 item 1): one big button, DBT STOP in under 60 seconds.
-  const snap = h("button", { class: "btn snap-btn", style: "display:flex;justify-content:flex-start;text-align:left;gap:12px;padding:14px 16px;min-height:68px;border-color:var(--amber)", onclick: () => { location.hash = "#snap/home"; } },
-    h("span", { "aria-hidden": "true", class: "serif", style: "font-size:24px;color:var(--amber);width:22px;text-align:center" }, "!"),
-    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
-      h("span", { style: "font-weight:600" }, "About to snap?"),
+  const snap = h("button", { class: "btn snap-btn", onclick: () => { location.hash = "#snap/home"; } },
+    h("span", { "aria-hidden": "true", class: "serif snap-mark" }, "!"),
+    h("span", { class: "button-copy" },
+      h("span", { class: "semibold" }, "About to snap?"),
       h("span", { class: "small muted" }, "Give me a second. Stop and choose, under 60 seconds")));
 
   // Skill of the week (M4 item 9): one quiet line, set in the weekly review. Hidden when there is none.
-  const skill = h("button", { class: "btn text small skill-btn", hidden: true, style: "align-self:flex-start;text-align:left" });
+  const skill = h("button", { class: "btn text small skill-btn link-start", hidden: true });
   void fetch("/api/skill", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((k: { current: { label: string; hash: string } | null } | null) => {
     if (!k?.current) return;
     skill.textContent = `This week's skill: ${k.current.label}`;
@@ -159,25 +164,25 @@ function homeScreen(d: api.HomeData): HTMLElement {
   }).catch(() => undefined);
 
   // "Is this still serving you?" (M5 item 3): every 4 weeks, until answered or "Not now".
-  const serving = h("button", { class: "btn card-btn serving-btn", hidden: true, style: "justify-content:flex-start;text-align:left", onclick: () => { location.hash = "#serving/home"; } },
-    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
-      h("span", { style: "font-weight:600" }, "Is this still serving you?"),
+  const serving = h("button", { class: "btn card-btn serving-btn door-start", hidden: true, onclick: () => { location.hash = "#serving/home"; } },
+    h("span", { class: "button-copy" },
+      h("span", { class: "semibold" }, "Is this still serving you?"),
       h("span", { class: "small muted" }, "Keep, change or drop each ritual. About 1 minute")));
   void fetch("/api/rituals", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((k: { due: boolean } | null) => {
     if (k?.due) serving.hidden = false;
   }).catch(() => undefined);
 
   // Monthly retro (M5 item 4): the first 7 days of a month, until he opens last month's retro.
-  const retro = h("button", { class: "btn card-btn retro-btn", hidden: true, style: "justify-content:flex-start;text-align:left", onclick: () => { location.hash = "#retro/home"; } },
-    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
-      h("span", { style: "font-weight:600" }, "Your month in review"),
+  const retro = h("button", { class: "btn card-btn retro-btn door-start", hidden: true, onclick: () => { location.hash = "#retro/home"; } },
+    h("span", { class: "button-copy" },
+      h("span", { class: "semibold" }, "Your month in review"),
       h("span", { class: "small muted" }, "What compounds, what leveled off, what to remove")));
   void fetch("/api/retro/due", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((k: { due: boolean } | null) => {
     if (k?.due) retro.hidden = false;
   }).catch(() => undefined);
 
   // Rest week (M5 item 2): chosen in the weekly review after a plateau. One quiet line; ending it early is one tap.
-  const rest = h("div", { class: "row rest-line", hidden: true, style: "gap:8px;flex-wrap:wrap;align-items:center" });
+  const rest = h("div", { class: "row rest-line", hidden: true });
   void fetch("/api/plateau/rest", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((k: { rest_until: string | null } | null) => {
     if (!k?.rest_until) return;
     const until = new Date(`${k.rest_until}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -187,21 +192,21 @@ function homeScreen(d: api.HomeData): HTMLElement {
       if (r?.ok) rest.replaceChildren(h("p", { class: "small muted", role: "status" }, "Rest week ended. Pings are back on."));
       else end.removeAttribute("disabled");
     } }, "End it now");
-    rest.replaceChildren(h("p", { class: "small muted", style: "flex:1;min-width:200px" }, `Rest week until ${until}. No pings. Nothing is lost.`), end);
+    rest.replaceChildren(h("p", { class: "small muted rest-copy" }, `Rest week until ${until}. No pings. Nothing is lost.`), end);
     rest.hidden = false;
   }).catch(() => undefined);
 
   const reset = h("button", { class: "btn reset-btn", onclick: () => { location.hash = "#reset/home"; } },
     h("span", { class: "breath-ring mini", "aria-hidden": "true" }, h("span", { class: "breath-orb" })),
-    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
-      h("span", { style: "font-weight:600" }, "Pause and reset"),
+    h("span", { class: "button-copy" },
+      h("span", { class: "semibold" }, "Pause and reset"),
       h("span", { class: "small muted" }, "3 minutes to break a spiral")));
 
   // Morning launch (M2 item 1): shown until the day is launched, before 2 PM.
-  const morning = h("button", { class: "btn primary morning-btn", hidden: true, onclick: () => { location.hash = "#morning"; } },
-    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
-      h("span", { style: "font-weight:600" }, "Launch your day"),
-      h("span", { class: "small", style: "opacity:.8" }, "60 seconds: calendar, top three, first step")));
+  const morning = h("button", { class: "btn morning-btn", hidden: true, onclick: () => { location.hash = "#morning"; } },
+    h("span", { class: "button-copy" },
+      h("span", { class: "semibold" }, "Launch your day"),
+      h("span", { class: "small launch-caption" }, "60 seconds: calendar, top three, first step")));
   void fetch("/api/morning", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((m: { launched: boolean; hour: number; ritual_off?: boolean } | null) => {
     if (m && !m.launched && !m.ritual_off && m.hour >= 4 && m.hour < 14) morning.hidden = false;
   }).catch(() => undefined);
@@ -220,11 +225,11 @@ function homeScreen(d: api.HomeData): HTMLElement {
       const verb = next.online ? "Join" : "Leave";
       const leaveLine = Date.parse(next.leave_by) <= now ? `${verb} now for the ${fmt(next.start)}` : `${verb} by ${fmt(next.leave_by)} for the ${fmt(next.start)}`;
       const wrapLine = Date.parse(next.wrap_at) <= now ? "Wrap up now." : `Wrap-up alarm at ${fmt(next.wrap_at)}.`;
-      switchSlot.replaceChildren(h("button", { class: "btn card-btn switch-btn", style: "justify-content:flex-start;text-align:left", onclick: () => { location.hash = `#transition/${next.key}`; } },
-        h("span", { style: "display:flex;flex-direction:column;gap:2px;min-width:0" },
+      switchSlot.replaceChildren(h("button", { class: "btn card-btn switch-btn door-start", onclick: () => { location.hash = `#transition/${next.key}`; } },
+        h("span", { class: "item-copy" },
           h("span", { class: "kicker amber" }, "Next switch"),
-          h("span", { style: "font-weight:600;overflow-wrap:anywhere" }, next.title),
-          h("span", { style: "color:var(--amber)" }, leaveLine),
+          h("span", { class: "item-title" }, next.title),
+          h("span", { class: "accent" }, leaveLine),
           h("span", { class: "small muted" }, next.online ? wrapLine : `${wrapLine} Keys, wallet, phone, bag.`))));
       switchSlot.hidden = false;
     } else if (t.open?.actual_at) {
@@ -236,17 +241,17 @@ function homeScreen(d: api.HomeData): HTMLElement {
   // Travel day (M8, section 10.3): a flight in today's calendar or "Travel today?" turns it on. One stage at a
   // time, and one thing today, not three. /api/travel also runs the calendar flight check.
   const travelSlot = h("div", { hidden: true });
-  const travelDoor = h("button", { class: "btn text small", style: "align-self:center", onclick: () => { location.hash = "#travel/home"; } }, "Travel today?");
+  const travelDoor = h("button", { class: "btn text small self-center", onclick: () => { location.hash = "#travel/home"; } }, "Travel today?");
   void fetch("/api/travel", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((t: {
     on: boolean; line: string | null; next: { title: string; line: string } | null; top_target: number;
   } | null) => {
     if (!t?.on) return;
     travelDoor.remove();
-    travelSlot.replaceChildren(h("button", { class: "btn card-btn travel-btn", style: "justify-content:flex-start;text-align:left;border-color:var(--amber)", onclick: () => { location.hash = "#travel/home"; } },
-      h("span", { style: "display:flex;flex-direction:column;gap:2px;min-width:0" },
+    travelSlot.replaceChildren(h("button", { class: "btn card-btn travel-btn door-highlight", onclick: () => { location.hash = "#travel/home"; } },
+      h("span", { class: "item-copy" },
         h("span", { class: "kicker amber" }, "Travel day"),
-        h("span", { style: "font-weight:600" }, t.next ? `Next: ${t.next.title}` : "Landed. Rest counts today."),
-        t.line ? h("span", { style: "color:var(--amber)" }, t.line) : null,
+        h("span", { class: "semibold" }, t.next ? `Next: ${t.next.title}` : "Landed. Rest counts today."),
+        t.line ? h("span", { class: "accent" }, t.line) : null,
         h("span", { class: "small muted" }, "One thing today is enough."))));
     travelSlot.hidden = false;
     // The first Home load of the day may come before the calendar check turned travel on: trim here too.
@@ -258,42 +263,44 @@ function homeScreen(d: api.HomeData): HTMLElement {
   }).catch(() => undefined);
 
   // Weekly review (M2 item 3): Friday to Monday, until this week is closed.
-  const review = h("button", { class: "btn card-btn review-btn", hidden: true, style: "justify-content:flex-start;text-align:left", onclick: () => { location.hash = "#review"; } },
-    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
-      h("span", { style: "font-weight:600" }, "Weekly review"),
+  const review = h("button", { class: "btn card-btn review-btn door-start", hidden: true, onclick: () => { location.hash = "#review"; } },
+    h("span", { class: "button-copy" },
+      h("span", { class: "semibold" }, "Weekly review"),
       h("span", { class: "small muted" }, "5 minutes: your week, decisions, one experiment")));
   void fetch("/api/review", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((w: { done: boolean; weekday: number } | null) => {
     if (w && !w.done && [5, 6, 0, 1].includes(w.weekday)) review.hidden = false;
   }).catch(() => undefined);
 
   // Behavioral activation (M4 item 8): only after two low mornings in a row, once a day, gone after any answer.
-  const lift = h("button", { class: "btn card-btn lift-btn", hidden: true, style: "justify-content:flex-start;text-align:left;border-color:var(--amber)", onclick: () => { location.hash = "#lift/home"; } },
-    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
-      h("span", { style: "font-weight:600" }, "Two low mornings"),
+  const lift = h("button", { class: "btn card-btn lift-btn door-highlight", hidden: true, onclick: () => { location.hash = "#lift/home"; } },
+    h("span", { class: "button-copy" },
+      h("span", { class: "semibold" }, "Two low mornings"),
       h("span", { class: "small muted" }, "One small thing that matters to you. Not work. 10 minutes.")));
   void fetch("/api/activation", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((a: { offer: boolean } | null) => {
     if (a?.offer) lift.hidden = false;
   }).catch(() => undefined);
 
   // Coach in a box (Evan, 2026-12-05): one tap to talk it through.
-  const coach = h("button", { class: "btn card-btn coach-btn", style: "justify-content:flex-start;gap:12px;text-align:left", onclick: () => { location.hash = "#coach"; } },
+  const coach = h("button", { class: "btn card-btn coach-btn", onclick: () => { location.hash = "#coach"; } },
     micIcon(20),
-    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
-      h("span", { style: "font-weight:600" }, "Talk to your coach"),
+    h("span", { class: "button-copy" },
+      h("span", { class: "semibold" }, "Talk to your coach"),
       h("span", { class: "small muted" }, "Stuck, too many things, or need a plan")));
 
-  const links = h("div", { class: "grid3 links" },
-    h("button", { class: "btn", onclick: () => void frozen() }, "I'm frozen"),
+  const needsStep = !one && !ctx.firstUncoverOpen;
+  const frozenButton = h("button", { class: needsStep ? "btn primary" : "btn", onclick: () => void frozen() }, "I'm frozen");
+  const links = h("div", { class: needsStep ? "grid2 links" : "grid3 links" },
+    needsStep ? null : frozenButton,
     h("button", { class: "btn", onclick: () => location.assign("/breathe?back=/") }, "Breathe"),
     h("button", { class: "btn", onclick: () => location.assign("/evening") }, "Evening"));
-  const planSwitch = h("button", { class: "btn text small", style: "align-self:center", onclick: () => { location.hash = "#transition"; } }, "Plan my next switch");
+  const planSwitch = h("button", { class: "btn text small self-center", onclick: () => { location.hash = "#transition"; } }, "Plan my next switch");
 
   // Two spaces, one app (Evan, 2026-12-06): this Home is the daily coach; Uncover is the build path.
-  const uncover = h("button", { class: "btn uncover-door", style: "display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:12px 16px", onclick: () => { location.hash = "#uncover"; } },
-    h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;gap:2px" },
-      h("span", { style: "font-weight:600" }, "Uncover: build path"),
+  const uncover = h("button", { class: "btn uncover-door", onclick: () => { location.hash = "#uncover"; } },
+    h("span", { class: "button-copy" },
+      h("span", { class: "semibold" }, "Uncover: build path"),
       h("span", { class: "small muted" }, "What to build next, merges, restart a project")),
-    h("span", { "aria-hidden": "true", style: "color:var(--amber);font-size:20px" }, "\u2192"));
+    h("span", { "aria-hidden": "true", class: "door-arrow" }, "\u2192"));
 
   const foot = h("div", { class: "foot" },
     h("span", { class: "small muted" }, d.outcomes.line ?? ""),
@@ -308,17 +315,13 @@ function homeScreen(d: api.HomeData): HTMLElement {
 
   return h("div", { class: "screen uc-home stagger" },
     greeting,
-    fixesSlot,
-    ctx.firstUncoverOpen ? h("button", { class: "btn primary", onclick: ctx.resume }, "Continue First Uncover") : null,
-    ctx.firstUncoverOpen ? null : morning,
+    needsStep ? frozenButton : stepCard,
+    nowRow ? h("details", { class: "now-options", open: adjusting },
+      h("summary", {}, "Adjust energy and time"), nowRow) : null,
+    ctx.firstUncoverOpen ? h("button", { class: one ? "btn" : "btn primary", onclick: ctx.resume }, "Continue First Uncover") : morning,
     travelSlot,
     switchSlot,
-    lift, // a low-mood offer shows even while First Uncover is open
-    ctx.firstUncoverOpen ? null : review,
-    retro, // due only after a month of use, so it shows even while First Uncover is open
-    serving, // due only after 4 weeks of use, so it shows even while First Uncover is open
-    nowRow,
-    stepCard,
+    lift,
     snap,
     skill,
     rest,
@@ -328,7 +331,11 @@ function homeScreen(d: api.HomeData): HTMLElement {
     tops,
     captureSlot,
     links,
-    h("div", { class: "row", style: "justify-content:center;gap:8px;flex-wrap:wrap" }, planSwitch, travelDoor),
+    h("div", { class: "row centered-actions" }, planSwitch, travelDoor),
+    fixesSlot,
+    ctx.firstUncoverOpen ? null : review,
+    retro,
+    serving,
     uncover,
     foot);
 }
@@ -402,12 +409,12 @@ function openCapture(slot: HTMLElement, tell: HTMLElement, backTo: string | null
 // ---------------------------------------------------------------- I'm frozen
 
 async function frozen(): Promise<void> {
-  const back = h("button", { class: "btn text", style: "align-self:flex-start", onclick: () => void renderHome() }, "Back");
-  const head = h("div", { style: "display:flex;flex-direction:column;gap:10px" },
-    h("h2", { style: "font-size:28px;line-height:1.2" }, "That's OK. One question."),
-    h("p", { style: "font-size:17px" }, "Which thread feels heaviest right now?"));
-  const opts = h("div", { class: "stagger", style: "display:flex;flex-direction:column;gap:10px" });
-  const result = h("div", { style: "display:flex;flex-direction:column;gap:14px;flex:1" });
+  const back = h("button", { class: "btn text self-start", onclick: () => void renderHome() }, "Back");
+  const head = h("div", { class: "stack-actions" },
+    h("h2", { class: "title-large" }, "That's OK. One question."),
+    h("p", { class: "lead" }, "Which thread feels heaviest right now?"));
+  const opts = h("div", { class: "stagger stack-actions" });
+  const result = h("div", { class: "result-stack" });
   ctx.show(h("div", { class: "screen uc-home fade" }, h("div", { class: "between" }, back, feedbackButton(where("frozen"))), head, opts, result));
 
   let threads: Array<{ id: number; name: string; domain: string }> = [];
@@ -483,11 +490,11 @@ async function getStep(pick: { thread_id: number } | { text: string }, result: H
     start.focus({ preventScroll: true });
   } }, "Breathe 90 s first");
   result.replaceChildren(
-    h("div", { class: "card fade", style: "gap:8px;padding:18px 20px;border-radius:22px" },
+    h("div", { class: "card fade step-panel" },
       h("span", { class: "kicker amber" }, "Your 2-minute first step"),
-      h("p", { class: "serif", style: "font-size:21px;line-height:1.3" }, s.step),
+      h("p", { class: "serif step-title" }, s.step),
       h("p", { class: "small muted" }, "Only this step. Stop after 2 minutes if you want.")),
-    h("div", { class: "grid2", style: "margin-top:auto" }, breathe, start));
+    h("div", { class: "grid2 push-down" }, breathe, start));
   start.focus({ preventScroll: true });
 }
 
@@ -512,9 +519,9 @@ function focus(opts: { step: string; threadId: number | null; from: "frozen" | "
   fill.setAttribute("stroke-dasharray", C.toFixed(2));
   svg.append(circle("track"), fill);
   const time = h("span", { class: "time", role: "timer", "aria-live": "off" }, "2:00");
-  const cue = h("p", { class: "muted", style: "font-size:14px" }, "Focus. I'm here with you.");
+  const cue = h("p", { class: "muted step-detail" }, "Focus. I'm here with you.");
   const doneBtn = h("button", { class: "btn done" }, "I started. Done.");
-  const stopBtn = h("button", { class: "btn text", style: "align-self:center" }, "Stop");
+  const stopBtn = h("button", { class: "btn text self-center" }, "Stop");
 
   const startedAt = performance.now();
   let timer = 0;
@@ -552,10 +559,10 @@ function focus(opts: { step: string; threadId: number | null; from: "frozen" | "
   stopBtn.addEventListener("click", () => void end(false));
 
   ctx.show(h("div", { class: "screen uc-focus fade" },
-    h("h2", { class: "sr-only", style: "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)" }, "2-minute focus"),
+    h("h2", { class: "sr-only" }, "2-minute focus"),
     cue,
     h("div", { class: "dial" }, svg, time),
-    h("p", { class: "serif", style: "font-size:20px;line-height:1.35" }, opts.step),
+    h("p", { class: "serif step-caption" }, opts.step),
     doneBtn, stopBtn));
   render();
   timer = window.setInterval(() => {
@@ -571,5 +578,5 @@ function focus(opts: { step: string; threadId: number | null; from: "frozen" | "
 // ---------------------------------------------------------------- Your map (M1 item 3, web/src/map.ts)
 
 function map(): void {
-  void openMap({ show: ctx.show, back: () => void renderHome() });
+  location.hash = "#map";
 }

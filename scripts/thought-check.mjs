@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Thought record walk-through (M4 item 6). Timed: under 60 s. Local dev has no model key, so the draft is the plain
 // path (his words in "What happened"; he writes the thought, picks the feeling and traps, writes the balanced thought).
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/thought-check.mjs
@@ -20,7 +21,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/thought-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/thought-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };

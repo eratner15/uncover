@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Uncover build path walk-through (2026-12-06): the Uncover door, Merge threads, Paths with master prompts.
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/build-check.mjs
 // Local dev has no API key, so both screens use the plain finder and plain paths.
@@ -19,7 +20,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/build-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/build-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -90,4 +91,4 @@ check("Coach door goes back to the daily Home", true);
 check("no page errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `build-check: ${failed} failed` : "build-check: all passed");
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;

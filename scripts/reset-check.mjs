@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Reset walk-through (pause and break a spiral). Run after scripts/screens.mjs on a fresh local DB.
 //   BASE=http://localhost:8788 OUT=docs/screens SCALE=2 node scripts/reset-check.mjs
 import { createRequire } from "node:module";
@@ -20,7 +21,7 @@ const shot = async (name) => {
   await page.waitForTimeout(350);
   for (const t of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), t);
-    await page.screenshot({ path: `${OUT}/reset-${name}-${t}.png` });
+    await auditedShot(page, { path: `${OUT}/reset-${name}-${t}.png` });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -84,4 +85,4 @@ await shot("crisis");
 await browser.close();
 check("no console errors", errors.length === 0, errors.join(" | "));
 console.log(fails ? `${fails} failed` : "all passed");
-process.exit(fails ? 1 : 0);
+if (fails) process.exitCode = 1;

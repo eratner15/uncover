@@ -33,11 +33,11 @@ function frame(host: TransitionHost, back: (() => void) | null, ...children: Arr
     h("div", { class: "top" },
       h("div", { class: "between kicker" },
         h("span", {}, "Transition"),
-        h("span", { class: "row", style: "gap:14px;flex:none" },
+        h("span", { class: "row header-actions" },
           host.feedback(),
           back ? h("button", { class: "btn text small", onclick: back }, "Back") : null,
           h("button", { class: "btn text small", onclick: leave }, "Close")))),
-    h("div", { class: "screen fade", style: "gap:16px" }, ...children));
+    h("div", { class: "screen fade" }, ...children));
 }
 
 const fmt = (iso: string, tz: string) => new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
@@ -48,32 +48,29 @@ export function until(iso: string, now = Date.now()): string {
 }
 
 function chips<T>(label: string, opts: Array<{ value: T; text: string }>, selected: T, onPick: (v: T) => void): HTMLElement {
-  const row = h("div", { role: "radiogroup", "aria-label": label, style: "display:flex;flex-wrap:wrap;gap:8px" });
+  const row = h("div", { role: "radiogroup", "aria-label": label, class: "wrap-actions" });
   const draw = (sel: T) => row.replaceChildren(...opts.map((o) => h("button", {
-    class: "btn small", role: "radio", "aria-checked": o.value === sel ? "true" : "false",
-    style: `min-height:44px;${o.value === sel ? "border-color:var(--amber);color:var(--amber)" : ""}`,
+    class: "btn small choice compact", role: "radio", "aria-checked": o.value === sel ? "true" : "false",
     onclick: () => { draw(o.value); onPick(o.value); },
   }, o.text)));
   draw(selected);
-  return h("div", { style: "display:flex;flex-direction:column;gap:8px" }, h("p", { class: "kicker" }, label), row);
+  return h("div", { class: "stack-small" }, h("p", { class: "kicker" }, label), row);
 }
 
 function afterCard(host: TransitionHost, open: NonNullable<Open>, done: () => void): HTMLElement {
   const picked = new Set<string>();
   const err = h("p", { class: "error", role: "alert" });
-  const tags = h("div", { style: "display:flex;flex-wrap:wrap;gap:8px" }, FRICTION_TAGS.map((t) => {
-    const b = h("button", { class: "btn small", "aria-pressed": "false", style: "min-height:44px", onclick: () => {
+  const tags = h("div", { class: "wrap-actions" }, FRICTION_TAGS.map((t) => {
+    const b = h("button", { class: "btn small choice compact", "aria-pressed": "false", onclick: () => {
       if (picked.has(t.key)) picked.delete(t.key); else picked.add(t.key);
       b.setAttribute("aria-pressed", String(picked.has(t.key)));
-      b.style.borderColor = picked.has(t.key) ? "var(--amber)" : "";
-      b.style.color = picked.has(t.key) ? "var(--amber)" : "";
     } }, t.label);
     return b;
   }));
-  const fix = h("input", { type: "text", "aria-label": "One fix for next time", placeholder: "One fix for next time (optional)", style: "min-height:48px;border-radius:14px;border:1px solid var(--btn-line);background:var(--card-2);color:var(--ink);font:inherit;font-size:16px;padding:0 14px" }) as HTMLInputElement;
-  const card = h("div", { class: "card", style: "display:flex;flex-direction:column;gap:12px;padding:18px" },
+  const fix = h("input", { type: "text", "aria-label": "One fix for next time", placeholder: "One fix for next time (optional)", class: "switch-field-compact" }) as HTMLInputElement;
+  const card = h("div", { class: "card switch-panel" },
     h("p", { class: "kicker" }, "Last switch"),
-    h("p", { style: "font-size:17px" }, open.line ?? "What slowed you?"),
+    h("p", { class: "lead" }, open.line ?? "What slowed you?"),
     h("p", { class: "small muted" }, "What slowed you? Tap any that fit."),
     tags, fix, err,
     h("button", { class: "btn primary", onclick: async () => {
@@ -95,10 +92,10 @@ function list(host: TransitionHost, s: State): void {
   const openAdd = () => {
     let online = false;
     let travel = 20;
-    const label = h("input", { type: "text", "aria-label": "What is next", placeholder: "What is next? For example: school pickup", style: "min-height:52px;border-radius:14px;border:1px solid var(--btn-line);background:var(--card-2);color:var(--ink);font:inherit;font-size:16px;padding:0 14px" }) as HTMLInputElement;
-    const at = h("input", { type: "time", "aria-label": "Start time", style: "min-height:52px;border-radius:14px;border:1px solid var(--btn-line);background:var(--card-2);color:var(--ink);font:inherit;font-size:16px;padding:0 14px" }) as HTMLInputElement;
+    const label = h("input", { type: "text", "aria-label": "What is next", placeholder: "What is next? For example: school pickup", class: "switch-field" }) as HTMLInputElement;
+    const at = h("input", { type: "time", "aria-label": "Start time", class: "switch-field" }) as HTMLInputElement;
     const err = h("p", { class: "error", role: "alert" });
-    add.replaceChildren(h("div", { class: "card", style: "display:flex;flex-direction:column;gap:12px;padding:18px" },
+    add.replaceChildren(h("div", { class: "card switch-panel" },
       h("p", { class: "kicker" }, "Add a switch"), label, at,
       chips("Where", [{ value: false, text: "I travel there" }, { value: true, text: "Online or here" }], online, (v) => { online = v; }),
       chips("Travel time", s.travel_choices.filter((m) => m > 0).map((m) => ({ value: m, text: `${m} min` })), travel, (v) => { travel = v; }),
@@ -113,26 +110,26 @@ function list(host: TransitionHost, s: State): void {
       } }, "Add")));
     label.focus();
   };
-  const rows = visible.map((i) => h("button", { class: "btn card-btn switch-row", style: "justify-content:space-between;text-align:left;gap:12px;min-height:64px", onclick: () => { location.hash = `#transition/${i.key}`; } },
-    h("span", { style: "display:flex;flex-direction:column;gap:2px;min-width:0" },
-      h("span", { style: "font-weight:600;overflow-wrap:anywhere" }, i.title),
+  const rows = visible.map((i) => h("button", { class: "btn card-btn switch-row", onclick: () => { location.hash = `#transition/${i.key}`; } },
+    h("span", { class: "item-copy" },
+      h("span", { class: "item-title" }, i.title),
       h("span", { class: "small muted" }, `${fmt(i.start, s.timezone)} · ${i.online ? "join" : "leave"} by ${fmt(i.leave_by, s.timezone)}`)),
-    h("span", { class: "small", style: "color:var(--amber);flex:none" }, until(i.leave_by))));
+    h("span", { class: "small countdown-label" }, until(i.leave_by))));
   host.show(frame(host, null,
     h("div", {}, h("h1", {}, "Your next ", h("em", { class: "gold" }, "switches.")),
-      h("p", { class: "muted small", style: "margin-top:6px" }, "I remind you 20 minutes before you need to go, and again at 5.")),
+      h("p", { class: "muted small above-tight" }, "I remind you 20 minutes before you need to go, and again at 5.")),
     s.open?.actual_at ? afterCard(host, s.open, () => void renderTransition(host)) : null,
-    visible.length ? h("div", { style: "display:flex;flex-direction:column;gap:10px" }, ...rows)
+    visible.length ? h("div", { class: "stack-actions" }, ...rows)
       : h("p", { class: "note" }, s.connected ? "Nothing else on your calendar in the next 12 hours." : "Your calendars are not connected yet. Add a switch by hand."),
     add,
-    h("button", { class: "btn text", style: "align-self:center", onclick: openAdd }, "Add a switch by hand")));
+    h("button", { class: "btn text self-center", onclick: openAdd }, "Add a switch by hand")));
 }
 
 function wrap(host: TransitionHost, s: State, it: Item, focus: Array<{ id: number; name: string }>): void {
   stopTick();
   let threadId: number | null = s.session?.thread_id ?? focus[0]?.id ?? null;
   let travel = it.travel;
-  const clock = h("p", { class: "serif", style: "font-size:40px;line-height:1.1;color:var(--amber)" });
+  const clock = h("p", { class: "serif switch-clock" });
   const sub = h("p", { class: "muted" });
   const draw = () => {
     clock.textContent = `${it.online ? "Join" : "Leave"} by ${fmt(it.leave_by, s.timezone)}`;
@@ -165,11 +162,11 @@ function wrap(host: TransitionHost, s: State, it: Item, focus: Array<{ id: numbe
     }),
     threads.length ? chips("Which thread are you leaving?", threads.map((t) => ({ value: t.id as number | null, text: t.name })), threadId, (v) => { threadId = v; }) : null,
     panel, slot,
-    h("button", { class: "btn text", style: "align-self:center", onclick: async () => {
+    h("button", { class: "btn text self-center", onclick: async () => {
       const r = await api<{ id: number }>("/api/transitions/wrap", { key: it.key, thread_id: null }).catch(() => null);
       goWalk(r?.id ?? null);
     } }, "Skip the note"),
-    h("button", { class: "btn text small", style: "align-self:center", onclick: async () => {
+    h("button", { class: "btn text small self-center", onclick: async () => {
       await api("/api/transitions/plan", { key: it.key, skip: true }).catch(() => undefined);
       location.hash = "#transition";
     } }, "No reminders for this one")));
@@ -184,11 +181,11 @@ function walk(host: TransitionHost, s: State, it: Item, logId: number | null): v
       const id = logId ?? (await api<{ id: number }>("/api/transitions/wrap", { key: it.key, thread_id: null })).id;
       const r = await api<{ line: string }>("/api/transitions/left", { id, breath_used: breathed });
       host.show(frame(host, null,
-        h("div", { class: "breath-ring", style: "width:120px;height:120px;align-self:center;margin:6px 0", "aria-hidden": "true" }, h("div", { class: "breath-orb", style: "width:100px;height:100px" })),
-        h("h1", { style: "text-align:center" }, h("em", { class: "gold" }, "Go.")),
-        h("p", { class: "muted", style: "text-align:center" }, r.line),
-        h("p", { class: "small muted", style: "text-align:center" }, "When you are back, I ask one question: what slowed you?"),
-        h("button", { class: "btn primary", style: "margin-top:auto", onclick: leave }, "Done")));
+        h("div", { class: "breath-ring launch-ring", "aria-hidden": "true" }, h("div", { class: "breath-orb orb-small" })),
+        h("h1", { class: "align-center" }, h("em", { class: "gold" }, "Go.")),
+        h("p", { class: "muted align-center" }, r.line),
+        h("p", { class: "small muted align-center" }, "When you are back, I ask one question: what slowed you?"),
+        h("button", { class: "btn primary push-down", onclick: leave }, "Done")));
     } catch (e) { err.textContent = (e as Error).message; }
   };
   const draw = () => host.show(frame(host, () => { location.hash = `#transition/${it.key}`; },
@@ -201,7 +198,7 @@ function walk(host: TransitionHost, s: State, it: Item, logId: number | null): v
       openProtocol("physiological_sigh", { autoStart: true, askMood: false, allowSwitch: false });
     } }, "One slow breath first (2 min)"),
     err,
-    h("button", { class: "btn primary", style: "margin-top:auto", onclick: () => void left() }, it.online ? "I'm switching now" : "I'm leaving now")));
+    h("button", { class: "btn primary push-down", onclick: () => void left() }, it.online ? "I'm switching now" : "I'm leaving now")));
   draw();
 }
 

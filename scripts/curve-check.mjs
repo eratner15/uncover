@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Compounding Curve walk-through (M5 item 1). Run after the earlier walk-throughs (as in npm run gates).
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/curve-check.mjs
 import { createRequire } from "node:module";
@@ -17,7 +18,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/curve-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/curve-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };

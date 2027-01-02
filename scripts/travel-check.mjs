@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Travel day mode walk-through (M8). Needs a finished First Uncover (run after scripts/screens.mjs, as in npm run gates).
 // 390 x 844, dark and light. Local dev has no calendar links, so the manual "Travel today?" path is checked here;
 // calendar detection is covered by test/travel.test.ts.
@@ -21,7 +22,7 @@ const shot = async (name) => {
   await page.waitForTimeout(300);
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.screenshot({ path: `${OUT}/travel-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/travel-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -95,4 +96,4 @@ check("End travel day brings the door back", true);
 check("no page errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `travel-check: ${failed} failed` : `travel-check: all passed (${Math.round(seconds)} s)`);
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;

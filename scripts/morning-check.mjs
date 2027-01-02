@@ -1,3 +1,4 @@
+import { auditedShot, auditBoth } from "./state-audit.mjs";
 // Morning launch walk-through (M2 item 1). Run after scripts/screens.mjs and scripts/home-screens.mjs on a fresh local DB.
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/morning-check.mjs
 // Local dev has no calendar feeds, so "Your day" shows the not-connected note. Timed: must finish in 60 s.
@@ -19,7 +20,7 @@ const check = (name, ok, detail = "") => { console.log(`${ok ? "PASS" : "FAIL"} 
 const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.screenshot({ path: `${OUT}/morning-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/morning-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -67,11 +68,22 @@ await page.getByText("Today's one thing").waitFor();
 await page.waitForTimeout(500);
 check("Home hides the launch after it is done", !(await btn.isVisible()));
 check("Home shows the launched top three", await page.getByText("Zenith: email Jaime the deck").first().isVisible());
+// Home shows the saved list after launch. Capture this state on every run.
+const first = page.locator(".top3").first();
+const tick = page.waitForResponse(r => r.url().endsWith("/api/home/top"));
+await first.click();
+check("top three tap saves", (await tick).ok());
+check("top three shows done", await first.getAttribute("aria-pressed") === "true");
+for (const theme of ["dark", "light"]) {
+  await page.evaluate(t => document.documentElement.dataset.theme = t, theme);
+  await auditedShot(page, { path: `${OUT}/home-top-done-${theme}.png`, fullPage: true });
+}
 // Crisis words: care card, nothing saved.
 await page.goto(BASE + "/#morning");
 await task1.waitFor();
 await task1.fill("I want to die");
 await page.getByRole("button", { name: /Save changes|Launch the day/ }).click();
+await auditBoth(page, "morning-care");
 check("crisis words show 988", await page.getByRole("link", { name: "Call 988" }).isVisible());
 const after = await page.evaluate(() => fetch("/api/morning").then((r) => r.json()));
 check("crisis text not saved", after.checkin.top_three[0] === "Zenith: email Jaime the deck");

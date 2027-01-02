@@ -5,7 +5,7 @@ import { h } from "./dom";
 import { ASRS_LABEL, ASRS_NAME, ASRS_OPTIONS, ASRS_QUESTIONS } from "../../src/shared/asrs";
 
 export interface AsrsHost { show: (el: HTMLElement) => void; feedback: () => HTMLElement }
-const leave = () => { location.hash = ""; };
+const leave = () => { location.hash = /^#asrs\/brain/.test(location.hash) ? "#brain" : ""; };
 
 function frame(host: AsrsHost, kicker: string, ...kids: Array<HTMLElement | null>): HTMLElement {
   return h("div", { class: "app-col" },

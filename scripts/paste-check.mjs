@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Paste import walk-through (M3 item 3): restart kit > paste a STATUS.md > read > fix > save > kit shows it.
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/paste-check.mjs
 // Local dev has no API key, so the plain parser drafts.
@@ -18,7 +19,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/paste-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/paste-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -58,4 +59,4 @@ await page.getByText(/988/).first().waitFor({ timeout: 3000 }).then(() => check(
 check("no console errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `FAILED ${failed}` : "all passed");
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;

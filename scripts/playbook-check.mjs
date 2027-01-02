@@ -1,3 +1,4 @@
+import { auditedShot, auditBoth } from "./state-audit.mjs";
 // Playbook walk-through (M3 item 5): Uncover > Your playbook > add a rule > it worked again > graduate > drop.
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/playbook-check.mjs
 import { createRequire } from "node:module";
@@ -17,7 +18,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/playbook-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/playbook-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -33,6 +34,7 @@ if (!start.groups.length) check("empty playbook explains itself", /A kept weekly
 await page.getByText("Add a rule by hand").click();
 await page.getByRole("textbox", { name: "Rule" }).last().fill(RULE);
 await page.getByRole("combobox", { name: "Category" }).last().selectOption("Transitions");
+await auditBoth(page, "playbook-add");
 await page.getByRole("button", { name: "Add a rule" }).last().click();
 await page.getByText(RULE).waitFor();
 check("rule shows under its category", /TRANSITIONS/i.test(await body()) && /Not tested yet/.test(await body()));
@@ -50,4 +52,4 @@ check("dropped rule is gone", !JSON.stringify(end.groups).includes(RULE));
 check("no console errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `FAILED ${failed}` : "all passed");
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;

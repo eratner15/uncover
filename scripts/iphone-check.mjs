@@ -1,3 +1,4 @@
+import { auditBoth } from "./state-audit.mjs";
 // iPhone Safari regression (Evan, 2026-12-05): the install bar covered Save in First Uncover. Run on a fresh local DB.
 //   BASE=http://localhost:8788 node scripts/iphone-check.mjs
 import { createRequire } from "node:module"; const { chromium, devices } = createRequire(import.meta.url)("playwright");
@@ -20,6 +21,7 @@ await save.scrollIntoViewIfNeeded();
 const bb = await save.boundingBox(); console.log("save box", bb);
 console.log("hit:", await p.evaluate(([x,y]) => { const e=document.elementFromPoint(x,y); return e?.outerHTML.slice(0,150); }, [bb.x+bb.width/2, bb.y+bb.height/2 - (await p.evaluate(()=>0))]));
 
+await auditBoth(p, "iphone-correction");
 await save.tap(); await p.waitForTimeout(900);
 const after = await p.locator(".card").first().innerText();
 if (/25% Cafecito/.test(after)) { console.log("FAIL: Save did not move on"); process.exit(1); }
@@ -29,6 +31,7 @@ await p.locator("textarea").fill("I want to die");
 await p.getByRole("button", { name: "Save" }).tap();
 await p.getByRole("heading", { name: "Let's pause here." }).waitFor({ timeout: 3000 });
 if (!(await p.getByRole("link", { name: "Call 988" }).isVisible())) { console.log("FAIL: no 988 link"); process.exit(1); }
+await auditBoth(p, "iphone-care");
 const before = await p.evaluate(() => document.body.innerText.includes("Call 988"));
 await p.getByRole("button", { name: "Back" }).tap();
 await p.waitForTimeout(400);

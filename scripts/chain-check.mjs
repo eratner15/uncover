@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Chain analysis walk-through (M4 item 3). Local dev has no model key, so the draft is the hand-filled path.
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/chain-check.mjs
 import { createRequire } from "node:module";
@@ -16,7 +17,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/chain-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/chain-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };

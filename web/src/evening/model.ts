@@ -25,15 +25,6 @@ export const QUESTION: Record<Field, string> = {
   tomorrow_first_step: "Tomorrow's first step.",
 };
 
-export const COLOR: Record<Field, string> = {
-  rose: "var(--stuck)",
-  thorn: "var(--dead)",
-  bud: "var(--alive)",
-  biggest_win: "var(--amber)",
-  grateful_for: "var(--unsure)",
-  tomorrow_first_step: "var(--muted)",
-};
-
 export const DOMAINS = ["LCS", "Cafecito", "Joy+Revenue", "Personal", "Self"] as const;
 
 export const COPY = {
@@ -63,6 +54,9 @@ export const COPY = {
   doneSkip: "Rough day noted. No follow-up tonight. Tomorrow is a new day.",
   windDown: "Wind down: 5-minute settle",
   winsWall: "See your Wins Wall",
+  // M10 item 5 (spec 8.3: the Wins Wall shows on bad days). One optional tap after "Rough day, skip".
+  seeWins: "See your wins",
+  winsProof: "Proof you get things done.",
   close: "Close",
   already: "Tonight's review is done.",
   redo: "Change tonight's review",

@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Edge-case walk-through of First Uncover (QA). Reruns from a fresh database. Does not change app code.
 // Usage:
 //   BASE=http://localhost:8790 node scripts/flow-check.mjs
@@ -93,7 +94,7 @@ async function overflow(label) {
     }
     return out.slice(0, 5);
   });
-  await page.screenshot({ path: `${OUT}/w320-${label}.png` });
+  await auditedShot(page, { path: `${OUT}/w320-${label}.png` });
   await page.setViewportSize({ width: 390, height: 844 });
   check(`no overflow at 320px: ${label}`, wide.length === 0, wide.join("; "));
 }
@@ -179,7 +180,7 @@ check("typed correction saves and advances", s.belief?.id !== notQuiteId && bl?.
 const pausedKey = key(await api());
 await tap("Pause");
 await page.reload();
-await page.waitForTimeout(300);
+await btn("Continue First Uncover").waitFor();
 check("pause shows Continue First Uncover after reload", (await btn("Continue First Uncover").count()) === 1);
 await overflow("home-paused");
 await tap("Continue First Uncover");
@@ -357,6 +358,10 @@ if (s.step === "seven") {
     check("Keep going opens thread 8", s.step === "deep" && s.thread.rank === 8, key(s));
   } else {
     await tap("Stop here. Show my home.");
+    // Home has a second request after the onboarding response. Its 300 ms
+    // double-tap guard starts when Home renders, not when onboarding saves.
+    await btn("Continue First Uncover").waitFor();
+    await page.waitForTimeout(350);
     check("Stop here shows home with Continue", (await btn("Continue First Uncover").count()) === 1);
     await tap("Continue First Uncover");
     s = await api();
@@ -366,7 +371,7 @@ if (s.step === "seven") {
 }
 check("flow ends on home with First Uncover closed", s.step === "home" && !s.firstUncoverOpen, `${s.step} open=${s.firstUncoverOpen}`);
 await page.reload();
-await page.waitForTimeout(300);
+await page.locator(".uc-home").waitFor();
 check("home has no Continue button when finished", (await btn("Continue First Uncover").count()) === 0);
 await overflow("home-finished");
 
@@ -394,4 +399,4 @@ writeFileSync(`${OUT}/findings.json`, JSON.stringify({ results, errors, badRespo
 await browser.close();
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length} passed, ${failed.length} failed. Details in ${OUT}/findings.json`);
-process.exit(failed.length ? 1 : 0);
+if (failed.length) process.exitCode = 1;

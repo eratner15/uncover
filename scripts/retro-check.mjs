@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Monthly retro walk-through (M5 item 4). Real API; local dev has no key, so "Get a deeper read" gives the plain read
 // with a notice. Home's card is checked with a mocked "due". Run after the earlier walk-throughs (as in npm run gates).
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/retro-check.mjs
@@ -18,7 +19,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/retro-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/retro-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };

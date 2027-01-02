@@ -22,11 +22,14 @@ import { renderRsd } from "./rsd";
 import { renderLift } from "./lift";
 import { renderTravel } from "./travel";
 import { renderNorthStar } from "./northstar";
+import { renderBrain } from "./brain";
+import { renderIdeas } from "./ideas";
 import { renderSummary } from "./summary";
 import { renderCurve } from "./curve";
 import { renderServing } from "./serving";
 import { renderRetro } from "./retro";
 import { renderAsrs } from "./asrs";
+import { renderMap } from "./map";
 import { renderUncover } from "./uncover-home";
 import { renderStalls } from "./stalls";
 import { renderPlaybook } from "./playbook";
@@ -184,12 +187,15 @@ const focusHost: FocusHost = {
   feedback: () => feedbackButton(() => ({ screen: `focus:${location.hash.split("/")[1] ?? ""}`, context: {} })),
 };
 
-async function reloadAndRender(): Promise<void> {
+async function reloadAndRender(route: string): Promise<void> {
+  // A fast Home to tool navigation can finish before the Home request.
   try {
-    state = await getOnboarding();
+    const fresh = await getOnboarding();
+    if (location.hash !== route) return;
+    state = fresh;
     render();
   } catch (e) {
-    fail(e);
+    if (location.hash === route) fail(e);
   }
 }
 
@@ -206,6 +212,8 @@ const factsHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbac
 const thoughtHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "thought", context: {} })) };
 const rsdHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "rsd", context: {} })) };
 const liftHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "lift", context: {} })) };
+const brainHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "brain", context: {} })) };
+const ideasHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "ideas", context: {} })) };
 const northHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "northstar", context: {} })) };
 const travelHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "travel", context: {} })) };
 const summaryHost = { show: (el: HTMLElement) => show(el), feedback: () => feedbackButton(() => ({ screen: "summary", context: {} })) };
@@ -230,6 +238,8 @@ window.addEventListener("hashchange", () => {
   if (renderLift(liftHost)) return;
   if (renderTravel(travelHost)) return;
   if (renderNorthStar(northHost)) return;
+  if (renderBrain(brainHost)) return;
+  if (renderIdeas(ideasHost)) return;
   if (renderSummary(summaryHost)) return;
   if (renderCurve(curveHost)) return;
   if (renderServing(servingHost)) return;
@@ -239,18 +249,21 @@ window.addEventListener("hashchange", () => {
   if (renderBuild(buildHost)) return;
   if (renderStalls(buildHost)) return;
   if (renderPlaybook(buildHost)) return;
+  if (renderMap(show)) return;
   if (renderUncover(uncoverHost)) return;
   if (renderReset(resetHost)) return;
   stopReset();
   if (/^#transition/.test(location.hash)) { void renderTransition(transitionHost); return; }
   stopTransition();
-  void renderFocus(focusHost).then((shown) => (shown ? undefined : reloadAndRender()));
+  const route = location.hash;
+  void renderFocus(focusHost).then((shown) => (shown ? undefined : reloadAndRender(route)));
 });
 
 function renderHome(): void {
   // Home v1 lives in ./home (M1 item 4). It reuses show() so focus and tap settling stay the same.
   const s = state!;
-  openHome({ show, firstUncoverOpen: !!s.firstUncoverOpen, resume: () => void ctx.act({ action: "resume" }), constellation: s.constellation ?? [] });
+  const route = location.hash;
+  openHome({ show: (el) => { if (location.hash === route) show(el); }, firstUncoverOpen: !!s.firstUncoverOpen, resume: () => void ctx.act({ action: "resume" }), constellation: s.constellation ?? [] });
 }
 
 async function boot(): Promise<void> {
@@ -268,6 +281,8 @@ async function boot(): Promise<void> {
     if (renderLift(liftHost)) return;
     if (renderTravel(travelHost)) return;
     if (renderNorthStar(northHost)) return;
+    if (renderBrain(brainHost)) return;
+    if (renderIdeas(ideasHost)) return;
     if (renderSummary(summaryHost)) return;
     if (renderCurve(curveHost)) return;
     if (renderServing(servingHost)) return;
@@ -277,6 +292,7 @@ async function boot(): Promise<void> {
     if (renderBuild(buildHost)) return;
     if (renderStalls(buildHost)) return;
     if (renderPlaybook(buildHost)) return;
+    if (renderMap(show)) return;
     if (renderUncover(uncoverHost)) return;
     if (renderReset(resetHost)) return;
     if (await renderTransition(transitionHost)) return;

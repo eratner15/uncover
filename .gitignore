@@ -10,3 +10,4 @@ web/public/js/
 backups/
 wrangler.production.local.toml
 .gates-passed
+shots-live/

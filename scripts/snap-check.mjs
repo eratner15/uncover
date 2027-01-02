@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Snap kit walk-through (M4 item 1). Timed: the whole STOP flow must finish in 60 s or less.
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/snap-check.mjs
 import { createRequire } from "node:module";
@@ -16,7 +17,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/snap-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/snap-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -90,4 +91,4 @@ check("coach quick start opens the Snap kit", true);
 check("no page errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `snap-check: ${failed} failed` : "snap-check: all passed");
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;

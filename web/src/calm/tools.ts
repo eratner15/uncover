@@ -220,6 +220,7 @@ export function openGrounding(opts: ToolOptions = {}): Promise<ToolResult> {
         setTimeout(() => (i + 1 < GROUNDING.length ? step(i + 1) : after()), 450);
       }
     });
+    tap.replaceChildren(el("span", "", g.sense));
     tap.setAttribute("aria-label", `${g.sense}: tap once for each thing`);
     const sense = el("p", "uc-calm__meta", `Step ${i + 1} of ${GROUNDING.length}`);
     f.show([sense, h, el("p", "uc-calm__cue", g.hint), dots, tap, live], tap);

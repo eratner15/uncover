@@ -476,3 +476,24 @@ reader never hears the "Listening. Tap to stop." state, because the fixed label 
   fails politely without Workers AI), Vitest 327/327, 0 console errors, 0 small taps, 0 low contrast. app.js
   118,682 to 118,647 B (-0.03%).
 - **Verdict.** KEEP.
+
+## E19. Start with two minutes
+
+**Status** • Prepared on build/loop, December 12, 2026. Pending deployment. Day 1 is the first full local day after release. Decide after day 14.
+
+**Evidence** • The December 12 [signal log](IMPROVEMENT_LOG.md) shows zero friction rows in 14 days. The [review](design/REVIEW.md) shows nine controls before Start in one Saturday fixture. No observation tells us how often Home opened. This is a user-requested design test. The nightly planner still requires five runs.
+
+**Hypothesis** • If a two-minute step comes first, more days will include a confirmed start.
+
+**Single change** • Reorder Home around Start. Put the seven adjustment buttons behind one disclosure and move periodic reviews below daily actions. With no active thread, use the existing resume or frozen path. Keep the full session picker, push setup and Uncover list unchanged for this test.
+
+**One metric** • Count distinct local dates with a confirmed Home two-minute start. Run this read-only query with the first date of each 14-day window. Compare the 14 days immediately before launch with the next 14 full days. Recheck the baseline at launch. Exclude known test activity from the comparison. The timer writes this row when the user confirms starting. Stop, the frozen path and full sessions are excluded.
+
+```sql
+SELECT COUNT(DISTINCT date) AS days_started
+FROM friction_metrics
+WHERE flow = 'focus' AND skipped = 0
+  AND date >= ?1 AND date < date(?1, '+14 days');
+```
+
+**Verdict** • Pending. Keep if days increase and no blocking feedback appears. Revert if the change hides an important action or days fall. If tied, ask whether Home opened and adjust the return cue before another layout test. Record both counts, dates and the decision here. Zero events alone cannot establish cause.

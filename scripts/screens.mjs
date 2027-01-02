@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Playwright walk-through of First Uncover at 390 x 844. Saves each screen in dark and light themes.
 // Usage: BASE=http://localhost:8788 node scripts/screens.mjs   (needs a fresh database)
 import { createRequire } from "node:module";
@@ -21,7 +22,7 @@ async function shot(name) {
   await page.waitForTimeout(500); // fade-in
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.screenshot({ path: `${OUT}/${String(n).padStart(2, "0")}-${name}-${theme}.png` });
+    await auditedShot(page, { path: `${OUT}/${String(n).padStart(2, "0")}-${name}-${theme}.png` });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 }

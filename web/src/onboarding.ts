@@ -59,7 +59,7 @@ export function beliefs(s: State, ctx: Ctx): HTMLElement {
   const guess = b.tag === "I think";
   let correcting = false;
   const body = h("div", { class: "deck enter" }, h("div", { class: "card", style: "justify-content:center;gap:20px;padding:30px 28px" },
-    h("span", { class: "tag", style: `background:${guess ? "var(--tag-think-bg)" : "var(--tag-know-bg)"};color:${guess ? "var(--amber)" : "var(--alive)"}` }, b.tag),
+    h("span", { class: guess ? "tag think-label" : "tag know-label" }, b.tag),
     h("p", { class: "serif", style: "font-size:28px;line-height:1.28" }, b.text),
     h("p", { class: "muted small" }, guess ? "My guess. Correct me." : "You told me this.")));
   const answer = (a: string) => () => ctx.act({ action: "belief", id: b.id, answer: a });
@@ -159,7 +159,7 @@ export function tourney(s: State, ctx: Ctx): HTMLElement {
     class: "card enter", style: "flex:1;justify-content:center;gap:8px;text-align:left;color:var(--ink)",
     onclick: () => ctx.act({ action: "match", a: s.a.id, b: s.b.id, winner: (winner ? s.a : s.b).id }),
   },
-    h("span", { class: "kicker", style: `color:${COLORS[t.rating] ?? "var(--muted)"}` }, `${t.domain} · ${LABELS[t.rating] ?? ""}`),
+    h("span", { class: "kicker rating-label", style: `--rating:${COLORS[t.rating] ?? "var(--muted)"}` }, `${t.domain} · ${LABELS[t.rating] ?? ""}`),
     h("span", { class: "serif", style: "font-size:26px;line-height:1.15" }, t.name),
     h("span", { style: "font-size:14px;line-height:1.4;color:var(--ink-2)" }, t.what));
   return h("div", { class: "screen fade", style: "gap:14px;padding-top:18px" },
@@ -205,7 +205,7 @@ export function deep(s: State, ctx: Ctx): HTMLElement {
     h("div", { class: "thread-pill" },
       h("span", { class: "serif", style: "font-size:18px;color:var(--amber)" }, `#${t.rank}`),
       h("span", { class: "serif", style: "font-size:20px" }, t.name),
-      h("span", { class: "small", style: `margin-left:auto;color:${COLORS[t.rating] ?? "var(--muted)"}` }, LABELS[t.rating] ?? "")),
+      h("span", { class: "small rating-label", style: `--rating:${COLORS[t.rating] ?? "var(--muted)"}` }, LABELS[t.rating] ?? "")),
     h("div", { class: "segs", "aria-hidden": "true" },
       Array.from({ length: s.qTotal }, (_, i) => h("span", { class: i < s.qNum ? "on" : "" }))),
     h("div", { class: "fade", style: "display:flex;flex-direction:column;gap:6px" },

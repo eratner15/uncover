@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Clinician summary walk-through (M4 item 10). Patterns only; nothing he wrote; printable on one page.
 // Run after the earlier walk-throughs (as in npm run gates), so the period has some data.
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/summary-check.mjs
@@ -20,7 +21,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/summary-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/summary-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -51,7 +52,7 @@ check("90 days loads", requests.some((r) => r.includes("/api/summary?days=90")))
 await page.emulateMedia({ media: "print" });
 check("print hides the buttons", !(await page.getByRole("button", { name: "Print or save as PDF" }).isVisible()));
 check("print keeps the patterns", await page.getByText("Anger: snaps and catches").isVisible());
-await page.screenshot({ path: `${OUT}/summary-print.png`, fullPage: true });
+await auditedShot(page, { path: `${OUT}/summary-print.png`, fullPage: true });
 await page.emulateMedia({ media: "screen" });
 check("only reads (no writes)", !requests.some((r) => r.startsWith("POST") && r.includes("/api/summary")));
 

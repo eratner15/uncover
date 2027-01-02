@@ -21,6 +21,8 @@ import {
 } from "./shared/home";
 import type { Env } from "./env";
 import { travelOn } from "./travel";
+import { acceptedSevenIds } from "./mapSeven";
+import { sevenFirst } from "./shared/map";
 import { TRAVEL_TOP_TARGET } from "./shared/travel";
 
 const json = (data: unknown, status = 200): Response =>
@@ -48,6 +50,14 @@ async function threads(env: Env): Promise<ThreadRow[]> {
     `SELECT id, name, domain, status, sweep_rating, rank_position, focus_slot, next_step, description, last_heard, deep_answers, lives_in, last_activity_at FROM threads`,
   ).all<ThreadRow>();
   return results;
+}
+
+/**
+ * Evan's active threads in Home order. Needs Evan N (2026-12-15): once he accepts the 7 on Your Map, that order
+ * leads (today's one thing, the top three, I'm frozen). With no accepted 7, Home keeps its own order.
+ */
+async function ordered(env: Env, all: ThreadRow[]): Promise<ThreadRow[]> {
+  return sevenFirst(activeThreads(all), await acceptedSevenIds(env));
 }
 
 async function today(env: Env, now: Date): Promise<string> {
@@ -114,7 +124,7 @@ async function saveNow(env: Env, now: Date, body: Record<string, unknown>): Prom
 
 export async function getHome(env: Env, now: Date): Promise<Record<string, unknown>> {
   const date = await today(env, now);
-  const active = activeThreads(await threads(env));
+  const active = await ordered(env, await threads(env));
   const now_state = await nowState(env, date);
   const { thread: first, why } = pickOneThing(active, now_state, await focusSplit(env, now));
   const counts = await outcomes(env, now);
@@ -143,7 +153,7 @@ async function setTopDone(env: Env, now: Date, body: Record<string, unknown>): P
   if (typeof index !== "number" || !Number.isInteger(index) || index < 0 || index > 2) throw new Bad("index must be 0, 1 or 2");
   if (typeof body.done !== "boolean") throw new Bad("done must be true or false");
   const date = await today(env, now);
-  const current = await topThree(env, date, activeThreads(await threads(env)));
+  const current = await topThree(env, date, await ordered(env, await threads(env)));
   const item = current.items[index];
   if (!item) throw new Bad("no item at that index");
   // The client sends the text it showed. If the list changed since, refuse rather than tick the wrong item.
@@ -167,7 +177,7 @@ async function capture(env: Env, now: Date, body: Record<string, unknown>): Prom
     await logCrisis(env);
     return json({ crisis: true, ...CRISIS_MESSAGE });
   }
-  const active = activeThreads(await threads(env));
+  const active = await ordered(env, await threads(env));
   const backTo = active[0]?.name ?? null;
   // The same text while it still cools (double tap, offline queue replay, the same idea again) is the same capture.
   const recent = await env.DB.prepare(`SELECT id, cooling_until FROM idea_inbox WHERE idea = ? AND outcome IS NULL AND cooling_until > ? ORDER BY id DESC LIMIT 1`)
@@ -220,7 +230,7 @@ function threadBrief(t: ThreadRow): string {
 
 async function frozenStep(env: Env, body: Record<string, unknown>, deps: HomeDeps): Promise<Response> {
   const all = await threads(env);
-  const active = activeThreads(all);
+  const active = await ordered(env, all);
   let thread: ThreadRow | null = null;
   let own: string | null = null;
   if (body.thread_id !== undefined && body.thread_id !== null) {
@@ -296,7 +306,7 @@ export async function handleHome(request: Request, env: Env, url: URL, deps: Hom
   try {
     if (route === "GET /api/home") return json(await getHome(env, now));
     if (route === "GET /api/home/frozen") {
-      const active = activeThreads(await threads(env));
+      const active = await ordered(env, await threads(env));
       return json({ question: "Which thread feels heaviest right now?", threads: frozenOptions(active) });
     }
     const writes = ["POST /api/home/top", "POST /api/home/capture", "POST /api/home/frozen", "POST /api/home/frozen/done", "POST /api/home/now"];

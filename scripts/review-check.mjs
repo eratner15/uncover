@@ -1,9 +1,10 @@
+import { auditedShot, auditBoth } from "./state-audit.mjs";
 // Weekly review walk-through (M2 item 3). Run on a local DB after First Uncover (the gates do).
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/review-check.mjs
 // Local dev has no API key, so step 3 shows the plain read from the numbers.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { sql } from "./local-fixture.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = process.env.BASE ?? "http://localhost:8788";
 const OUT = process.env.OUT ?? "docs/screens";
@@ -18,7 +19,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250); // let the .2s color change finish
-    await page.screenshot({ path: `${OUT}/review-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/review-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
@@ -26,8 +27,7 @@ const settle = () => page.waitForTimeout(400);
 const overflow = () => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
 
 // Age two open threads so step 2 has decisions to make (local database only).
-execFileSync("npx", ["wrangler", "d1", "execute", "uncover", "--local", "--command",
-  "UPDATE threads SET last_activity_at = '2026-01-05T12:00:00Z' WHERE id IN (SELECT id FROM threads WHERE domain != 'Self' AND status IN ('unknown','active','stalled') ORDER BY id LIMIT 2)"], { stdio: "ignore" });
+sql("UPDATE threads SET last_activity_at = '2026-01-05T12:00:00Z' WHERE id IN (SELECT id FROM threads WHERE domain != 'Self' AND status IN ('unknown','active','stalled') ORDER BY id LIMIT 2)");
 await page.goto(BASE + "/");
 await page.getByText("Today's one thing").waitFor();
 const before = await page.evaluate(() => fetch("/api/review").then((r) => r.json()));
@@ -75,10 +75,13 @@ if (before.triage.length) {
     // Decision Stack on the second thread: stakes, signal, values, options, commit (M3 item 6).
     await page.getByRole("button", { name: "Hard call? Use the Decision Stack" }).click();
     await page.getByText("Decision Stack · 1 of 5 · Stakes").waitFor();
+    await auditBoth(page, "review-stakes");
     await page.getByRole("button", { name: "A lot. Hard to undo." }).click();
     await page.getByText("Decision Stack · 2 of 5 · Signal").waitFor();
+    await auditBoth(page, "review-signal");
     await page.getByRole("button", { name: "Only my hunch so far." }).click();
     await page.getByText("Decision Stack · 3 of 5 · Values").waitFor();
+    await auditBoth(page, "review-values");
     await page.getByRole("button", { name: "It proves a bigger idea" }).click();
     await page.getByText("Decision Stack · 4 of 5 · Options").waitFor();
     check("stack suggests park for a high-stakes hunch", /I think: Park\./.test(await page.locator("body").innerText()));
@@ -86,6 +89,7 @@ if (before.triage.length) {
     await shot("stack-options");
     await page.locator('[data-stack-decision="park"]').click();
     await page.getByText(/Park it\. It comes back in 30 days\./).waitFor();
+    await auditBoth(page, "review-park");
     await page.getByRole("button", { name: "Park it" }).click();
     await settle();
     const after2 = await page.evaluate(() => fetch("/api/review").then((r) => r.json()));
@@ -123,10 +127,25 @@ check("no badge words in the skill card", !/badge|streak|points|level/i.test(awa
 await shot("close");
 await page.getByRole("button", { name: "Close the week" }).click();
 await page.getByText("Week closed.").waitFor();
+await auditBoth(page, "review-week");
 check("experiment starts", await page.getByText(/Your experiment starts now/).isVisible());
 check("the skill starts and shows on Home", await page.getByText("Skill of the week: Check the facts. It shows on Home.").isVisible());
 const done = await page.evaluate(() => fetch("/api/review").then((r) => r.json()));
 check("week marked done", done.done === true);
+// M11 item 1 (section 10.6.7): the week as one HTML page, opened from the closed screen.
+const reportLink = page.getByRole("link", { name: "Open the week as a page" });
+check("closed screen links the week as a page", await reportLink.isVisible());
+check("save link downloads the page", ((await page.getByRole("link", { name: "Save the page" }).getAttribute("href")) ?? "").includes("download=1"));
+const reportHref = await reportLink.getAttribute("href");
+const rep = await page.evaluate(async (href) => { const r = await fetch(href); return { status: r.status, type: r.headers.get("content-type"), csp: r.headers.get("content-security-policy"), text: await r.text() }; }, reportHref);
+check("report page is HTML with a strict policy", rep.status === 200 && /^text\/html/.test(rep.type ?? "") && /default-src 'none'/.test(rep.csp ?? ""), `${rep.status} ${rep.type}`);
+check("report page says the week is closed, no script, no em dash", rep.text.includes("Week closed.") && !/<script/i.test(rep.text) && !rep.text.includes("—"));
+{ const rp = await b.newPage({ viewport: { width: 390, height: 844 }, timezoneId: "America/New_York" });
+  await rp.context().addCookies(await page.context().cookies());
+  await rp.goto(BASE + reportHref);
+  check("report page has no sideways scroll at 390 px", !(await rp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
+  await auditedShot(rp, { path: `${OUT}/review-report.png`, fullPage: true });
+  await rp.close(); }
 await page.getByRole("button", { name: "Back to Home" }).click();
 await page.getByText("Today's one thing").waitFor();
 await page.waitForTimeout(500);
@@ -140,4 +159,4 @@ check("Home's skill line opens the skill", (await page.evaluate(() => location.h
 check("no page errors", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(failed ? `review-check: ${failed} failed` : "review-check: all passed");
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;

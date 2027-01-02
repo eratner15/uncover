@@ -80,7 +80,8 @@ async function storeSuggestions(env: Env, groups: MergeGroup[], source: "coach" 
   await env.DB.batch(stmts);
 }
 
-async function accept(env: Env, id: number, body: Record<string, unknown>, now: Date): Promise<Response> {
+/** Merge the threads of a suggested group into the lead thread. Also used by Your Map to absorb one thread into another. */
+export async function accept(env: Env, id: number, body: Record<string, unknown>, now: Date): Promise<Response> {
   const row = await env.DB.prepare(`SELECT * FROM thread_merges WHERE id = ?`).bind(id).first<MergeRow>();
   if (!row || row.status !== "suggested") throw new BuildError("this suggestion is gone. Find merges again");
   const offered = JSON.parse(row.member_ids) as number[];

@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Plateau detector walk-through (M5 item 2). Local dev has no real weeks of use, so the review's plateau is mocked;
 // Home's rest line is mocked too, and "End it now" runs on the real API. Run after the earlier walk-throughs.
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/plateau-check.mjs
@@ -18,7 +19,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/plateau-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/plateau-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };

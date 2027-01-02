@@ -15,7 +15,7 @@ export const CALM_CSS = `
   animation:uc-calm-in .5s ease-out both;overflow-y:auto;
 }
 :root[data-theme="light"] .uc-calm,.uc-calm[data-theme="light"]{
-  --c-bg:#F5EFE4;--c-text:#1E2638;--c-muted:#5D5A52;--c-line:#D8CCB6;--c-chip:#BDB09A;
+  --c-bg:#F5EFE4;--c-text:#1E2638;--c-link:var(--c-text);--c-muted:#5D5A52;--c-line:#D8CCB6;--c-chip:#BDB09A;
   --c-accent:#E2B25A;--c-on-accent:#1A1408;
   --c-orb:radial-gradient(circle at 40% 35%,#CFE2D4,#7FA98B 60%,#4F7559);
 }
@@ -34,8 +34,10 @@ export const CALM_CSS = `
 .uc-calm__ring[data-idle="true"] .uc-calm__orb{animation:uc-calm-idle 16s ease-in-out infinite}
 @keyframes uc-calm-idle{0%{transform:scale(.55)}25%,50%{transform:scale(.62)}88%,100%{transform:scale(.55)}}
 .uc-calm__label{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;color:#0E1626;text-shadow:0 1px 8px rgba(255,255,255,.25)}
+.uc-calm__tap span{display:inline-flex;align-items:center}
+.uc-calm__tap span,.uc-calm__label:has(.uc-calm__phase:not(:empty)){min-width:80px;min-height:80px;justify-content:center;border-radius:50%;background:rgba(255,255,255,.64)}
 .uc-calm__phase{font-family:Fraunces,Georgia,serif;font-size:24px;line-height:1.1}
-.uc-calm__count{font-size:15px;font-variant-numeric:tabular-nums;opacity:.8;min-height:1.2em}
+.uc-calm__count{font-size:15px;font-variant-numeric:tabular-nums;min-height:1.2em}
 .uc-calm__cue{margin:0;min-height:3em;max-width:320px;text-align:center;font-size:16px;line-height:1.5}
 .uc-calm__meta{margin:0;color:var(--c-muted);font-size:14px;font-variant-numeric:tabular-nums;min-height:1.3em}
 .uc-calm__mood{width:100%;display:flex;flex-direction:column;gap:10px;align-items:center}
@@ -81,7 +83,7 @@ export const CALM_CSS = `
 .uc-calm__care{width:100%;padding:16px;border-radius:16px;border:1px solid var(--c-accent);display:flex;flex-direction:column;gap:10px}
 .uc-calm__care p{margin:0;line-height:1.5}
 .uc-calm__links{display:flex;gap:18px}
-.uc-calm__links a{color:var(--c-accent);font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+.uc-calm__links a{color:var(--c-link,var(--c-accent));font-weight:600;min-height:44px;display:inline-flex;align-items:center}
 @media (prefers-reduced-motion: reduce){
   .uc-calm{animation:none}
   .uc-calm__ring[data-idle="true"] .uc-calm__orb{animation:none}

@@ -1,9 +1,10 @@
+import { auditedShot } from "./state-audit.mjs";
 // M6 walk-through (uploaded master prompt v1 gaps): Home energy and time, Too big, coach thread changes with a
 // confirm tap, and the breathing page in the offline cache. Local dev server, after First Uncover (the gates do).
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/m6-check.mjs
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { sql } from "./local-fixture.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = process.env.BASE ?? "http://localhost:8788";
 const OUT = process.env.OUT ?? "docs/screens";
@@ -18,19 +19,22 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/m6-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/m6-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
 const settle = () => page.waitForTimeout(400);
 const overflow = () => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-const sql = (q) => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "uncover", "--local", "--json", "--command", q], { stdio: "pipe" }).toString())[0].results;
 
 // ---- Home: energy and time, one tap each (item 7) ----
 await page.goto(BASE + "/");
 await page.getByText("Today's one thing").waitFor();
 await settle();
 const energy = page.locator("[data-energy='low']");
+check("Home leads with one short step", await page.locator(".stepcard .start.primary").isVisible() && !(await energy.isVisible()));
+const startBox = await page.locator(".stepcard .start").boundingBox();
+check("two-minute Start fits the first viewport", startBox && startBox.y >= 0 && startBox.y + startBox.height <= 844);
+await page.getByText("Adjust energy and time").click();
 check("energy chips show", await energy.isVisible());
 await energy.click();
 await page.locator("[data-energy='low'][aria-checked='true']").waitFor();
@@ -47,6 +51,16 @@ await tooBig.click();
 await page.getByText("First 2 minutes").waitFor();
 check("the step card now shows the first 2 minutes", true);
 await shot("too-big");
+const step = await page.locator(".stepcard .txt span:last-child").innerText();
+await page.locator(".stepcard .start").click();
+await page.getByRole("timer").waitFor();
+check("the timer keeps the smaller step", await page.locator(".step-caption").innerText() === step);
+await settle();
+const confirmed = page.waitForResponse(r => r.url().endsWith("/api/home/frozen/done"));
+await page.getByRole("button", { name: "I started. Done." }).click();
+check("confirmed start saved", (await confirmed).ok());
+check("E19 counts a confirmed focus day", sql("SELECT COUNT(DISTINCT date) AS n FROM friction_metrics WHERE flow='focus' AND skipped=0")[0].n === 1);
+await page.getByText("Today's one thing").waitFor();
 
 // ---- Coach chat: park a thread after a confirm tap (item 4) ----
 const tid = sql("SELECT id FROM threads WHERE domain != 'Self' AND status NOT IN ('killed','done','parked') ORDER BY id LIMIT 1")[0].id;

@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // Clinician summary export and ASRS screener walk-through (M5 item 5). Real API. Local dev has no ENCRYPTION_KEY, so
 // the screener result shows once and is not stored. Run after the earlier walk-throughs (as in npm run gates).
 //   BASE=http://localhost:8788 OUT=docs/screens node scripts/asrs-check.mjs
@@ -18,7 +19,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/asrs-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/asrs-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };

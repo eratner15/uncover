@@ -1,3 +1,4 @@
+import { auditedShot } from "./state-audit.mjs";
 // "Is this still serving you?" walk-through (M5 item 3). Real API: keep, change and drop, then bring the dropped one
 // back, so the database ends where it started (all rituals on). Home's card is checked with a mocked "due".
 // Run after the earlier walk-throughs (as in npm run gates). Timed: well under 60 s.
@@ -19,7 +20,7 @@ const shot = async (name) => {
   for (const theme of ["dark", "light"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/serving-${name}-${theme}.png`, fullPage: true });
+    await auditedShot(page, { path: `${OUT}/serving-${name}-${theme}.png`, fullPage: true });
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
 };
